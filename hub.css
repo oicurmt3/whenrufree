@@ -273,7 +273,7 @@ h1{
 .modal .btn{border-radius:8px;padding:8px 14px;font-size:0.9rem;}
 
 /* Hub settings: rename row (name input + Save) */
-.hub-name-row{display:flex;gap:8px;align-items:flex-start;margin-top:6px;}
+.hub-name-row{display:flex;gap:8px;align-items:flex-start;margin-top:6px;margin-bottom:10px;}
 .hub-name-row input{margin-top:0;flex:1;min-width:0;}
 .hub-name-row .btn{white-space:nowrap;min-height:44px;}
 .btn-cancel{background:#e0e0e0;color:#333;}
