@@ -241,6 +241,13 @@ See the "Adding a Category" Word document. Two files: `CATEGORY_META` in calenda
 - **Self-disabling:** until migration 017 runs, `hubAddPolicyColumnReady()` is false, `getGroupByToken()` reports 0, every add by a non-organiser is refused and the switches are hidden.
 - **Not built yet:** reporting a bad calendar inside a Hub. Today the organiser's protection is the closed default plus removing the calendar from the Hub page.
 
+## Built: Rename a Hub
+
+- **Hub settings window:** `#settingsNameField` in `hub.html` is rendered by `renderNameField()` in `hub.js`. It shows the current name (blank when the Hub has none) with a **Save** button that stays disabled until the name actually changes.
+- **Endpoint:** `set_group_title` (POST `?g=`, CSRF, `requireGroupOrganiserSession()`) normalises with `normaliseTitle()` (one line, `<`/`>` stripped, 80 characters at most), refuses an empty name with 400, updates `groups.title`, touches Hub activity and logs `HUB_RENAMED`. It joins the sensitive POST list, so it fails closed without the rate limiter.
+- **No migration:** `groups.title` always exists, so the **Settings** button is now shown to every Hub organiser, even on a server without the optional emoji or add-policy migrations.
+- **UI update:** on success the page heading, `document.title` and the link panel repaint from `state.title`; shares, emails, posters and downloads pick the new name up from `getHubMeta()`.
+
 ## Built: Passkeys
 
 - One of the three account sign-in methods (with Google and Facebook). Per account, not per calendar.

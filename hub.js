@@ -500,6 +500,7 @@ async function hubPost(action, body = {}, params = {}) {
 const state = {
   token: null,
   title: '',
+  titleSet: false,        // group.title is non-empty (a Hub with no name shows a blank rename field)
   auth: null,             // { organiser_name } when your account organises this Hub
   claimable: false,       // Old Hub with an organiser PIN that no account has claimed yet
   organiserName: '',
@@ -755,13 +756,12 @@ function updateOrganiserUI() {
     organiserBtns.forEach(btn => btn.classList.add('hideme'));
   }
 
-  const showSettings = !!state.auth
-    && (state.addPolicyAvailable || (state.accessAvailable && !!window.AccessEmoji));
-  qs('#organiserSettingsBtn').classList.toggle('hideme', !showSettings);
+  // Renaming is always available to the organiser; the other settings appear once their migrations run.
+  qs('#organiserSettingsBtn').classList.toggle('hideme', !state.auth);
 }
 
 // -------------------------
-// Hub settings (organiser): who can add calendars, and the access emoji
+// Hub settings (organiser): name, who can add calendars, and the access emoji
 // -------------------------
 
 /** Switch controlling whether people other than the organiser may add their calendars. */
@@ -817,6 +817,76 @@ function renderAddPolicySwitch(container) {
   paint();
 }
 
+/** Hub name: the organiser can rename the Hub at any time (api.php set_group_title). */
+function renderNameField(container) {
+  container.innerHTML = '';
+
+  const field = document.createElement('div');
+  field.className = 'field';
+
+  const label = document.createElement('label');
+  label.setAttribute('for', 'settingsHubName');
+  label.textContent = 'Hub name';
+
+  const row = document.createElement('div');
+  row.className = 'hub-name-row';
+
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.id = 'settingsHubName';
+  input.maxLength = 80;
+  input.value = state.titleSet ? state.title : '';
+  input.autocomplete = 'off';
+  input.setAttribute('aria-describedby', 'settingsHubNameHint');
+
+  const save = document.createElement('button');
+  save.type = 'button';
+  save.className = 'btn btn-confirm';
+  save.textContent = 'Save';
+
+  const hint = document.createElement('p');
+  hint.className = 'ae-note';
+  hint.id = 'settingsHubNameHint';
+  hint.textContent = 'Up to 80 characters. Everyone with the link sees the new name.';
+
+  row.append(input, save);
+  field.append(label, row, hint);
+  container.append(field);
+
+  const clean = () => input.value.trim().replace(/\s+/g, ' ');
+  const refresh = () => {
+    const next = clean();
+    save.disabled = next === '' || next === state.title;
+  };
+  input.addEventListener('input', refresh);
+
+  save.onclick = async () => {
+    const next = clean();
+    if (!next || next === state.title) return;
+    save.disabled = true;
+    try {
+      const res = await hubPost('set_group_title', { title: next });
+      if (res.status !== 'success') {
+        showToast(res.message || 'Could not rename this Hub.');
+        return;
+      }
+      state.title = res.title || next;
+      state.titleSet = true;
+      input.value = state.title;
+      const displayTitle = state.title || 'Hub';
+      qs('#hubTitleDisplay').innerHTML =
+        `<span class="material-symbols-outlined">hub</span> ${escapeHtml(displayTitle)}`;
+      document.title = `${displayTitle} \u2013 When RU Free Hub`;
+      updateHubPublicUI();
+      showToast('Hub renamed');
+    } finally {
+      refresh();
+    }
+  };
+
+  refresh();
+}
+
 async function openHubSettings() {
   if (!state.auth) return;
   const modal = qs('#settingsModal');
@@ -828,14 +898,10 @@ async function openHubSettings() {
   fieldEl.innerHTML = '';
   modal.classList.remove('hideme');
 
+  renderNameField(qs('#settingsNameField'));
   if (state.addPolicyAvailable) renderAddPolicySwitch(policyEl);
 
-  if (!state.accessAvailable || !window.AccessEmoji) {
-    if (!state.addPolicyAvailable) {
-      fieldEl.innerHTML = '<p class="ae-note">Settings are not available yet.</p>';
-    }
-    return;
-  }
+  if (!state.accessAvailable || !window.AccessEmoji) return;
 
   fieldEl.innerHTML = '<p class="ae-note">Loading...</p>';
   const data = await apiGet('access_settings', { g: state.token });
@@ -883,6 +949,7 @@ async function loadHubView() {
   }
 
   state.title = data.group?.title || 'Hub';
+  state.titleSet = !!(data.group?.title);
   state.calendars = data.calendars || [];
   state.accessAvailable = data.group?.access?.available === true;
   state.addPolicyAvailable = data.group?.add_policy_available === true;

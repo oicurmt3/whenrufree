@@ -4,6 +4,19 @@ All notable changes to When RU Free, in reverse chronological order.
 
 ---
 
+## 2026-12-05 - Rename a Hub from its settings
+
+### Added
+- **Rename a Hub:** the Hub settings window now starts with a **Hub name** field. The Hub organiser can change it whenever they like; the new name shows immediately in the page heading, the browser tab and every share, email, poster and download the Hub offers. Names follow the same rules as everywhere else: one line, 80 characters at most, angle brackets stripped, and an empty name is refused
+
+### Changed
+- **Hub settings always open for the organiser:** the **Settings** button now appears even on a server where the optional emoji or add-policy settings have not been installed, because renaming does not depend on either
+
+### API
+- New `set_group_title` (Hub organiser) renames the Hub (`title` 1-80 characters), touches Hub activity and logs `HUB_RENAMED`; it joins the sensitive POST list, so it fails closed without the rate limiter. No migration needed
+
+---
+
 ## 2026-10-17 - Reports for everyone, test users, Hub add policy
 
 ### Added

@@ -271,6 +271,11 @@ h1{
 .modal .error:empty{display:none;}
 .modal-actions{margin-top:16px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;}
 .modal .btn{border-radius:8px;padding:8px 14px;font-size:0.9rem;}
+
+/* Hub settings: rename row (name input + Save) */
+.hub-name-row{display:flex;gap:8px;align-items:flex-start;margin-top:6px;}
+.hub-name-row input{margin-top:0;flex:1;min-width:0;}
+.hub-name-row .btn{white-space:nowrap;min-height:44px;}
 .btn-cancel{background:#e0e0e0;color:#333;}
 .btn-confirm{background:var(--primary);color:#fff;}
 .btn-cancel:hover,.btn-confirm:hover{filter:brightness(0.95);}

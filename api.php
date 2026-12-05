@@ -526,6 +526,30 @@ if ($action === 'set_group_add_policy' && $_SERVER['REQUEST_METHOD'] === 'POST')
 }
 
 /**
+ * Rename this Hub (Hub organiser). Uses the same title rules as calendars and Hub creation:
+ * one line, angle brackets stripped, 80 characters at most. An empty name is refused.
+ */
+if ($action === 'set_group_title' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireCsrf();
+    $grp = getGroupByToken($pdo, requireGroupTokenParam());
+    if (!$grp) respond(404, ['status' => 'error', 'message' => 'Hub not found']);
+    $groupId = (int)$grp['id'];
+    requireGroupOrganiserSession($pdo, $groupId);
+
+    $title = normaliseTitle($_POST['title'] ?? null);
+    if ($title === null) {
+        respond(400, ['status' => 'error', 'message' => 'Enter a name for this Hub']);
+    }
+
+    $pdo->prepare("UPDATE `groups` SET title = :t WHERE id = :id")
+        ->execute([':t' => $title, ':id' => $groupId]);
+    touchGroupActivity($pdo, $groupId);
+    logSecurityEvent('HUB_RENAMED', ['group_id' => $groupId]);
+
+    respond(200, ['status' => 'success', 'title' => $title]);
+}
+
+/**
  * One person, one decision (calendar organiser): block or unblock, delete, and/or report to the
  * super admin. The page sends whichever were chosen together, and they are applied in a fixed
  * order: the report first (it needs the name and account that a delete removes), then the block,

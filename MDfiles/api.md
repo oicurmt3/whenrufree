@@ -1,4 +1,4 @@
-﻿# api.md - Quick Reference
+# api.md - Quick Reference
 
 Concise endpoint list for `api.php?action=...&c=TOKEN`. Endpoints are in `api.php`; helpers are in `includes/*.php`.
 
@@ -46,6 +46,7 @@ Role column: "joined" = the account has a name on the calendar; "organiser" = th
 | `group_meta` | GET | Account | - | Hub listing (`g` param, not `c`) with `organiser_name`, `is_organiser`, `claimable`, `allow_member_calendars`, `add_policy_available` |
 | `create_group` | POST | Account | - | Create Hub (optional `organiser_name`, `access_emoji`, `allow_member_calendars`; adds stay organiser-only unless `allow_member_calendars` is sent) |
 | `set_group_add_policy` | POST | Account | Hub organiser | Who may add calendars: `allow` 1 = anyone with the link, 0 (default) = organiser only |
+| `set_group_title` | POST | Account | Hub organiser | Rename the Hub (`title`, 1-80 characters; whitespace collapsed, `<`/`>` stripped) |
 | `claim_hub` | POST | Account | - | Claim an old Hub once with its organiser PIN (`g`, `pin`) |
 | `add_calendar_to_group` | POST | Account | organiser | Attach calendar to Hub; 403 `HUB_ADDS_CLOSED` unless the Hub organiser or `allow_member_calendars` is on |
 | `remove_calendar_from_group` | POST | Account | organiser or Hub organiser | Detach calendar from Hub |

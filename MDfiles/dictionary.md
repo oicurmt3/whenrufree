@@ -1,4 +1,4 @@
-﻿# Data Dictionary
+# Data Dictionary
 
 Database schema for When RU Free. MariaDB 10.x, utf8mb4 charset.
 
@@ -285,7 +285,7 @@ Hub (group calendar folder) - one private URL lists multiple calendars.
 |--------|------|---------|-------------|
 | id | BIGINT UNSIGNED | AUTO_INCREMENT | Primary key |
 | token | VARCHAR(64) | - | URL token for `hub.html?g=` (8 chars new) |
-| title | VARCHAR(80) | '' | Hub display name |
+| title | VARCHAR(80) | '' | Hub display name. Changed by the Hub organiser in Hub settings (`set_group_title`) |
 | organiser_name | VARCHAR(40) | - | Organiser name shown on the Hub (profile name unless one was typed) |
 | organiser_account_id | BIGINT UNSIGNED | NULL | FK to accounts.id (ON DELETE SET NULL). NULL = old Hub not claimed yet. Migration 007 |
 | organiser_pin_hash | VARCHAR(255) | NULL | Old Hubs only: bcrypt hash of the organiser PIN, set to NULL when claimed (and for all rows by migration 008) |

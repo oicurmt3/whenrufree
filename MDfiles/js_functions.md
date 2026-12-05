@@ -433,7 +433,8 @@ Hub create/view page. Uses `hubSaveKit` object for copy, share, email, download,
 | `getHubMeta()` | 679 | Current Hub meta for the toolbar buttons (includes `access_emoji` for the organiser). |
 | `loadHubEmoji()` | 689 | GET `access_settings` when you are the organiser. |
 | `renderAddPolicySwitch(container)` | 768 | Organiser switch for **Let other people add their own calendars**; POST `set_group_add_policy`, then repaints the public panel. |
-| `openHubSettings()` | 820 | Organiser **Settings** window: add policy switch, then the emoji on/off/change (POST `set_group_access_emoji`). Shows whichever of the two the server supports. |
+| `renderNameField(container)` | 821 | Organiser **Hub name** field; POST `set_group_title`, then repaints the heading, tab title and public panel. Save stays disabled until the name changes. |
+| `openHubSettings()` | 890 | Organiser **Settings** window: name field, then add policy switch, then the emoji. Shows only the parts the server supports. |
 | `initCreateAddPolicy(features)` | 1151 | Shows the add policy switch on the create form when `features.hub_add_policy`; off by default. |
 | `initCreateAccessField(features)` | 1172 | Shows the emoji switch on the create form. |
 

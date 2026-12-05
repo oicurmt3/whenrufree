@@ -134,6 +134,7 @@ function isSensitivePostAction(string $action): bool {
         'set_access_emoji',
         'set_group_access_emoji',
         'set_group_add_policy',
+        'set_group_title',
         'set_bookings_closed',
     ];
     return in_array($action, $sensitive, true);

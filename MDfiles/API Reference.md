@@ -1,4 +1,4 @@
-﻿# API Reference
+# API Reference
 
 Complete reference for the When RU Free backend API (`api.php`).
 
@@ -46,7 +46,7 @@ All requests are rate-limited per IP address. Default: 120 requests per minute. 
 
 Client IP is taken from `REMOTE_ADDR` by default. `X-Forwarded-For` is honoured only when the direct connection comes from an IP listed in `config.php` `trusted_proxies` (empty by default).
 
-If the rate-limit table is unavailable, read-only GET traffic continues; sensitive POST actions (`admin_login`, `admin_login_account`, `claim_name`, `claim_hub`, `create_calendar`, `create_group`, `save`, `join_calendar`, `account_update`, `account_remove_method`, `account_delete`, the six `account_passkey_*` actions, `access_check`, `set_access_emoji`, `set_group_access_emoji`, `set_group_add_policy`, `set_bookings_closed`, `manage_calendar_user`, `admin_report_decide` and `set_organiser_marks`) return HTTP 503 instead of running unthrottled.
+If the rate-limit table is unavailable, read-only GET traffic continues; sensitive POST actions (`admin_login`, `admin_login_account`, `claim_name`, `claim_hub`, `create_calendar`, `create_group`, `save`, `join_calendar`, `account_update`, `account_remove_method`, `account_delete`, the six `account_passkey_*` actions, `access_check`, `set_access_emoji`, `set_group_access_emoji`, `set_group_add_policy`, `set_group_title`, `set_bookings_closed`, `manage_calendar_user`, `admin_report_decide` and `set_organiser_marks`) return HTTP 503 instead of running unthrottled.
 
 Exceeding the limit returns HTTP 429:
 ```json
@@ -349,6 +349,12 @@ Creates a Hub organised by the signed-in account. CSRF required. Body: `title`, 
 Hub organiser only. CSRF + `g`. Body: `allow` (1 = anyone signed in with the Hub link may add their own calendars or create one in it; 0 = organiser only). Logged as `HUB_ADD_POLICY_CHANGED`. 503 when migration 017 has not run.
 
 **Response:** `{ status, allow_member_calendars }`
+
+### POST set_group_title
+
+Hub organiser only. CSRF + `g`. Body: `title` (1-80 characters; whitespace collapsed and `<`/`>` removed; an empty name is refused with 400). Logged as `HUB_RENAMED`. No migration required.
+
+**Response:** `{ status, title }`
 
 ### POST claim_hub
 
