@@ -337,3 +337,12 @@ h1{
 @media (max-width:480px){
   .btn-row:not(.hub-link-btn-row):not(.cal-card-actions) .btn{flex:1 1 100%;}
 }
+
+/* Narrow screens: the Hub name input and its Save button sit side by side only while the
+   field still has room to type in. Below 360px the button wraps under the input and both
+   take the full width. */
+@media (max-width:360px){
+  .hub-name-row{flex-wrap:wrap;}
+  .hub-name-row input{flex:1 1 100%;}
+  .hub-name-row .btn{flex:1 1 100%;}
+}
