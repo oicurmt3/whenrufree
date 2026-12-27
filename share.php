@@ -113,6 +113,6 @@ header('Cache-Control: no-store');
   <meta name="twitter:image"       content="https://whenrufree.net/og-image.png">
 </head>
 <body>
-  <script>window.location.replace(<?= json_encode($calUrl) ?>);</script>
+  <p><a href="<?= $calUrlHtml ?>">Open this calendar</a></p>
 </body>
 </html>

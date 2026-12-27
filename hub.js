@@ -196,22 +196,13 @@ const hubSaveKit = {
     </div>
   </div>` : '';
 
-    const onloadScript = showToolbar ? `<script>
-(function(){
-  var hubUrl=${JSON.stringify(this.buildCopyText(meta))};
-  var hubCode=${JSON.stringify(token)};
-  function copyText(t){
-    if(navigator.clipboard&&navigator.clipboard.writeText){
-      navigator.clipboard.writeText(t).then(function(){alert('Copied to clipboard');})
-        .catch(function(){prompt('Copy this text:',t);});
-    }else{prompt('Copy this text:',t);}
-  }
-  document.getElementById('posterCopyCodeBtn').onclick=function(){copyText(hubCode);};
-  document.getElementById('posterCopyLinkBtn').onclick=function(){copyText(hubUrl);};
-  document.getElementById('posterPrintBtn').onclick=function(){window.print();};
-  window.focus();
-})();
-<\/script>` : '';
+    const posterOrigin = window.location.origin;
+    const onloadScript = showToolbar
+      ? `<script src="${esc(posterOrigin)}/poster.js"><\/script>`
+      : '';
+    const posterData = showToolbar
+      ? ` data-copy-link="${esc(this.buildCopyText(meta))}" data-copy-code="${esc(token)}"`
+      : '';
 
     return `<!DOCTYPE html>
 <html lang="en">
@@ -347,7 +338,7 @@ const hubSaveKit = {
   }
 </style>
 </head>
-<body>
+<body${posterData}>
   <div class="page-wrap">
     ${toolbarHtml}
     <div class="poster">

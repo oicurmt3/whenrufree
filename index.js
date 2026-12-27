@@ -337,22 +337,13 @@ const calendarSaveKit = {
     </div>
   </div>` : '';
 
-    const onloadScript = showToolbar ? `<script>
-(function(){
-  var calUrl=${JSON.stringify(this.buildCopyText(meta))};
-  var calCode=${JSON.stringify(token)};
-  function copyText(t){
-    if(navigator.clipboard&&navigator.clipboard.writeText){
-      navigator.clipboard.writeText(t).then(function(){alert('Copied to clipboard');})
-        .catch(function(){prompt('Copy this text:',t);});
-    }else{prompt('Copy this text:',t);}
-  }
-  document.getElementById('posterCopyCodeBtn').onclick=function(){copyText(calCode);};
-  document.getElementById('posterCopyLinkBtn').onclick=function(){copyText(calUrl);};
-  document.getElementById('posterPrintBtn').onclick=function(){window.print();};
-  window.focus();
-})();
-<\/script>` : '';
+    const posterOrigin = window.location.origin;
+    const onloadScript = showToolbar
+      ? `<script src="${esc(posterOrigin)}/poster.js"><\/script>`
+      : '';
+    const posterData = showToolbar
+      ? ` data-copy-link="${esc(this.buildCopyText(meta))}" data-copy-code="${esc(token)}"`
+      : '';
 
     return `<!DOCTYPE html>
 <html lang="en">
@@ -426,7 +417,7 @@ const calendarSaveKit = {
   }
 </style>
 </head>
-<body>
+<body${posterData}>
   <div class="page-wrap">
     ${toolbarHtml}
     <div class="poster">
@@ -2262,8 +2253,10 @@ function showTemplateBanner() {
   banner.style.cssText = 'background:#e3f2fd; border-color:#90caf9; color:#1565c0; display:flex; justify-content:space-between; align-items:center; gap:10px;';
   banner.innerHTML = `
     <span><strong>Template loaded!</strong> Review the settings below, and edit as needed.</span>
-    <button type="button" onclick="this.parentElement.remove()" style="background:none; border:none; cursor:pointer; padding:4px; font-size:1.2rem; line-height:1; color:#1565c0;">&times;</button>
+    <button type="button" class="template-banner-close" style="background:none; border:none; cursor:pointer; padding:4px; font-size:1.2rem; line-height:1; color:#1565c0;">&times;</button>
   `;
+  const closeBtn = banner.querySelector('.template-banner-close');
+  if (closeBtn) closeBtn.addEventListener('click', function () { banner.remove(); });
   
   // Insert above the first info box (a stable card child)
   const anchor = document.querySelector('.card > .info-box');

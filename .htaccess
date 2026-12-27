@@ -1,6 +1,38 @@
 SetEnv GRAPE_CONFIG_PATH /home/perthrel/grape_private/config.php
 
 # -------------------------------------------------------------------------
+# HTTPS, then the browser security headers for every response.
+# api.php also sets the same headers, so a missing module cannot drop them
+# from JSON replies. Identical duplicates are harmless.
+# -------------------------------------------------------------------------
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+    RewriteCond %{HTTPS} =on
+    RewriteRule ^ - [E=WRUF_HTTPS:1]
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "no-referrer"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=WRUF_HTTPS
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
+</IfModule>
+
+# Pages and API replies can contain account or calendar data.
+<FilesMatch "\.(html|php)$">
+    <IfModule mod_headers.c>
+        Header always set Cache-Control "no-store"
+    </IfModule>
+</FilesMatch>
+
+# -------------------------------------------------------------------------
 # Block direct web access to sensitive files
 # cleanup.php  - cron-only maintenance script (deletes inactive calendars)
 # config.php   - database credentials (should not exist in webroot, but just in case)
@@ -14,4 +46,3 @@ SetEnv GRAPE_CONFIG_PATH /home/perthrel/grape_private/config.php
 <FilesMatch "\.sql$">
     Require all denied
 </FilesMatch>
-
