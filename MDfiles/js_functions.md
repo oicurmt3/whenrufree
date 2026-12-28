@@ -537,7 +537,7 @@ Profile page (`account.html`).
 | `removeMethod(m, btn)` | 481 | POST `account_remove_method`. |
 | `addPasskey()` | 496 | `account_passkey_add_begin` -> create -> `account_passkey_add_finish`; "already has a passkey" when the device refuses a duplicate. |
 | `renderAddButtons(linked)` | 514 | **Add sign-in with Google** / **Add sign-in with Facebook** (`oauth_start` with `mode=link`), each hidden when already in `linked`; **Add a passkey on this device** always. |
-| `initSignOutAndDelete()` | 538 | Sign out; delete account (GET `account_delete_preview`, type the username, POST `account_delete`). |
+| `initSignOutAndDelete()` | 538 | Sign out; delete account (GET `account_delete_preview`, type the username, POST `account_delete`). The preview lists a pass and unused extra calendars that would be lost. |
 | `init()` | 591 | Handles `?signin=`, then setup or profile. |
 
 ---

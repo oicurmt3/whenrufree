@@ -3,6 +3,8 @@
 How to set up Stripe Payment Links and the payment webhook for When RU Free.
 The website code is already written. Payments stay off until the last step.
 
+Live now: migration 019 has run, the sandbox links and webhook are in `config.php`, Terms and Privacy are published, and `'enabled'` is still false. Sandbox test buys, the live Stripe swap, the Android app check and founding-club pass dates are still to do.
+
 Never paste a Stripe signing secret, API key or `config.php` value into chat, email, a screenshot or git.
 
 WhenRUFree values are shown like this: **WhenRUFree:** `value`.

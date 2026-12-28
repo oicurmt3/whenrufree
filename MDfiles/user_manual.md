@@ -71,7 +71,7 @@ While plans are on sale, joining is still free. An organiser can run 3 calendars
 - **Tip**: optional. You choose the amount.
 - Buy from the **Plans** page, linked from the home page, Guide, FAQs and your profile page while plans are on sale. You pay on Stripe's website. The site never sees your card details.
 - Your profile page shows free places in use, unused extra calendars and a pass end date.
-- If you change your mind, email admin@whenrufree.net within 14 days for a refund of an unused extra calendar, or a pass you have not used. Tips are not refundable, except where the law requires it. See the Terms.
+- If you change your mind, email admin@whenrufree.net within 14 days for a refund of an unused extra calendar, or a pass you have not used. Tips are not refundable, except where the law requires it. See the Terms and the Privacy Policy.
 - Nothing is offered for sale in the Android app.
 
 ### Sharing Your Calendar

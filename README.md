@@ -39,6 +39,7 @@ An organiser signs in, creates a calendar with custom time slots, date ranges, a
 - Up to 17 category icons (Material Symbols Outlined)
 - Calendar Hubs: one private link lists multiple calendars; calendars are added by the Hub organiser only unless the organiser turns on "Let other people add their own calendars"; managed by the account that created it
 - WhenRUFree admin panel: opens with the admin password, or straight away for accounts listed in `config.php` `admin.account_ids`; manages calendars, Hubs, accounts, reports, permanent retention and site config, and can create test users to open in this browser (no separate sign-in)
+- Optional paid extras, built and switched off until launch: 3 free calendars at once, an extra calendar, a Club Hub pass, and a tip. Terms and Privacy already cover them. Plans links and help notes stay hidden while payments are off, and nothing is offered in the Android app
 
 ## Tech Stack
 
@@ -83,7 +84,7 @@ guide.html       - User help page
 faq.html         - FAQ page
 ideas.html       - Template gallery
 ideas.js         - Template gallery buttons
-page-ui.js       - FAQ toggles, Back links and live limits (slots, options, days, auto-delete) on the help and legal pages
+page-ui.js       - FAQ toggles, Back links, live limits and Plans links on the help and legal pages
 go/go.js         - Go page logic
 app-link.html/js - Hands a browser sign-in to the Android app with a one-time code
 terms.html       - Terms of service

@@ -4,6 +4,15 @@ All notable changes to When RU Free, in reverse chronological order.
 
 ---
 
+## 2026-12-29 - Terms, Privacy and help pages
+
+- **Terms** now have a Paid extras section: free use within the Plans limits, extra calendars, the Club Hub pass, 14-day refunds for unused extras, tips, shutdown refunds, account deletion, and Australian Consumer Law. Free calendars may still be deleted at any time; extra-calendar and current-pass calendars are not, unless the Terms are broken
+- **Privacy** now covers Stripe, the account number sent with a purchase, overseas handling, keeping an unlinked purchase record after account deletion, and the half-filled create form when someone opens Plans
+- Guide and FAQ plan notes are in the pages and stay hidden while payments are off. The user manual has a Plans section that says the same, for when plans are on sale
+- Payments stay off. Nothing is for sale yet
+
+---
+
 ## 2026-12-29 - Stripe setup instructions
 
 - Full Stripe Payment Link, webhook and `config.php` steps are in `stripe-setup.md`. Payments stay off until launch.

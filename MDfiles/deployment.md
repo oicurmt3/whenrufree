@@ -61,7 +61,7 @@ ALTER TABLE calendars
 16. **Reports for everyone** - run `migrations/016_report_audience.sql` (adds `reports.audience`, `target_role`, `reporter_user_id`, `reporter_name`, `calendar_title`, `outcome` and an index). Safe to re-run. Until it runs, member reporting and the organiser **Reports** inbox are hidden and the organiser's **Manage person** menu no longer offers Report; blocking, deleting and the existing WhenRUFree admin reports keep working.
 17. **Hub add policy** - run `migrations/017_hub_add_policy.sql` (adds `groups.allow_member_calendars`, default 0). Safe to re-run. Until it runs, every Hub only accepts calendars from its organiser and the **Let other people add their own calendars** switch is hidden on the create form and in Hub settings.
 18. **App sign-in codes** - `migrations/018_app_link.sql` (creates `account_app_links`). Optional: `includes/app_link.php` creates the same table the first time a code is made, as long as the database user may create tables.
-19. **Paid plans** - `migrations/019_paid_plans.sql` (adds `accounts.pass_until`, `accounts.extra_credits`, `calendars.paid_extra` and the `purchases` table). Changes nothing for users until `paid.enabled` is true.
+19. **Paid plans** - `migrations/019_paid_plans.sql` (adds `accounts.pass_until`, `accounts.extra_credits`, `calendars.paid_extra` and the `purchases` table). Already run on live. Changes nothing for users until `paid.enabled` is true.
 
 And fix the known column width issue:
 
@@ -262,13 +262,15 @@ All files must use plain ASCII only. No em dashes, curly quotes, or Unicode char
 
 ## Switching payments on
 
-Full click-by-click steps are in [stripe-setup.md](stripe-setup.md). Short list:
+Full click-by-click steps are in [stripe-setup.md](stripe-setup.md). Payments stay off until launch.
 
-1. Run `migrations/019_paid_plans.sql` in phpMyAdmin.
-2. In the Stripe sandbox, make three one-off Payment Links: extra calendar (A$5), Club Hub pass (A$29, not a subscription) and tip (customer chooses the amount). Currency AUD. Quantity 1. Turn off adjustable quantity. After payment, redirect to `https://whenrufree.net/plans.html?paid=extra`, `?paid=pass` and `?paid=tip`.
-3. Add a webhook to `https://whenrufree.net/api.php?action=stripe_webhook` for `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Use the **Snapshot** payload, not Thin.
-4. Fill in the `paid` block of `/home/perthrel/grape_private/config.php`: the `whsec_...` signing secret, and each bare `https://buy.stripe.com/...` link with its `plink_...` ID. Do not add `?client_reference_id=` to the saved link. `price` is only the wording shown; Stripe sets what is charged. Leave `'enabled' => false`. After saving, check `https://whenrufree.net/api.php?action=get_site_config` still returns JSON. A typing error in `config.php` takes the whole API down.
-5. Test in the sandbox: while payments are off, open a test buy link with `?client_reference_id=` and the account ID from Admin > Accounts. Use card `4242 4242 4242 4242`. Then swap in the live links and live webhook secret.
-6. Publish the approved Terms and Privacy wording, check the Android app shows no prices or Plans links, then set `'enabled' => true`.
+Already done on live: migration 019, sandbox Payment Links, the sandbox webhook, the sandbox values in `config.php` with `'enabled' => false`, and the published Terms and Privacy wording.
+
+Still to do before launch:
+
+1. Test in the sandbox: while payments are off, open a test buy link with `?client_reference_id=` and the account ID from Admin > Accounts. Use card `4242 4242 4242 4242`.
+2. Swap in the live Stripe links and the live webhook secret. Leave `'enabled' => false`. After saving, check `https://whenrufree.net/api.php?action=get_site_config` still returns JSON.
+3. Check the Android app shows no prices or Plans links.
+4. On launch day, set founding clubs' pass dates in **Admin > Accounts**, then set `'enabled' => true`.
 
 Never put the signing secret in git, chat or a screenshot. Refunds: refund in Stripe, then correct the account in Admin > Accounts. A paid notice with no matching account is logged as `PLAN_PURCHASE_UNMATCHED`. Setting `enabled` to false removes the limits and everything for sale; passes and extra calendars already bought are kept.
