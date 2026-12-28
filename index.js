@@ -1783,8 +1783,9 @@ function parseTemplateParams() {
   // Slots (comma-separated)
   if (params.has('slots')) {
     const slotsStr = decodeURIComponent(params.get('slots'));
-    const slotsList = slotsStr.split(',').map(s => normaliseSlotLabel(s)).filter(s => s);
-    if (slotsList.length > 0 && slotsList.length <= 6) {
+    // Same limit as adding Slots by hand (Admin > Setup); any extra are left off
+    const slotsList = slotsStr.split(',').map(s => normaliseSlotLabel(s)).filter(s => s).slice(0, MAX_SLOTS);
+    if (slotsList.length > 0) {
       setSlots(slotsList);
       applied = true;
     }
