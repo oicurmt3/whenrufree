@@ -93,11 +93,8 @@ function plansConfig(array $config, ?PDO $pdo = null): array {
     $formProducts = [];
     foreach ($defaults as $key => $defaultPrice) {
         $fileRow = is_array($file[$key] ?? null) ? $file[$key] : [];
-        $savedRow = is_array($saved[$key] ?? null) ? $saved[$key] : [];
-        $row = $useSaved && $savedRow !== [] ? $savedRow : $fileRow;
-        if ($useSaved && ($savedRow['link'] ?? '') === '' && ($savedRow['link_id'] ?? '') === '') {
-            $row = $fileRow + $savedRow;
-        }
+        // After Admin Setup has saved payments, a blank link stays blank so a tip can be hidden.
+        $row = ($useSaved && isset($saved[$key]) && is_array($saved[$key])) ? $saved[$key] : $fileRow;
         $clean = planCleanProduct($row, $defaultPrice);
         if ($clean !== null) $products[$key] = $clean;
         $formProducts[$key] = [

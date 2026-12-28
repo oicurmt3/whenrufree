@@ -1359,6 +1359,20 @@ html, body {
   max-width: 100%;
 }
 
+.setup-payments .setup-input,
+.setup-payments .setup-num-input {
+  min-height: 44px;
+}
+
+.setup-payments #paidEnabledInput {
+  width: 28px;
+  height: 28px;
+}
+
+.setup-payments .setup-field-row {
+  min-height: 44px;
+}
+
 /* Icon preview in category editor */
 .setup-icon-wrap {
   display: flex;
