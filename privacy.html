@@ -46,7 +46,7 @@
     </div>
 
     <div class="warn">
-      <strong>Important:</strong> This website far from being 100% secure, so NEVER include any information of a private or sensitive nature. I mean it, you have been warned!
+      <strong>Important:</strong> This website is far from being 100% secure, so NEVER include any information of a private or sensitive nature. I mean it, you have been warned!
     </div>
 
     <div class="section">
@@ -68,7 +68,8 @@
       </ul>
       <p>On calendars and Hubs we also store what you and other participants enter:</p>
       <ul>
-        <li><b>Names on calendars</b> and <b>availability selections</b> (status per date and time slot).</li>
+        <li><b>Names on calendars</b>, <b>availability selections</b> (status per date and time slot) and <b>bookings</b>.</li>
+        <li><b>The organiser's message</b> on a calendar, if there is one.</li>
         <li><b>Organiser details</b> (the organiser name shown on a calendar or Hub).</li>
         <li><b>Hub details</b> (Hub name and organiser name).</li>
       </ul>
@@ -88,8 +89,8 @@
         <b>Blocking:</b> an organiser can block someone from a calendar. We store that as a flag on the person's name on that calendar; it is removed if the organiser unblocks them or the name is deleted.
       </p>
       <p>
-        <b>Reports:</b> any participant can report someone on a calendar. A report stores the name the reported person was using, the reason and any short note, your name on that calendar (so the organiser knows who reported), the calendar title, and which account was involved.
-        A report about another participant goes to that calendar's organiser; a report about the organiser goes to the WhenRUFree admin. The reported person is not told who reported them. Reports never contain a username on calendars, and the organiser's report inbox never shows one.
+        <b>Reports:</b> any participant can report someone on a calendar. A report stores the name the reported person was using, the reason and any short note, your name on that calendar (so the organiser knows who reported), the calendar title, and which accounts were involved.
+        A report about another participant goes to that calendar's organiser, who can pass it on to the WhenRUFree admin. A report about the organiser, or made by the organiser, goes to the WhenRUFree admin. The reported person is not told who reported them. The organiser never sees anyone's username.
       </p>
     </div>
 
@@ -100,7 +101,9 @@
         <li>From Google or Facebook, limited to the sign-in ID described above, when you choose to sign in with them.</li>
         <li>From you when you create a calendar or Hub, join a calendar, or record availability.</li>
         <li>Limited technical information may be processed by the server to operate and secure the Service (for example, request logs).
-          Our security log records the IP address, time, type and account or calendar number of security-related events, such as sign-ins, wrong emoji picks and deletions. We do not use this information for advertising.</li>
+          We do not use this information for advertising.</li>
+        <li><b>Request counts:</b> to limit misuse, we count requests from each IP address. These counts are removed by a daily clean-up.</li>
+        <li><b>Security log:</b> we record the IP address, time, type and account or calendar number of security-related events, such as sign-ins, wrong emoji picks and deletions. When a person is deleted from a calendar, the log also keeps the name they were using there.</li>
       </ul>
     </div>
 
@@ -124,7 +127,10 @@
       <p>
         The Service is designed so calendars and Hubs are not published publicly. You need to be signed in <b>and</b> have the unique link (plus the emoji, if the organiser set one) to open a calendar or Hub.
         Anyone signed in with a calendar link can view and join that calendar. Anyone signed in with a Hub link can view the list of calendars in that Hub; only the Hub organiser can add calendars unless the organiser turns on <b>Let other people add their own calendars</b>.
-        Other participants see the name you use on that calendar &mdash; never your username or how you sign in. On Blind calendars, and on Hidden calendars unless the organiser switches on <b>Show everyone who has joined</b>, only the organiser sees who has joined.
+        Other participants see the name you use on that calendar &mdash; never your username or how you sign in. On Blind calendars, and on Hidden calendars unless the organiser switches on <b>Show everyone who has joined</b>, only the organiser sees everyone who has joined; other participants see their own name, the organiser and a total.
+      </p>
+      <p>
+        The WhenRUFree admin runs the Service and can see calendars, Hubs, the names on them, usernames and reports, and has access to the database where answers are stored. This includes Hidden and Blind calendars, whose privacy settings control what organisers and participants can see.
       </p>
       <p>
         We may disclose personal information:
@@ -136,6 +142,9 @@
       </ul>
       <p>
         When you sign in with Google or Facebook, you use their sign-in page and their own privacy policies apply to that step. We do not send them your calendar data.
+      </p>
+      <p>
+        If you tap <b>Add</b> on a result or booking, Google Calendar opens with the calendar's title, date and time slot filled in, so Google receives those details. Nothing is sent unless you tap it.
       </p>
     </div>
 
@@ -180,7 +189,10 @@
         Accounts that have not been used for about two years, and that have no names on calendars and no Hubs, are deleted automatically.
       </p>
       <p>
-        Reports between participants on a calendar are deleted with that calendar. Reports about an organiser are kept after the calendar is gone so they can still be reviewed, and decided reports are kept for up to 180 days as a record before they are deleted.
+        Reports waiting for, or decided by, a calendar's organiser are deleted with that calendar. Reports sent to the WhenRUFree admin are kept after the calendar is gone so they can still be reviewed. Undecided reports are kept until they are decided, and decided reports are kept for about 180 days as a record before they are deleted.
+      </p>
+      <p>
+        The security log has no automatic deletion date. You can ask us about entries that relate to you using the contact details below.
       </p>
       <p>
         If you need a permanent record of arrangements, you should export or record outcomes outside the Service.
@@ -198,6 +210,9 @@
         This immediately deletes your account, its sign-in links (Google, Facebook, passkeys) and sessions, your names and availability on every calendar,
         every calendar and Hub you organise (for all participants), and your remembered access emoji picks.
         Calendars that other people organise stay, even if they were in one of your Hubs.
+      </p>
+      <p>
+        <b>What stays:</b> reports made by you or about you, and security log entries, are not removed with your account. They are kept as described in section 8.
       </p>
       <p>
         You can also remove a single sign-in method (for example Facebook) on the profile page, as long as one method remains.
@@ -226,7 +241,7 @@
         <li><b>Sign-in cookie</b> (<code>wruf_account</code>): keeps you signed in for up to 30 days, renewed while you use the Service.</li>
         <li><b>Sign-in step cookie</b> (<code>wruf_oauth</code>): a short-lived (10 minute) cookie used only while you sign in with Google or Facebook, to protect that step.</li>
         <li><b>Security session cookie</b>: used for security controls such as CSRF protection and passkey sign-in.</li>
-        <li><b>Browser storage</b>: unsaved availability changes (kept until they are sent to the server) your access emoji picks (a random code, for up to 30 days), and small display choices, such as whether past dates are hidden and whether you have seen the date filter tip.</li>
+        <li><b>Browser storage</b>: unsaved availability changes (kept until they are sent to the server), your access emoji picks (a random code, for up to 30 days), and small display choices, such as whether past dates are hidden and whether you have seen the date filter tip.</li>
       </ul>
       <p>
         On shared computers, use <b>Sign out</b> on your profile page when you finish.
