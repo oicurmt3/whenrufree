@@ -29,7 +29,7 @@
       This Policy is intended to align with the <b>Privacy Act 1988 (Cth)</b> and the <b>Australian Privacy Principles (APPs)</b>.
     </p>
 
-    <p class="meta">Last updated: 28 December 2026</p>
+    <p class="meta">Last updated: 29 December 2026</p>
 
     <div class="warn">
       <strong>Important:</strong> Calendar and Hub links are invites. Anyone who signs in with the link can view and join (calendars) or see the calendar list (Hubs).
@@ -95,6 +95,10 @@
         <b>Reports:</b> any participant can report someone on a calendar. A report stores the name the reported person was using, the reason and any short note, your name on that calendar (so the organiser knows who reported), the calendar title, and which accounts were involved.
         A report about another participant goes to that calendar's organiser, who can pass it on to the WhenRUFree admin. A report about the organiser, or made by the organiser, goes to the WhenRUFree admin. The reported person is not told who reported them. The organiser never sees anyone's username.
       </p>
+      <p>
+        <b>Payments:</b> Stripe collects your name, email and card details on its own page, under its own privacy policy. We don't store them in the Service, but the WhenRUFree admin can see your name, email and payment details (not your full card number) in Stripe.
+        When you buy an extra calendar or a pass, we send Stripe your account number so we can add it to your account. We keep the Stripe payment reference, what was bought, the amount and the date.
+      </p>
     </div>
 
     <div class="section">
@@ -142,6 +146,7 @@
         <li>To other participants you share the calendar or Hub link with (because they can access the Service via that link).</li>
         <li>To service providers who support hosting, infrastructure, or security of the Service (see "Overseas disclosure").</li>
         <li>If required or authorised by law (for example, in response to a valid legal request).</li>
+        <li>To Stripe, when you buy an extra calendar, a Club Hub pass or leave a tip: your account number, so the purchase can be added to your account. Stripe collects your name, email and card details on its own page.</li>
       </ul>
       <p>
         When you sign in with Google or Facebook, you use their sign-in page and their own privacy policies apply to that step. We do not send them your calendar data.
@@ -154,7 +159,7 @@
     <div class="section">
       <h2>6. Overseas disclosure (APP 8)</h2>
       <p>
-        The Service is hosted in Australia. Some providers may still handle information outside Australia: Google and Facebook when you sign in with them, Google Calendar when you tap <b>Add</b>, and any overseas support or security services our hosting provider uses.
+        The Service is hosted in Australia. Some providers may still handle information outside Australia: Google and Facebook when you sign in with them, Google Calendar when you tap <b>Add</b>, Stripe when you pay, and any overseas support or security services our hosting provider uses.
         This means personal information may be disclosed to, or accessible from, overseas locations.
       </p>
       <p>
@@ -186,6 +191,7 @@
       <h2>8. Data retention and deletion</h2>
       <p>
         Calendars are automatically deleted once their last date was more than <span class="js-retention-days" data-default="40">40</span> days ago and there has been no Submit/Save activity for <span class="js-retention-days" data-default="40">40</span> days. Hubs are deleted after <span class="js-hub-retention-days">40</span> days with no activity, but not while a calendar in them still has dates to come. Neither applies if the WhenRUFree admin has made them permanent.
+        A current Club Hub pass, and the 30 days after it ends, also keeps the calendars and Hubs it covers.
         Calendars in a deleted Hub are not deleted with it. This is intended to reduce data retention.
       </p>
       <p>
@@ -213,9 +219,11 @@
         This immediately deletes your account, its sign-in links (Google, Facebook, passkeys) and sessions, your names and availability on every calendar,
         every calendar and Hub you organise (for all participants), and your remembered access emoji picks.
         Calendars that other people organise stay, even if they were in one of your Hubs.
+        You also lose any unused extra calendars and the rest of your pass.
       </p>
       <p>
         <b>What stays:</b> reports made by you or about you, and security log entries, are not removed with your account. They are kept as described in section 8.
+        If you delete your account, our purchase record stays but is no longer linked to you. Stripe keeps its own records.
       </p>
       <p>
         You can also remove a single sign-in method (for example Facebook) on the profile page, as long as one method remains.
@@ -224,7 +232,7 @@
     </div>
     
     <div class="warn">
-      <strong>Important:</strong> We can, and likely will, delete your calendar at any time, for no reason. This means don't rely on this website to keep your availability calendar or keep this service active.
+      <strong>Important:</strong> We may delete free calendars at any time, without warning. We will not do this to a calendar paid for with an extra calendar or covered by a current pass, unless it breaks the Terms. The normal deletion rules in "Data retention and deletion" still apply to extra calendars after their last date. Keep your own record of anything important.
     </div>
 
     <div class="section">
@@ -244,7 +252,7 @@
         <li><b>Sign-in cookie</b> (<code>wruf_account</code>): keeps you signed in for up to 30 days, renewed while you use the Service.</li>
         <li><b>Sign-in step cookie</b> (<code>wruf_oauth</code>): a short-lived (10 minute) cookie used only while you sign in with Google or Facebook, to protect that step.</li>
         <li><b>Security session cookie</b>: used for security controls such as CSRF protection and passkey sign-in.</li>
-        <li><b>Browser storage</b>: unsaved availability changes (kept until they are sent to the server), your access emoji picks (a random code, for up to 30 days), and small display choices, such as whether past dates are hidden and whether you have seen the date filter tip.</li>
+        <li><b>Browser storage</b>: unsaved availability changes (kept until they are sent to the server), your access emoji picks (a random code, for up to 30 days), and small display choices, such as whether past dates are hidden and whether you have seen the date filter tip. If you open the Plans page while creating a calendar, your half-filled form is kept in that browser tab so you can return to it.</li>
       </ul>
       <p>
         On shared computers, use <b>Sign out</b> on your profile page when you finish.

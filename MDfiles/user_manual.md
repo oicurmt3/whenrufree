@@ -30,7 +30,7 @@ Tap your name in the top corner of any page to open your profile (`account.html`
 - For each calendar **you organise**, use the icon buttons beside its name: **Poster** (a printable page with the code, link and access emoji), **Copy link**, **Share**, **Hub** (add it to a Hub, move it or take it out) and the red **Delete**, which removes the calendar for everyone and stops the link working. Hold the pointer over an icon to see what it does.
 - Leave a calendar you have joined with **Leave calendar** (beside the name): it removes your name and every choice you made, and the calendar stays for everyone else. Leaving and deleting both ask you to confirm first.
 - **Sign out** of this device.
-- **Delete your account**: shows what will be removed (the calendars and Hubs you organise, and your names on other calendars), then asks you to type your username.
+- **Delete your account**: shows what will be removed (the calendars and Hubs you organise, and your names on other calendars), then asks you to type your username. Unused extra calendars and the rest of a pass are lost.
 
 ### Names and Hubs from Before Accounts
 
@@ -53,7 +53,7 @@ If you used When RU Free with a PIN before accounts, you can claim your old name
    - **Slots**: The time options participants will choose between (e.g. "Morning", "Lunch", "Evening"). The create page shows the most you can have (6 unless the WhenRUFree admin has changed it). Use the quick-add chips or type your own.
    - **People per slot**: Leave on **No limit** for a normal availability poll. Pick **1**, **2** or **More** (up to 20) to make a booking calendar - see Booking Calendars below.
    - **Statuses**: The response options (default: Yes / Maybe / No). You can customise labels, colours, and scoring weights. Up to 5 statuses; the WhenRUFree admin can set a lower limit. Tick the checkbox at the end of a row to make that option the **default option** (every slot starts on it and the **No option** row disappears); leave them all unticked and slots start un-answered in the grey you pick on the **No option** row.
-   - **Date range**: The start and end dates. The create page shows the longest range allowed; it is never more than 360 days.
+   - **Date range**: The start and end dates. The create page shows the longest range allowed; it is never more than 360 days. While plans are on sale, a free calendar must also end within the Max range setting (90 days unless the WhenRUFree admin has changed it) of today.
    - **Exclude weekends**: Tick this to hide Saturdays and Sundays.
    - **Date filter mode**: Choose whether participants see all dates, only dates you select, or all dates except ones you exclude.
    - **Access emoji** (optional): Turn the switch on and pick one of 35 emoji. Anyone opening the link must pick the same emoji once. Creating inside a Hub that already has an emoji? The calendar uses the Hub's emoji unless you pick its own.
@@ -61,6 +61,18 @@ If you used When RU Free with a PIN before accounts, you can claim your old name
 3. **Organiser name** (optional): leave blank to use your profile name, or type a name just for this calendar. You manage the calendar from this account.
 4. Tap **Create Calendar**.
 5. Save the link from the save panel (copy, download, Share, Email or Poster), then continue to your new calendar. It is also listed on your profile page, so you can always find it again. Organiser tools appear whenever you open it signed in to this account, on any device.
+
+### Plans
+
+While plans are on sale, joining is still free. An organiser can run 3 calendars at once, each ending within the Max range setting of today. When a calendar finishes, its place is free again. Existing calendars stay as they are.
+
+- **Extra calendar** (A$5 once): one more calendar, or dates up to 360 days ahead. It is used up when you create or extend that calendar, and does not come back if you delete it.
+- **Club Hub pass** (A$29 for 12 months): one payment, no auto-renewal. It covers every calendar you organise and every calendar in your Hubs. Buying another before it ends adds 12 months. After it ends there are 30 days before those calendars and Hubs go back to the normal deletion rules. A current pass also keeps those calendars and Hubs from the usual inactivity deletion.
+- **Tip**: optional. You choose the amount.
+- Buy from the **Plans** page, linked from the home page, Guide, FAQs and your profile page while plans are on sale. You pay on Stripe's website. The site never sees your card details.
+- Your profile page shows free places in use, unused extra calendars and a pass end date.
+- If you change your mind, email admin@whenrufree.net within 14 days for a refund of an unused extra calendar, or a pass you have not used. Tips are not refundable, except where the law requires it. See the Terms.
+- Nothing is offered for sale in the Android app.
 
 ### Sharing Your Calendar
 
@@ -257,7 +269,7 @@ The privacy mode is shown by an icon next to the calendar title (eye, hidden eye
 ## Tips
 
 - Sign out on shared computers (profile page > **Sign out**).
-- Calendars are deleted automatically once their last date and their last save are both more than a set number of days ago, so never before the event. Hubs are deleted after a period with no activity, but not while a calendar in them still has dates to come (40 days each unless changed in Admin > Setup; the Guide and FAQ show the current numbers). Calendars in a deleted Hub stay. The organiser can ask the WhenRUFree admin to make either permanent.
+- Calendars are deleted automatically once their last date and their last save are both more than a set number of days ago, so never before the event. Hubs are deleted after a period with no activity, but not while a calendar in them still has dates to come (40 days each unless changed in Admin > Setup; the Guide and FAQ show the current numbers). Calendars in a deleted Hub stay. The organiser can ask the WhenRUFree admin to make either permanent. While plans are on sale, a current Club Hub pass and the 30 days after it ends also keep the calendars and Hubs it covers.
 - Accounts with no calendars or Hubs are deleted after 2 years without use.
 - Slot and option names support letters, numbers, spaces, apostrophes, and hyphens. Max 20 characters.
 - Names support letters, numbers, spaces, apostrophes, and hyphens. Max 32 characters.
