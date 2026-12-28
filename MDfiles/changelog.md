@@ -4,6 +4,23 @@ All notable changes to When RU Free, in reverse chronological order.
 
 ---
 
+## 2026-12-28 - Paid plans, built but switched off
+
+Nothing changes for anyone until `migrations/019_paid_plans.sql` has run and `config.php` has `paid.enabled = true`.
+
+### Added
+- **Free limits:** 3 calendars running at once, each ending within Max range (90 days) from today. Existing calendars stay as they are
+- **Extra calendar** (A$5 once) and **Club Hub pass** (A$29 for 12 months, no auto-renewal), plus a tip link, on the new `plans.html`. Payment is on Stripe's website through Payment Links; `stripe_webhook` adds the purchase to the account
+- The create page explains a limit above the Create button and keeps the half-filled form while someone pays. The profile page shows free places, the pass and extra calendars. Calendar settings says when later dates use an extra calendar
+- "Plans" links on the home page, Guide, FAQs and Hub page (organiser only). Nothing is offered in the Android app
+- Admin > Accounts: set a pass end date and extra calendars by hand (`admin_set_plan`)
+
+### Changed
+- `cleanup.php` keeps every calendar and Hub covered by a pass until 30 days after it ends, and never deletes an account with a pass or an unused extra calendar
+- `create_calendar` and `update_calendar_details` now save in one transaction
+
+---
+
 ## 2026-12-28 - Copy a calendar, change its title, add dates
 
 ### Added

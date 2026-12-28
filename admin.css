@@ -417,6 +417,7 @@ html, body {
 .col-token { width: 140px; }
 .col-organiser { min-width: 120px; max-width: 160px; }
 .col-cal-count { width: 90px; text-align: center; }
+.col-plan { width: 130px; font-size: 0.85rem; }
 .col-created { width: 100px; }
 .col-activity { width: 100px; }
 .col-users { width: 70px; text-align: center; }

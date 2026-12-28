@@ -12,7 +12,8 @@
  *     The retention threshold is read from the site_config table first
  *     (Admin -> Setup Page -> Auto-delete), then falls back to
  *     $config['retention']['inactive_days'] in config.php, then 40 days.
- *     Calendars with never_expires = 1 are always protected.
+ *     Calendars with never_expires = 1 are always protected, and so are calendars and Hubs covered
+ *     by a Club Hub pass, until 30 days after it ends (migrations/019_paid_plans.sql).
  *  2) Delete Hubs inactive for M days (separate threshold: hub_inactive_days).
  *     Hub last_activity is updated by Hub management actions, by Submit/Save
  *     on linked calendars, and when a calendar is opened from the Hub page. Child calendars are detached, not deleted.
@@ -215,6 +216,28 @@ $stats = [
 echo "=== Grape Calendar Cleanup - " . date('Y-m-d H:i:s T') . " ===\n";
 echo "Config: calendar_retention={$retentionDays} days (source: {$retentionSource}), hub_retention={$hubRetentionDays} days (source: {$hubRetentionSource}), rate_limit_prune={$rateLimitRetentionMinutes} min\n\n";
 
+// Club Hub pass (includes/plans.php): keeps every calendar its holder organises, and everything in
+// their Hubs, until PLAN_GRACE_DAYS (30) after it ends. Applies even while payments are off.
+$calendarPassSql = '';
+$hubPassSql = '';
+$accountPlanSql = '';
+try {
+    $pdo->query("SELECT pass_until, extra_credits FROM accounts LIMIT 0");
+    $passLive = 'a.pass_until >= (CURDATE() - INTERVAL 30 DAY)';
+    $calendarPassSql = "
+            AND NOT EXISTS (SELECT 1 FROM users u JOIN accounts a ON a.id = u.account_id
+                            WHERE u.calendar_id = calendars.id AND u.role = 'admin' AND {$passLive})
+            AND NOT EXISTS (SELECT 1 FROM `groups` g JOIN accounts a ON a.id = g.organiser_account_id
+                            WHERE g.id = calendars.group_id AND {$passLive})";
+    $hubPassSql = "
+            AND NOT EXISTS (SELECT 1 FROM accounts a WHERE a.id = `groups`.organiser_account_id AND {$passLive})";
+    $accountPlanSql = "
+              AND extra_credits = 0
+              AND (pass_until IS NULL OR pass_until < (CURDATE() - INTERVAL 30 DAY))";
+} catch (PDOException $e) {
+    echo "Passes: skipped - run migrations/019_paid_plans.sql\n\n";
+}
+
 // 1. Delete inactive calendars
 // -----------------------------------------------------------------------------
 // Calendars are deleted if:
@@ -234,7 +257,7 @@ try {
                 OR
                 (last_activity IS NOT NULL AND last_activity < (NOW() - INTERVAL :days DAY))
             )
-            AND (end_date IS NULL OR end_date < (CURDATE() - INTERVAL :days DAY))
+            AND (end_date IS NULL OR end_date < (CURDATE() - INTERVAL :days DAY)){$calendarPassSql}
     ";
     $stmt = $pdo->prepare($sqlCalendars);
     $stmt->execute([':days' => $retentionDays]);
@@ -271,7 +294,7 @@ try {
             )
             AND NOT EXISTS (
                 SELECT 1 FROM calendars c WHERE c.group_id = `groups`.id AND c.end_date >= CURDATE()
-            )
+            ){$hubPassSql}
     ";
     $stmt = $pdo->prepare($sqlGroups);
     $stmt->execute([':days' => $hubRetentionDays]);
@@ -478,7 +501,7 @@ try {
             DELETE FROM accounts
             WHERE last_seen_at < :cutoff
               AND NOT EXISTS (SELECT 1 FROM users u WHERE u.account_id = accounts.id)
-              AND NOT EXISTS (SELECT 1 FROM `groups` g WHERE g.organiser_account_id = accounts.id)
+              AND NOT EXISTS (SELECT 1 FROM `groups` g WHERE g.organiser_account_id = accounts.id){$accountPlanSql}
         ");
         $stmt->execute([':cutoff' => date('Y-m-d H:i:s', time() - $accountDays * 86400)]);
         $stats['accounts_deleted'] = $abandoned + $stmt->rowCount();

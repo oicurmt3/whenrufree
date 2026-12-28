@@ -679,3 +679,6 @@ body.acct-locked {
   /* Once the action wraps under the name, keep it flush left with the text */
   .acct-item-actions { margin-left: 0; }
 }
+
+/* Plans links inside a sentence (profile and Hub pages): full touch height */
+#planStatus a, #hubPlanLine a { display: inline-block; padding: 12px 0; }

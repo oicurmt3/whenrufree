@@ -49,6 +49,7 @@ async function loadCalendarMeta(){
     state.startDate = meta.calendar.start_date ?? null;
     state.endDate = meta.calendar.end_date ?? null;
     state.maxEndDate = meta.calendar.max_end_date ?? null;
+    state.plan = meta.calendar.plan ?? null;
 
     // FIX: coerce exclude_weekends correctly (PHP may send "0"/"1" as strings)
     const exw = meta.calendar.exclude_weekends;
@@ -1115,9 +1116,18 @@ function hideSettingsModal(){
 /** Calendar settings: what the date hint says for this calendar, most important reason first. */
 function settingsEndHintText(){
   if(isCalendarFrozen()) return 'Reopen the calendar to add dates.';
-  if(state.maxEndDate <= state.endDate) return 'This calendar is already as long as it can be.';
+  const freeEnd = state.plan?.free_end_date ?? null;
+  if(state.maxEndDate <= state.endDate){
+    return freeEnd ? "This calendar is at the free limit, so it can't have later dates right now." : 'This calendar is already as long as it can be.';
+  }
   const {dayNum, monthName} = formatDayHeader(state.maxEndDate);
   let hint = `You can add dates up to ${dayNum} ${monthName} ${state.maxEndDate.slice(0, 4)}. Dates can't be removed.`;
+  if(freeEnd && freeEnd < state.maxEndDate){
+    const free = formatDayHeader(freeEnd);
+    hint += freeEnd > state.endDate
+      ? ` Dates after ${free.dayNum} ${free.monthName} ${freeEnd.slice(0, 4)} use an extra calendar.`
+      : ' Adding dates uses an extra calendar.';
+  }
   if(state.dateFilterMode === 'only') hint += ' New dates stay hidden until you tap their headers.';
   const dflt = isBookingMode() ? STATUS_NULL : defaultSlotStatus();
   if(dflt !== STATUS_NULL) hint += ` New dates show as "${STATUS_OPTIONS[dflt - 1].label}" but don't count in Best Match until people answer.`;
@@ -1163,6 +1173,11 @@ async function saveSettingsDetails(){
     els.settingsError.textContent = 'Choose a later last date, within the limit shown.';
     return;
   }
+  if(changes.end_date && state.plan?.free_end_date && changes.end_date > state.plan.free_end_date){
+    const left = state.plan.credits;
+    if(!confirm(`This uses ${left === 1 ? 'your extra calendar' : `1 of your ${left} extra calendars`}. Continue?`)) return;
+    changes.use_credit = 1;
+  }
   const btn = document.getElementById('settingsDetailsSave');
   btn.disabled = true;
   try{
@@ -1174,6 +1189,10 @@ async function saveSettingsDetails(){
     state.calendarTitle = res.title;
     setCalendarHeading(res.title, state.calendarCategories);
     if(isBookingMode()) setBookingPageTitle();
+    if(res.plan){
+      state.plan = res.plan;
+      state.maxEndDate = res.plan.max_end_date;
+    }
     if(res.end_date !== state.endDate){
       state.endDate = res.end_date;
       els.monthLabel.textContent = formatDateRange(state.startDate, state.endDate);

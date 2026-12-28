@@ -71,7 +71,7 @@ account.css      - Sign-in panel, badge and profile page styles
 passkey.js       - Passkey browser helper (window.Passkey)
 emoji.js         - Access emoji list, picker, gate popup and grant storage (window.AccessEmoji)
 emoji.css        - Access emoji picker / gate styles
-includes/        - Server-only PHP helpers for api.php (http, data, security, sessions, hubs, accounts, oauth, webauthn, lockout, access, booking, members, reports, app_link); blocked by .htaccess
+includes/        - Server-only PHP helpers for api.php (http, data, security, sessions, hubs, accounts, oauth, webauthn, lockout, access, booking, members, reports, app_link, plans); blocked by .htaccess
 migrations/      - SQL migrations (blocked from the web)
 admin.html       - WhenRUFree admin panel
 admin-*.js       - Admin panel logic, 5 files loaded in order: core, calendars, hubs, accounts, setup
@@ -88,6 +88,7 @@ go/go.js         - Go page logic
 app-link.html/js - Hands a browser sign-in to the Android app with a one-time code
 terms.html       - Terms of service
 privacy.html     - Privacy policy
+plans.html/js/css - What can be bought (Stripe Payment Links); shows nothing for sale while payments are off
 robots.txt       - Search engine directives
 ```
 
@@ -100,6 +101,7 @@ robots.txt       - Search engine directives
 - `account_access` - Access emoji already picked by an account
 - `account_hubs` - Hubs an account has opened (profile page list)
 - `account_app_links` - Hashed one-time codes that hand a browser sign-in to the Android app
+- `purchases` - One row per paid Stripe checkout: session ID, account, product, amount and date
 - `calendars` - Calendar configuration and metadata (`group_id` FK when in a Hub; `hide_names`, `show_organiser_marks`)
 - `groups` - Hub metadata, organiser account (`organiser_account_id`), who may add calendars (`allow_member_calendars`) and, until claimed, the old organiser PIN hash
 - `users` - Names per calendar (`account_id`, `name_custom`, role, `blocked`; old unclaimed names still have a PIN hash)

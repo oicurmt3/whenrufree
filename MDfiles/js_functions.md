@@ -339,6 +339,9 @@ Active when `calendar_meta` has `slot_capacity` (`state.booking = {capacity, per
 | `validateAdmin()` | 1271 | Organiser name check; passes when blank. |
 | `validateAll()` | 1585 | Validates all form fields and enables/disables create button. |
 | `showSaveCalendarPanel(meta)` | 162 | Post-create modal, wired to `calendarSaveKit` (`save-kit.js`): copy, download, share, email, poster, ack checkbox. |
+| `planNeed()` / `updatePlanNote()` | index.js | Free limits while payments are on (`account_plan`): how the form's calendar would be allowed, and the note above Create. |
+| `buildCalendarBody()` | index.js | The form as `create_calendar` expects it, without the access emoji; also what `saveDraft()` keeps. |
+| `saveDraft()` / `applyDraft()` | index.js | Keeps the half-filled form in `sessionStorage` while someone looks at plans, and fills it again for `?draft=1`. |
 | `createCalendar()` | 1644 | Validates form, sends `create_calendar` (with `admin_name` only when typed, plus `default_status` or `null_color`), hands account errors to `Account.handleApiError()`, shows the save panel, then goes to the calendar. |
 
 | `guardFormUntilSignedIn(me)` | 1959 | Signed out: capture-phase `click` and `focusin` listeners on `.card` stop any form control and open the closable sign-in panel (`Account.showSignIn(me, {dismissible: true})`). Links and the badge still work; scrolling doesn't trigger it. |
@@ -501,6 +504,7 @@ Loaded on every page after `passkey.js`. Exposes `window.Account`. Builds everyt
 | `takeSigninResult()` | 331 | Reads and strips `?signin=` after a Google / Facebook redirect (messages in `SIGNIN_MESSAGES`). |
 | `toast(message)` | 344 | Small notice for sign-in results. |
 | `fitBadgeToHead(badge)` | 354 | Inside `.acct-page-head` (home page): if the full badge would wrap under the `h1`, adds `acct-head-compact` (no wrap, icon-only 44px badge). Re-checks on resize and after `document.fonts.ready`. |
+| `inApp()` | account-core.js | True in the Android app (WebView), where nothing is offered for sale. |
 | `renderBadge(info, parent)` | 373 | Account badge link (profile name) to `account.html`; `aria-label` "Your profile: NAME". Calls `fitBadgeToHead()`. |
 | `renderSignInBadge(parent, onClick)` | 385 | Signed-out **Sign in** button in the badge spot (`acct-badge acct-badge-signin`, `login` icon). Calls `fitBadgeToHead()`. |
 | `logout()` | 396 | POST `account_logout`. |
@@ -527,6 +531,7 @@ Profile page (`account.html`).
 | `linkCalendarToHub(c, h, btn)` / `unlinkCalendarFromHub(c, btn)` | 319 / 356 | POST `add_calendar_to_group` / `remove_calendar_from_group` from the picker, reloading the memberships. |
 | `leaveCalendar(c, title, btn)` | 377 | Confirms, POSTs `account_leave_calendar`, reloads the list and reports into `#calendarStatus`. The calendar stays for everyone else; opening the link again joins with a blank calendar. |
 | `deleteCalendar(c, title, btn)` | 395 | Confirms, POSTs `account_delete_calendar`, reloads the list. Deletes the calendar for everyone; cannot be undone. |
+| `loadPlanStatus()` | account.js | Free places in use, pass and extra calendars above the calendar list; hidden while payments are off. |
 | `loadMemberships()` | 414 | GET `account_memberships`: calendars (role, name, Hub, "Blocked" tag, row actions) and Hubs (organiser or opened). |
 | `renderMethods(methods)` / `loadMethods()` | 453 / 475 | **Ways to sign in** list with Remove (disabled when only one is left), then redraws the Add buttons. |
 | `removeMethod(m, btn)` | 481 | POST `account_remove_method`. |
@@ -543,7 +548,8 @@ One file per page or job, because the Content-Security-Policy blocks inline scri
 
 | File | Loaded by | Does |
 |------|-----------|------|
-| `page-ui.js` | Help and legal pages | FAQ toggles (`.faq-question`), Back links (`.js-back`) and live limits from `get_site_config`: `.js-retention-days`, `.js-hub-retention-days`, `.js-max-slots`, `.js-max-options`, `.js-max-days`. The text in the page is the default and stays if the call fails |
+| `page-ui.js` | Help and legal pages | FAQ toggles (`.faq-question`), Back links (`.js-back`) and live limits from `get_site_config`: `.js-retention-days`, `.js-hub-retention-days`, `.js-max-slots`, `.js-max-options`, `.js-max-days`. The text in the page is the default and stays if the call fails. Also shows `.js-plans-link` while payments are on |
+| `plans.js` | `plans.html` | Prices and buy links from `account_plan`; after `?paid=` waits for the purchase to reach the account; links back to a kept form |
 | `poster.js` | Calendar and Hub posters | Copy code, Copy link and Print, from `data-copy-link` / `data-copy-code` on `<body>` |
 | `ideas.js` | `ideas.html` | Reads each template card, then adds **Use This Template** and the **Example** buttons set in Admin > Setup |
 | `go/go.js` | `go/index.html` | `extractCalendarToken()` / `extractHubToken()` read a pasted code or link; `go()` opens it |
@@ -594,7 +600,7 @@ Admin panel logic, split like the calendar page into classic scripts sharing glo
 | `admin-core.js` | Tokens, `apiRequest(action, method, body, params)`, `formatDate()`, `truncateToken()`, `escapeHtml()`, password login (`handleLogin()`), account login (`handleAccountLogin(silent)`, POST `admin_login_account`), `startAdminSession()`, logout (stops the automatic account login for the tab), `checkExistingSession()` (runs on `DOMContentLoaded`; tries the account login silently when there is no admin token), `emojiBadge()`, `clearAccessEmoji()`, Escape-key handler, `switchTab()` (loads Accounts the first time its tab opens) |
 | `admin-calendars.js` | Calendars tab: `loadCalendars()`, filters, sort, `renderTable()`, selection, `handleTogglePermanent()`, `executeDelete()`, bulk delete, pagination, Users expander (`toggleUsersExpand()`, `executeDeleteUser()`) |
 | `admin-hubs.js` | Hubs tab: `loadHubs()`, filters, sort, `renderHubTable()`, selection, delete, bulk delete, pagination, calendars expander |
-| `admin-accounts.js` | Accounts tab: `loadAccounts()` (GET `admin_accounts`, optional `q` username prefix, debounced search), `renderAccountStats()` (Google / Facebook / passkey on or off, totals, unclaimed old names and Hubs), `renderAccountTable()`, `deleteAdminAccount()` (type the username, or DELETE for an account without one; POST `admin_delete_account`), `calendarsNeedReload()`, and test users: `loadTestUsers()`, `renderTestUserTable()`, `addTestUser()`, `deleteTestUser()`, `wipeTestUsers()`, `openTestUser()` (POST `admin_impersonate`, then reloads as that account), `returnFromTestUser()` (POST `admin_impersonate_end`), `refreshImpersonateBar()` (the banner shown on every tab while a test user is open) |
+| `admin-accounts.js` | Accounts tab: `loadAccounts()` (GET `admin_accounts`, optional `q` username prefix, debounced search), `renderAccountStats()` (Google / Facebook / passkey on or off, totals, unclaimed old names and Hubs), `renderAccountTable()`, `setAccountPlan()` (POST `admin_set_plan`), `deleteAdminAccount()` (type the username, or DELETE for an account without one; POST `admin_delete_account`), `calendarsNeedReload()`, and test users: `loadTestUsers()`, `renderTestUserTable()`, `addTestUser()`, `deleteTestUser()`, `wipeTestUsers()`, `openTestUser()` (POST `admin_impersonate`, then reloads as that account), `returnFromTestUser()` (POST `admin_impersonate_end`), `refreshImpersonateBar()` (the banner shown on every tab while a test user is open) |
 | `admin-setup.js` | Setup tab: `loadSiteConfig()`, slot / option / preset / date editors, template examples (`loadTemplateCards()` reads the cards from `ideas.html`, `makeExampleRow()` / `readExamples()` edit them), `saveConfig()` |
 
 Other details: Access emoji: `emojiBadge(emoji, inherited)` shows the emoji (or the Hub's, faded) next to calendars and Hubs; `clearAccessEmoji(kind, item, btn, rerender)` confirms and posts `admin_set_access_emoji` (key_off button). Old names: `renderUserPills()` marks names without an account with a dashed border and " - not claimed", and blocked people with " - Blocked". Claim lockouts: `renderUserPills()` adds an amber Unlock pill for users with `locked_seconds > 0` (`unlockUser()` -> `admin_unlock_user`); `renderHubTable()` adds a lock_open action on locked Hubs (`unlockHub()` -> `admin_unlock_group`); `formatWait(seconds)` matches the API's "5 minutes" / "2 hours" / "2 days" wording.

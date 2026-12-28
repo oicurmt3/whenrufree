@@ -62,6 +62,7 @@ require_once __DIR__ . '/includes/booking.php';
 require_once __DIR__ . '/includes/members.php';
 require_once __DIR__ . '/includes/reports.php';
 require_once __DIR__ . '/includes/app_link.php';
+require_once __DIR__ . '/includes/plans.php';
 
 // -------------------------
 // Main routing
@@ -231,6 +232,31 @@ if ($action === 'account_remove_method' && $_SERVER['REQUEST_METHOD'] === 'POST'
     $removed = accountRemoveMethod($pdo, $acct['id'], $type, (string)($_POST['id'] ?? ''));
     if ($removed) logSecurityEvent('ACCOUNT_METHOD_REMOVED', ['account_id' => $acct['id'], 'type' => $type]);
     respond(200, ['status' => 'success', 'removed' => $removed, 'methods' => accountMethods($pdo, $acct['id'])]);
+}
+
+// Free limits, what is on sale and what this account has. Works when signed out.
+if ($action === 'account_plan' && $_SERVER['REQUEST_METHOD'] === 'GET') {
+    $acct = accountsTablesReady($pdo) ? accountCurrent($pdo) : null;
+    respond(200, ['status' => 'success'] + planPublicInfo($pdo, $config, $acct));
+}
+
+// Stripe reports a payment. No sign-in or CSRF token: Stripe signs the body instead. Purchases are
+// honoured even while paid.enabled is false, because the buyer has already paid.
+if ($action === 'stripe_webhook' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    $body = (string)file_get_contents('php://input');
+    $secret = plansConfig($config)['webhook_secret'];
+    if (!stripeSignatureValid($body, (string)($_SERVER['HTTP_STRIPE_SIGNATURE'] ?? ''), $secret, time())) {
+        logSecurityEvent('STRIPE_SIGNATURE_REFUSED');
+        respond(400, ['status' => 'error', 'message' => 'Invalid signature']);
+    }
+    if (!plansTablesReady($pdo)) respond(503, ['status' => 'error', 'message' => 'Not ready']);
+    $event = json_decode($body, true);
+    $session = is_array($event) ? ($event['data']['object'] ?? null) : null;
+    $result = 'ignored';
+    if (is_array($session) && in_array($event['type'] ?? '', ['checkout.session.completed', 'checkout.session.async_payment_succeeded'], true)) {
+        $result = planRecordCheckout($pdo, $config, $session);
+    }
+    respond(200, ['status' => 'success', 'result' => $result]);
 }
 
 // Calendars and Hubs for the profile page
@@ -879,7 +905,9 @@ if ($action === 'set_organiser_marks' && $_SERVER['REQUEST_METHOD'] === 'POST') 
  */
 if ($action === 'update_calendar_details' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     requireCsrf();
-    $stmtC = $pdo->prepare("SELECT id, title, start_date, end_date, chosen_date, chosen_slot FROM calendars WHERE token = :t");
+    $plans = plansEnabled($pdo, $config);
+    $stmtC = $pdo->prepare('SELECT id, title, start_date, end_date, chosen_date, chosen_slot'
+        . ($plans ? ', group_id, paid_extra' : '') . ' FROM calendars WHERE token = :t');
     $stmtC->execute([':t' => requireToken()]);
     $cal = $stmtC->fetch();
     if (!$cal) respond(404, ['status' => 'error', 'message' => 'Calendar not found']);
@@ -896,6 +924,7 @@ if ($action === 'update_calendar_details' && $_SERVER['REQUEST_METHOD'] === 'POS
     }
 
     $endDate = $cal['end_date'];
+    // With plans on, planDecide() below sets the limit instead of Max range
     $maxEnd = calendarMaxEndDate($pdo, $cal['start_date'], $cal['end_date']);
     if (array_key_exists('end_date', $_POST) && $_POST['end_date'] !== $endDate) {
         $newEnd = is_string($_POST['end_date']) ? $_POST['end_date'] : '';
@@ -904,13 +933,28 @@ if ($action === 'update_calendar_details' && $_SERVER['REQUEST_METHOD'] === 'POS
             respond(400, ['status' => 'error', 'message' => 'Choose a valid last date']);
         }
         if ($newEnd < $endDate) respond(400, ['status' => 'error', 'message' => 'The last date can only move later']);
-        if ($newEnd > $maxEnd) respond(400, ['status' => 'error', 'message' => 'That is longer than a calendar can be']);
+        if (!$plans && $newEnd > $maxEnd) respond(400, ['status' => 'error', 'message' => 'That is longer than a calendar can be']);
         if (!empty($cal['chosen_date']) && !empty($cal['chosen_slot'])) {
             respond(409, ['status' => 'error', 'code' => 'CALENDAR_DECIDED', 'message' => 'Reopen the calendar before adding dates']);
         }
         $endDate = $newEnd;
     }
 
+    $spend = false;
+    $pdo->beginTransaction();
+    if ($plans && $endDate !== $cal['end_date']) {
+        $acct = requireAccount($pdo);
+        $planStatus = planStatus($pdo, (int)$acct['id'], true, $calId);
+        // Read again now the account is locked: a second request may have just paid for this calendar
+        $stmtP = $pdo->prepare('SELECT paid_extra FROM calendars WHERE id = :id FOR UPDATE');
+        $stmtP->execute([':id' => $calId]);
+        $covered = (int)$stmtP->fetchColumn() === 1
+            || planHubCovered($pdo, $cal['group_id'] !== null ? (int)$cal['group_id'] : null);
+        $spend = planRequireAllowed($pdo, planDecide(
+            $pdo, $planStatus, (string)$cal['start_date'], (string)$endDate, $covered, $cal['end_date'] >= planToday()
+        ));
+        if ($spend) planSpendCredit($pdo, (int)$acct['id'], $calId);
+    }
     $pdo->prepare(
         "UPDATE calendars SET title = :t, end_date = :ed, end_month = :em, last_activity = NOW() WHERE id = :id"
     )->execute([
@@ -919,6 +963,7 @@ if ($action === 'update_calendar_details' && $_SERVER['REQUEST_METHOD'] === 'POS
         ':em' => $endDate !== null ? substr((string)$endDate, 0, 7) : null,
         ':id' => $calId,
     ]);
+    $pdo->commit();
     touchGroupForCalendar($pdo, $calId);
     logSecurityEvent('CALENDAR_DETAILS_CHANGED', [
         'calendar_id' => $calId,
@@ -926,7 +971,13 @@ if ($action === 'update_calendar_details' && $_SERVER['REQUEST_METHOD'] === 'POS
         'end_date' => $endDate,
     ]);
 
-    respond(200, ['status' => 'success', 'title' => $title, 'end_date' => $endDate]);
+    $result = ['status' => 'success', 'title' => $title, 'end_date' => $endDate];
+    if ($plans && $endDate !== null) {
+        $cal['end_date'] = $endDate;
+        if ($spend) $cal['paid_extra'] = 1;
+        $result['plan'] = planCalendarLimits($pdo, $cal, (int)requireAccount($pdo)['id']);
+    }
+    respond(200, $result);
 }
 
 // -------------------------
@@ -1052,10 +1103,19 @@ if ($action === 'create_calendar' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         respond(400, ['status' => 'error', 'message' => 'Hidden names are not available yet']);
     }
 
+    $plans = plansEnabled($pdo, $config);
     for ($i = 0; $i < 5; $i++) {
         // Generate shorter 8-char URL-safe tokens for cleaner URLs
         $token = createToken(8);
         try {
+            // One transaction: a credit is only spent if the calendar is really created, and the
+            // locked account row stops two requests sharing the last free place or credit.
+            $pdo->beginTransaction();
+            $spend = false;
+            if ($plans) {
+                $planStatus = planStatus($pdo, (int)$acct['id'], true);
+                $spend = planRequireAllowed($pdo, planDecide($pdo, $planStatus, $startDate, $endDate, planHubCovered($pdo, $groupId)));
+            }
             $stmt = $pdo->prepare(
                 "INSERT INTO calendars
                     (token, group_id, title, category, slots_json, statuses_json, start_date, end_date, exclude_weekends, date_filter_mode, is_private, created_at, last_activity, start_month, end_month)
@@ -1124,9 +1184,12 @@ if ($action === 'create_calendar' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->prepare("UPDATE calendars SET default_status = :d WHERE id = :id")
                     ->execute([':d' => $defaultStatus, ':id' => $calId]);
             }
+            if ($spend) planSpendCredit($pdo, (int)$acct['id'], $calId);
+            $pdo->commit();
             logSecurityEvent('CALENDAR_CREATED', ['calendar_id' => $calId, 'account_id' => $acct['id']]);
             respond(200, ['status' => 'success', 'token' => $token]);
         } catch (PDOException $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
             if ((string)$e->getCode() === '23000') {
                 // Token collision
                 continue;
@@ -1247,6 +1310,8 @@ if ($action === 'group_meta' && $_SERVER['REQUEST_METHOD'] === 'GET') {
             'allow_member_calendars' => hubAllowsMemberCalendars($grp),
             'add_policy_available' => hubAddPolicyColumnReady($pdo),
             'access' => accessPublicInfo($pdo, accessRequirementForGroup(accessGroupRow($pdo, $token) ?? [])),
+            // Whether a Club Hub pass covers this Hub; null while payments are off
+            'plan_covered' => plansEnabled($pdo, $config) ? planHubCovered($pdo, $groupId) : null,
         ],
         'calendars' => $calendars,
     ]);
@@ -1531,6 +1596,7 @@ if ($action === 'calendar_meta' && $_SERVER['REQUEST_METHOD'] === 'GET') {
     // Reporting a person when blocking them (migrations/011); the option is hidden until it runs
     $cal['reports_available'] = $members && reportsTablesReady($pdo);
     $cal['report_reasons'] = $cal['reports_available'] ? reportReasons() : null;
+    $calGroupId = $cal['group_id'];
     unset($cal['group_id'], $cal['group_token'], $cal['group_title'], $cal['show_organiser_marks']);
 
     $cal['access'] = accessPublicInfo($pdo, accessRequirementForCalendar(accessCalendarRow($pdo, $token) ?? []));
@@ -1538,6 +1604,18 @@ if ($action === 'calendar_meta' && $_SERVER['REQUEST_METHOD'] === 'GET') {
     // Who the signed-in account is here (null until it joins), and whether old PIN names are left to claim
     $acct = requireAccount($pdo);
     $me = accountCalendarUser($pdo, (int)$cal['id'], $acct['id']);
+
+    // Organiser with plans on: dates past free_end_date use an extra calendar (includes/plans.php)
+    $cal['plan'] = null;
+    if (($me['role'] ?? '') === 'admin' && $cal['start_date'] && $cal['end_date'] && plansEnabled($pdo, $config)) {
+        $stmtP = $pdo->prepare('SELECT paid_extra FROM calendars WHERE id = :id');
+        $stmtP->execute([':id' => (int)$cal['id']]);
+        $cal['plan'] = planCalendarLimits($pdo, [
+            'id' => $cal['id'], 'group_id' => $calGroupId, 'start_date' => $cal['start_date'],
+            'end_date' => $cal['end_date'], 'paid_extra' => $stmtP->fetchColumn(),
+        ], (int)$acct['id']);
+        $cal['max_end_date'] = $cal['plan']['max_end_date'];
+    }
     $stmtCl = $pdo->prepare("SELECT 1 FROM users WHERE calendar_id = :cid AND account_id IS NULL AND pin_hash IS NOT NULL LIMIT 1");
     $stmtCl->execute([':cid' => (int)$cal['id']]);
     $account = [
@@ -2681,6 +2759,8 @@ if ($action === 'admin_accounts' && $_SERVER['REQUEST_METHOD'] === 'GET') {
         $params[':q'] = $q . '%';
     }
     $testSelect = adminTestUsersReady($pdo) ? ', a.created_by_admin' : ', 0 AS created_by_admin';
+    $plansReady = plansTablesReady($pdo);
+    $testSelect .= $plansReady ? ', a.pass_until, a.extra_credits' : ', NULL AS pass_until, 0 AS extra_credits';
     $stmt = $pdo->prepare(
         "SELECT a.id, a.username, a.display_name, a.created_at, a.last_seen_at,
                 (SELECT COUNT(*) FROM users u WHERE u.account_id = a.id) AS calendar_count,
@@ -2701,9 +2781,36 @@ if ($action === 'admin_accounts' && $_SERVER['REQUEST_METHOD'] === 'GET') {
             'calendar_count' => (int)$r['calendar_count'],
             'hub_count' => (int)$r['hub_count'],
             'is_test' => (int)$r['created_by_admin'] === 1,
+            'pass_until' => $r['pass_until'],
+            'extra_credits' => (int)$r['extra_credits'],
         ];
     }
-    respond(200, ['status' => 'success', 'available' => true, 'methods' => $methods, 'totals' => $totals, 'accounts' => $accounts]);
+    respond(200, ['status' => 'success', 'available' => true, 'plans_available' => $plansReady,
+        'methods' => $methods, 'totals' => $totals, 'accounts' => $accounts]);
+}
+
+/** Set an account's pass end date and extra calendars by hand: gifts, refunds and problems (super admin only). */
+if ($action === 'admin_set_plan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireAdminSession();
+    requireCsrf();
+    if (!plansTablesReady($pdo)) {
+        respond(503, ['status' => 'error', 'message' => 'Run migrations/019_paid_plans.sql first']);
+    }
+    $accountId = (int)($_POST['account_id'] ?? 0);
+    $until = trim((string)($_POST['pass_until'] ?? ''));
+    if ($until !== '' && (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $until, $m) || !checkdate((int)$m[2], (int)$m[3], (int)$m[1]))) {
+        respond(400, ['status' => 'error', 'message' => 'Use a date like 2027-12-31, or leave it blank for no pass']);
+    }
+    $credits = filter_var($_POST['extra_credits'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 99]]);
+    if ($credits === false) respond(400, ['status' => 'error', 'message' => 'Extra calendars must be 0 to 99']);
+    $stmt = $pdo->prepare('SELECT id FROM accounts WHERE id = :id');
+    $stmt->execute([':id' => $accountId]);
+    if (!$stmt->fetchColumn()) respond(404, ['status' => 'error', 'message' => 'Account not found']);
+
+    $pdo->prepare('UPDATE accounts SET pass_until = :pu, extra_credits = :ec WHERE id = :id')
+        ->execute([':pu' => $until !== '' ? $until : null, ':ec' => $credits, ':id' => $accountId]);
+    logSecurityEvent('ADMIN_SET_PLAN', ['account_id' => $accountId, 'pass_until' => $until, 'extra_credits' => $credits]);
+    respond(200, ['status' => 'success', 'pass_until' => $until !== '' ? $until : null, 'extra_credits' => $credits]);
 }
 
 // -------------------------
@@ -3046,6 +3153,7 @@ if ($action === 'get_site_config' && $_SERVER['REQUEST_METHOD'] === 'GET') {
         'accounts' => accountsTablesReady($pdo),
         'hide_names' => membersTablesReady($pdo),
         'hub_add_policy' => hubAddPolicyColumnReady($pdo),
+        'paid' => plansEnabled($pdo, $config),
     ];
     try {
         $stmt = $pdo->query("SELECT config_json FROM site_config WHERE id = 1 LIMIT 1");

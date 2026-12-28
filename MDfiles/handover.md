@@ -98,6 +98,7 @@ When an organiser locks in a date+slot, the calendar enters a "frozen" state. Th
 | `includes/webauthn.php`, `lockout.php`, `access.php`, `booking.php` | Account passkeys, escalating claim lockout, access emoji, booking rules (see below) |
 | `includes/members.php` | Block and private names: `membersGate()`, `membersCalendarBlocked()`, `membersNamesHidden()` (see below) |
 | `includes/app_link.php` | One-time codes that hand a browser sign-in to the Android app: `appLinkMint()`, `appLinkExchange()` (see `app-link.html`) |
+| `includes/plans.php` | Free limits, extra calendars, Club Hub pass and Stripe notices: `plansEnabled()`, `planStatus()`, `planDecide()`, `planRecordCheckout()` (see below) |
 | `includes/reports.php` | Reports: `reportReasons()`, `reportAudienceFor()` (who decides), `reportCreate()`, `reportList()` (WhenRUFree admin), `reportListForOrganiser()`, `reportsOpenCount*()`, `reportRecentId()` (dedupe + cooldown), `reportClose()`, `reportEscalate()`, `reportsDeleteForCalendar()` (see below) |
 
 Each include declares `strict_types=1`, like `api.php`. `logSecurityEvent()` writes to `grape_private/logs/` next to the webroot (the path is relative to `includes/`, so it uses `dirname(__DIR__)`).
@@ -323,9 +324,22 @@ See the "Adding a Category" Word document. Two files: `CATEGORY_META` in calenda
 
 ## Built: Copy a calendar, change its title, add dates
 
-- **Copy:** the profile page's `calendarCopyUrl(c)` links to `index.html?copy=TOKEN`, plus `&g=HUB` only when the account may add to that Hub (otherwise `create_calendar` would refuse). `copyCalendarSettings()` reads `calendar_meta`, requires `account.me.role` to be `admin`, and `applyCalendarCopy()` fills the form. It is an ordinary new calendar after that; nothing links it to the original. When you add a create-page setting, add it to `applyCalendarCopy()` too.
+- **Copy:** the profile page's `calendarCopyUrl(c)` links to `index.html?copy=TOKEN`, plus `&g=HUB` only when the account may add to that Hub (otherwise `create_calendar` would refuse). `copyCalendarSettings()` reads `calendar_meta`, requires `account.me.role` to be `admin`, and `applyCalendarCopy()` fills the form. It is an ordinary new calendar after that; nothing links it to the original. When you add a create-page setting, add it to `buildCalendarBody()` and `applyCalendarCopy()`; the kept form (`?draft=1`) uses both.
 - **Copied colours:** `applyDefaultColors()` repaints the usual option colours by position. A copied colour that differs from its position's usual one gets `data-keep-color`, so it stays.
 - **Title and last date:** `update_calendar_details` (organiser, sensitive POST), from Calendar settings (`renderSettingsDetails()`, `saveSettingsDetails()`). The last date only moves later, so no answer is ever left outside the range. `calendarMaxEndDate()` (`includes/data.php`) is the one limit, used by the server check and returned as `max_end_date`. No migration.
+
+## Built: Paid plans (switched off)
+
+Off until migration 019 has run and `config.php` has `paid.enabled = true` with links for `extra` and `pass`. Setup steps: `deployment.md`, "Switching payments on".
+
+- **One decision:** `planDecide()` answers `covered`, `free`, `credit` or a refusal code, for both `create_calendar` and `update_calendar_details`. `planNeed()` in `index.js` repeats the rules only to explain them; change both together.
+- **Free place:** a calendar the account organises whose last date hasn't passed, without `paid_extra`, and not in a pass holder's Hub. "Today" is UTC+14, so nobody loses a day.
+- **Pass:** `accounts.pass_until`. Covers everything its holder organises and everything in their Hubs, even calendars other people made.
+- **No double spending:** `planStatus(..., true)` locks the account row, and the credit is spent in the transaction that saves the calendar. A credit is never spent without `use_credit: 1`.
+- **Payments:** the buyer's account number travels as `client_reference_id`. `purchases.stripe_session` is unique, so a repeated notice does nothing. Notices are honoured while `enabled` is false.
+- **Clean-up:** `cleanup.php` protects passes for 30 days after they end (`PLAN_GRACE_DAYS`), whether or not payments are on.
+- **Android app:** `Account.inApp()` (copied in `page-ui.js`) looks for Android's WebView marker `; wv)`. Check it in the real app before switching payments on.
+- **Founding clubs:** set their pass date in Admin > Accounts on launch day, then turn Permanent off.
 
 ## Built: Un-answered colour and the Default option
 

@@ -411,6 +411,42 @@ async function deleteCalendar(c, title, btn) {
   calendarStatus(`"${title}" was deleted.`);
 }
 
+/** Whole days from today (UTC, like the pass itself) until a YYYY-MM-DD date. */
+function daysUntil(date) {
+  return Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(new Date().toISOString().slice(0, 10))) / 86400000);
+}
+
+/** Free places in use, the Club Hub pass and extra calendars. Hidden while payments are off. */
+async function loadPlanStatus() {
+  const r = await Account.getJson('account_plan');
+  if (!r.ok || !r.data.enabled || !r.data.account) return;
+  const a = r.data.account;
+  const parts = [];
+  let linkText = 'See plans';
+  if (a.has_pass) {
+    const left = daysUntil(a.pass_until);
+    if (left <= 30) {
+      parts.push(`Your Club Hub pass ends on ${formatDay(a.pass_until)}. It doesn't renew by itself.`);
+      linkText = 'Renew for another year';
+    } else {
+      parts.push(`Club Hub pass until ${formatDay(a.pass_until)}.`);
+    }
+  } else {
+    parts.push(a.running > r.data.free_calendars
+      ? `${a.running} calendars running (${r.data.free_calendars} are free).`
+      : `${a.running} of ${r.data.free_calendars} free calendars running.`);
+    if (a.pass_until && daysUntil(a.pass_until) >= -30) {
+      parts.push(`Your Club Hub pass ended on ${formatDay(a.pass_until)}. Normal clean-up starts again 30 days after that.`);
+      linkText = 'Renew for another year';
+    }
+  }
+  if (a.credits) parts.push(`${a.credits} extra calendar${a.credits === 1 ? '' : 's'} ready to use.`);
+  const box = $('planStatus');
+  box.textContent = parts.join(' ') + ' ';
+  if (!Account.inApp()) box.appendChild(link('plans.html', linkText));
+  show('planStatus', true);
+}
+
 async function loadMemberships() {
   const r = await Account.getJson('account_memberships');
   const calList = $('calendarList');
@@ -550,6 +586,8 @@ function initSignOutAndDelete() {
     if (r.ok && r.data.calendars.length) lines.push(`Calendars you organise that will be deleted for everyone: ${r.data.calendars.join(', ')}.`);
     if (r.ok && r.data.hubs.length) lines.push(`Hubs you organise that will be deleted (their calendars stay): ${r.data.hubs.join(', ')}.`);
     if (!lines.length) lines.push('You do not organise any calendars or Hubs.');
+    if (r.ok && r.data.pass_until) lines.push(`Your Club Hub pass (until ${formatDay(r.data.pass_until)}) will be lost.`);
+    if (r.ok && r.data.extra_credits) lines.push(`Unused extra calendars that will be lost: ${r.data.extra_credits}.`);
     lines.forEach((t) => {
       const p = document.createElement('p');
       p.textContent = t;
@@ -627,6 +665,7 @@ async function init() {
   }
   loadMethods();
   loadMemberships();
+  loadPlanStatus();
 }
 
 document.addEventListener('DOMContentLoaded', init);

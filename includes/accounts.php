@@ -201,11 +201,11 @@ function requireAccount(PDO $pdo, bool $setupDone = true): array {
 
 /**
  * Central gate, run before every action: calendars and Hubs are only for signed-in accounts.
- * Exempt: CSRF, diagnostics, sign-in and account actions, super admin actions and the public
- * site config used by the create page.
+ * Exempt: CSRF, diagnostics, sign-in and account actions, super admin actions, the public
+ * site config used by the create page, and Stripe's payment notices (checked by signature).
  */
 function accountGate(PDO $pdo, string $action): void {
-    static $exempt = ['csrf_token', 'diag', 'get_site_config'];
+    static $exempt = ['csrf_token', 'diag', 'get_site_config', 'stripe_webhook'];
     if (in_array($action, $exempt, true)
         || str_starts_with($action, 'account_')
         || str_starts_with($action, 'oauth_')
@@ -665,7 +665,12 @@ function accountDeletionSummary(PDO $pdo, int $accountId): array {
     $stmt->execute([':aid' => $accountId]);
     $hubs = array_map(static fn ($t) => trim((string)$t) !== '' ? (string)$t : 'Untitled Hub', $stmt->fetchAll(PDO::FETCH_COLUMN));
 
-    return ['calendars' => $calendars, 'hubs' => $hubs];
+    $summary = ['calendars' => $calendars, 'hubs' => $hubs];
+    if (plansTablesReady($pdo)) {
+        $plan = planStatus($pdo, $accountId);
+        $summary += ['pass_until' => $plan['has_pass'] ? $plan['pass_until'] : null, 'extra_credits' => $plan['credits']];
+    }
+    return $summary;
 }
 
 /**

@@ -61,6 +61,7 @@ ALTER TABLE calendars
 16. **Reports for everyone** - run `migrations/016_report_audience.sql` (adds `reports.audience`, `target_role`, `reporter_user_id`, `reporter_name`, `calendar_title`, `outcome` and an index). Safe to re-run. Until it runs, member reporting and the organiser **Reports** inbox are hidden and the organiser's **Manage person** menu no longer offers Report; blocking, deleting and the existing WhenRUFree admin reports keep working.
 17. **Hub add policy** - run `migrations/017_hub_add_policy.sql` (adds `groups.allow_member_calendars`, default 0). Safe to re-run. Until it runs, every Hub only accepts calendars from its organiser and the **Let other people add their own calendars** switch is hidden on the create form and in Hub settings.
 18. **App sign-in codes** - `migrations/018_app_link.sql` (creates `account_app_links`). Optional: `includes/app_link.php` creates the same table the first time a code is made, as long as the database user may create tables.
+19. **Paid plans** - `migrations/019_paid_plans.sql` (adds `accounts.pass_until`, `accounts.extra_credits`, `calendars.paid_extra` and the `purchases` table). Changes nothing for users until `paid.enabled` is true.
 
 And fix the known column width issue:
 
@@ -115,6 +116,14 @@ return [
         'google' => ['client_id' => '', 'client_secret' => ''],
         'facebook' => ['app_id' => '', 'app_secret' => '', 'graph_version' => 'v21.0'],
         'inactive_days' => 730,   // cleanup.php deletes accounts unused this long with no calendars or Hubs
+    ],
+    // Optional. Paid plans (see "Switching payments on"). Leave out for no limits and nothing for sale.
+    'paid' => [
+        'enabled' => false,
+        'webhook_secret' => '',   // whsec_... from the Stripe webhook; never commit or share it
+        'extra' => ['link' => 'https://buy.stripe.com/...', 'link_id' => 'plink_...', 'price' => 'A$5'],
+        'pass' => ['link' => 'https://buy.stripe.com/...', 'link_id' => 'plink_...', 'price' => 'A$29'],
+        'tip' => ['link' => 'https://buy.stripe.com/...', 'link_id' => 'plink_...'],
     ],
     // Optional. Lockout when claiming old PIN names and Hubs. Defaults shown:
     // 5 wrong PINs lock for 5 min, then 15 min, 2 hours, 2 days (last step repeats);
@@ -174,7 +183,7 @@ After signing in on the site, find your account's ID in **Admin > Accounts** and
 
 Upload all project files to the web-accessible directory (e.g. `/home/perthrel/public_html/grape/` or equivalent subfolder on sandgroper.net).
 
-Include the whole `includes/` folder (`http.php`, `data.php`, `security.php`, `sessions.php`, `hubs.php`, `accounts.php`, `oauth.php`, `webauthn.php`, `lockout.php`, `access.php`, `booking.php`, `members.php`, `reports.php`, `app_link.php`, `.htaccess`); `api.php` stops with a fatal error if any is missing. Every page needs `passkey.js`, `account-core.js` and `account.css`; the profile page is `account.html` + `account.js`, and it shares `emoji.js` and `save-kit.js` with the create page. Posters load `poster.js`; the help and legal pages load `page-ui.js`; Templates, Go and the app hand-off page load `ideas.js`, `go/go.js` and `app-link.js`. The calendar page needs all six `calendar-*.js` files and the admin panel all five `admin-*.js` files.
+Include the whole `includes/` folder (`http.php`, `data.php`, `security.php`, `sessions.php`, `hubs.php`, `accounts.php`, `oauth.php`, `webauthn.php`, `lockout.php`, `access.php`, `booking.php`, `members.php`, `reports.php`, `app_link.php`, `plans.php`, `.htaccess`); `api.php` stops with a fatal error if any is missing. Every page needs `passkey.js`, `account-core.js` and `account.css`; the profile page is `account.html` + `account.js`, and it shares `emoji.js` and `save-kit.js` with the create page. Posters load `poster.js`; the help and legal pages load `page-ui.js`; Templates, Go and the app hand-off page load `ideas.js`, `go/go.js` and `app-link.js`. The calendar page needs all six `calendar-*.js` files and the admin panel all five `admin-*.js` files.
 
 Rename `_htaccess` to `.htaccess`.
 
@@ -250,3 +259,14 @@ All files must use plain ASCII only. No em dashes, curly quotes, or Unicode char
 - Rate limiting uses a MariaDB upsert pattern (known race condition, acceptable at current scale)
 - Account sessions are stored in DB, not files (works across load-balanced instances)
 - No external dependencies at runtime (no CDNs, no npm, no build)
+
+## Switching payments on
+
+1. Run `migrations/019_paid_plans.sql` in phpMyAdmin.
+2. In Stripe, make three Payment Links: extra calendar (A$5), Club Hub pass (A$29) and tip (customer chooses the amount). Turn off adjustable quantity. After payment, redirect to `https://whenrufree.net/plans.html?paid=extra`, `?paid=pass` and `?paid=tip`.
+3. Add a webhook to `https://whenrufree.net/api.php?action=stripe_webhook` for `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
+4. Fill in the `paid` block of `config.php` on the server: the signing secret, and each link with its `plink_...` ID (in the Payment Link's address in the Stripe dashboard). `price` is only the wording shown; Stripe sets what is charged.
+5. Buy each item in Stripe's test mode with the test links and test secret, then swap in the live ones.
+6. Publish the approved Terms and Privacy wording, check the Android app shows no prices or Plans links, then set `'enabled' => true`.
+
+Refunds: refund in Stripe, then correct the account in Admin > Accounts. A paid notice with no matching account is logged as `PLAN_PURCHASE_UNMATCHED`. Setting `enabled` to false removes the limits and everything for sale; passes and extra calendars already bought are kept.

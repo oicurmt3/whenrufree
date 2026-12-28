@@ -45,7 +45,7 @@ function getCopyTokenFromUrl() {
 }
 
 /** Hub context when creating calendar inside a Hub (?g=TOKEN) */
-let hubContext = { token: null, title: null, accessEnabled: false };
+let hubContext = { token: null, title: null, accessEnabled: false, planCovered: false };
 
 function getHubTokenFromUrl() {
   return new URL(window.location.href).searchParams.get('g');
@@ -143,6 +143,7 @@ async function initHubContext() {
     if (data.status === 'success' && data.group) {
       hubContext.title = data.group.title || 'Untitled Hub';
       hubContext.accessEnabled = data.group.access?.enabled === true;
+      hubContext.planCovered = data.group.plan_covered === true;
       titleEl.textContent = hubContext.title;
       banner.classList.remove('hideme');
     }
@@ -347,6 +348,7 @@ async function fetchSiteConfig() {
       initAccessField(data.features);
       initBookingField(data.features);
       initHideNamesField(data.features);
+      await initPlans(data.features);
     }
     if (data && data.status === 'success' && data.config && typeof data.config === 'object') {
       return data.config;
@@ -1264,7 +1266,7 @@ function validateRangeUI(){
     const d=daysBetween(s,e);
     if (d>MAX_RANGE_DAYS){ 
       ok=false; 
-      msg=`Date range cannot exceed ${MAX_RANGE_DAYS} days.`; 
+      msg=planInfo?.account ? `A calendar can cover up to ${planInfo.paid_days} days.` : `Date range cannot exceed ${MAX_RANGE_DAYS} days.`; 
       endDate.classList.add('end-date-error');
       rangeSummary.classList.add('error');
     }
@@ -1613,7 +1615,107 @@ function validateAll(){
     ? validateBookingLabel()
     : okStatus && !statusRowHasError && statusCount>=1 && statusCount<=MAX_STATUSES;
   const enable = okSlots && okRange && !rowHasError && okOptions && count>=1 && count<=MAX_SLOTS && validateAdmin();
-  createBtn.disabled = !enable;
+  const allowed = updatePlanNote();  // always, so the note never goes stale
+  createBtn.disabled = !enable || !allowed;
+}
+
+/************** FREE LIMITS (includes/plans.php) **************/
+// Empty while payments are off. The server makes the real decision; this only explains it.
+let planInfo = null;
+const DRAFT_KEY = 'wruf_calendar_draft';
+
+async function loadPlanInfo(){
+  try{
+    const resp = await fetch('api.php?action=account_plan');
+    const data = await resp.json();
+    planInfo = data.status === 'success' && data.enabled ? data : null;
+  }catch(e){
+    console.warn('Plan info failed', e);
+  }
+}
+
+async function initPlans(features){
+  if (!features || features.paid !== true) return;
+  document.getElementById('plansLink').classList.toggle('hideme', Account.inApp());
+  await loadPlanInfo();
+}
+
+/**
+ * How the calendar in the form would be allowed; same rules as planDecide() on the server.
+ * @returns {'free'|'covered'|'credit'|'dates'|'calendars'|'too_far'}
+ */
+function planNeed(){
+  const acct = planInfo?.account;
+  if (!acct) return 'free';
+  const s = startDate.value, e = endDate.value;
+  const dated = !!s && !!e && s <= e;
+  if (dated && (e > addDays(planInfo.today, planInfo.paid_days) || daysBetween(s, e) >= planInfo.paid_days)) return 'too_far';
+  if (acct.has_pass || hubContext.planCovered) return 'covered';
+  const freeDates = !dated || (e <= addDays(planInfo.today, planInfo.free_days) && daysBetween(s, e) <= planInfo.free_days);
+  if (freeDates && acct.running < planInfo.free_calendars) return 'free';
+  if (acct.credits > 0) return 'credit';
+  return freeDates ? 'calendars' : 'dates';
+}
+
+/** Explains the limit above the Create button. Returns false while the calendar can't be created. */
+function updatePlanNote(){
+  const note = document.getElementById('planNote');
+  const need = planNeed();
+  const blocked = ['dates', 'calendars', 'too_far'].includes(need);
+  note.classList.toggle('hideme', !blocked && need !== 'credit');
+  if (!blocked && need !== 'credit') return true;
+
+  const acct = planInfo.account;
+  const running = `${acct.running} calendar${acct.running === 1 ? '' : 's'} running`;
+  let text;
+  if (need === 'too_far') {
+    text = `Dates can go up to ${planInfo.paid_days} days ahead.`;
+  } else if (need === 'credit') {
+    text = `This uses ${acct.credits === 1 ? 'your extra calendar' : `1 of your ${acct.credits} extra calendars`}.`;
+  } else if (need === 'dates') {
+    text = `Planning further ahead? Free calendars can end up to ${formatDateDisplay(addDays(planInfo.today, planInfo.free_days))}.`;
+  } else {
+    text = `You have ${running}. A free place opens when one finishes.`;
+  }
+  note.textContent = text;
+  if ((need === 'dates' || need === 'calendars') && !Account.inApp()) {
+    const p = planInfo.products;
+    note.append(` It's ${p.extra.price} for this one, or ${p.pass.price} for the whole year. `);
+    const a = document.createElement('a');
+    a.href = 'plans.html';
+    a.textContent = 'See plans';
+    a.addEventListener('click', saveDraft);
+    note.append(a);
+  }
+  return !blocked;
+}
+
+/** Keeps the half-filled form in this tab while someone looks at plans or pays. */
+function saveDraft(){
+  try{
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...buildCalendarBody(), hub_token: hubContext.token }));
+  }catch(e){
+    console.warn('Could not keep the form', e);
+  }
+}
+
+function readDraft(){
+  try{
+    const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null');
+    return draft && typeof draft === 'object' ? draft : null;
+  }catch(e){
+    return null;
+  }
+}
+
+/** Fills the form from the kept draft (?draft=1, from plans.html). The access emoji is not kept. */
+function applyDraft(){
+  const draft = readDraft();
+  if (!draft) return false;
+  applyCalendarCopy({ ...draft, hide_names: Number(draft.hide_names) === 1 });
+  adminName.value = draft.admin_name || '';
+  setDateRange(draft.start_date || '', draft.end_date || '');
+  return true;
 }
 
 function getValidSlots(){
@@ -1658,64 +1760,69 @@ function getValidStatuses(){
   return out;
 }
 
+/** Everything in the form as create_calendar expects it, apart from the access emoji. */
+function buildCalendarBody(){
+  const categories = getSelectedCategories();
+  const body = {
+    title: normaliseTitle(titleInput.value),
+    // Default to ['groups'] if none selected
+    category: JSON.stringify(categories.length > 0 ? categories : ['groups']),
+    slots: getValidSlots(),
+    statuses: getValidStatuses(),
+    start_date: startDate.value,
+    end_date: endDate.value,
+    exclude_weekends: excludeWeekendsEl.checked ? 1 : 0,
+    date_filter_mode: getDateFilterMode(),
+    is_private: getPrivacyValue(),
+    admin_name: adminNameValue()
+  };
+  if (hubContext.token) body.group_token = hubContext.token;
+  if (hideNamesValue()) body.hide_names = 1;
+  // Default option (migrations/013): the option every Slot begins with, so no Slot is
+  // un-answered. Booking calendars ignore it (their Slots are free until somebody books). The
+  // two are mutually exclusive by construction: a ticked box hides the "No option" row.
+  const defStatus = isBookingMode() ? 0 : getDefaultStatus();
+  if (defStatus >= 1) body.default_status = defStatus;
+  // Un-answered Slots colour (migrations/012). The default grey is stored as nothing, so only a
+  // different grey is sent, and only while some Slot can still be un-answered.
+  if (!isBookingMode() && defStatus === 0 && nullColorChoice !== NULL_COLOR_DEFAULT) body.null_color = nullColorChoice;
+  if (isBookingMode()) {
+    body.slot_capacity = capacityControl.value;
+    body.max_per_user = perUserControl.value;
+    if (perUserTotal && perUserControl.value !== null) body.per_user_total = 1;
+    if (bookingStylesSupported) {
+      if (capacityControl.value > 1) {
+        body.partial_color = bookingPartialColorEl.value;
+        body.partial_label = normaliseStatusLabel(bookingPartialLabelEl.value);
+      }
+      body.full_color = bookingFullColorEl.value;
+      body.full_label = normaliseStatusLabel(bookingFullLabelEl.value);
+    }
+  }
+  return body;
+}
+
 async function createCalendar(){
   createBtn.disabled = true;
   try{
     if (!validateAdmin()) throw new Error('Invalid organiser');
     const csrf = await ensureCsrfToken();
-    const title = normaliseTitle(titleInput.value);
-    const categories = getSelectedCategories();
-    // Default to ['groups'] if none selected
-    const category = categories.length > 0 ? JSON.stringify(categories) : JSON.stringify(['groups']);
-    const slots = getValidSlots();
-    const statuses = getValidStatuses();
-    const sDate = startDate.value, eDate=endDate.value;
+    const body = buildCalendarBody();
+    const { title, slots, statuses, start_date: sDate, end_date: eDate } = body;
     if (slots.length<1 || slots.length>MAX_SLOTS) throw new Error('Invalid slots.');
     if (statuses.length<1 || statuses.length>MAX_STATUSES) throw new Error('Invalid status options.');
     if (!sDate || !eDate || sDate>eDate) throw new Error('Invalid date range.');
-    const days=daysBetween(sDate,eDate);     if (days>MAX_RANGE_DAYS) throw new Error('Range too long.');
+    if (daysBetween(sDate,eDate)>MAX_RANGE_DAYS) throw new Error('Range too long.');
 
     const headers = {
       'Content-Type':'application/json',
       'X-CSRF-Token': csrf || ''
     };
-
-    const body = {
-        title, category, slots,
-        statuses,
-        start_date: sDate,
-        end_date: eDate,
-        exclude_weekends: excludeWeekendsEl.checked ? 1 : 0,
-        date_filter_mode: getDateFilterMode(),
-        is_private: getPrivacyValue(),
-        admin_name: adminNameValue()
-    };
-    if (hubContext.token) body.group_token = hubContext.token;
-    if (hideNamesValue()) body.hide_names = 1;
-    // Default option (migrations/013): the option every Slot begins with, so no Slot is
-    // un-answered. Booking calendars ignore it (their Slots are free until somebody books). The
-    // two are mutually exclusive by construction: a ticked box hides the "No option" row.
-    const defStatus = isBookingMode() ? 0 : getDefaultStatus();
-    if (defStatus >= 1) body.default_status = defStatus;
-    // Un-answered Slots colour (migrations/012). The default grey is stored as nothing, so only a
-    // different grey is sent, and only while some Slot can still be un-answered.
-    if (!isBookingMode() && defStatus === 0 && nullColorChoice !== NULL_COLOR_DEFAULT) body.null_color = nullColorChoice;
     const accessEmoji = accessField ? accessField.value : null;
     if (accessEmoji !== null) body.access_emoji = accessEmoji;
     const booking = isBookingMode();
-    if (booking) {
-      body.slot_capacity = capacityControl.value;
-      body.max_per_user = perUserControl.value;
-      if (perUserTotal && perUserControl.value !== null) body.per_user_total = 1;
-      if (bookingStylesSupported) {
-        if (capacityControl.value > 1) {
-          body.partial_color = bookingPartialColorEl.value;
-          body.partial_label = normaliseStatusLabel(bookingPartialLabelEl.value);
-        }
-        body.full_color = bookingFullColorEl.value;
-        body.full_label = normaliseStatusLabel(bookingFullLabelEl.value);
-      }
-    }
+    // Sent only when the note above the button says an extra calendar will be used
+    if (planNeed() === 'credit') body.use_credit = 1;
 
     const resp = await accessFetch('api.php?action=create_calendar', {
       method:'POST',
@@ -1724,7 +1831,10 @@ async function createCalendar(){
     });
     const data = await resp.json();
     if (window.Account && Account.handleApiError(data)) return;
+    // Something changed since the page loaded: show the note that now applies
+    if (String(data.code || '').startsWith('PLAN_')) await loadPlanInfo();
     if (data.status!=='success') throw new Error(data.message || 'Create failed');
+    try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) { /* storage blocked */ }
 
     showSaveCalendarPanel({
       token: data.token,
@@ -1738,6 +1848,7 @@ async function createCalendar(){
     alert(e.message || 'Failed to create calendar. Please fix errors and try again.');
   }finally{
     createBtn.disabled = false;
+    validateAll();
   }
 }
 
@@ -2092,7 +2203,8 @@ function guardFormUntilSignedIn(me) {
   //    an account.
   const me = await Account.me();
   const copyToken = getCopyTokenFromUrl();
-  if ((me.signed_in && me.needs_setup) || (!me.signed_in && (getHubTokenFromUrl() || copyToken))) {
+  const wantsDraft = new URL(window.location.href).searchParams.get('draft') === '1' && readDraft() !== null;
+  if ((me.signed_in && me.needs_setup) || (!me.signed_in && (getHubTokenFromUrl() || copyToken || wantsDraft))) {
     await Account.require();
     return;
   }
@@ -2111,6 +2223,8 @@ function guardFormUntilSignedIn(me) {
   // 2. Fetch and apply site config (silent fail - overrides defaults if present)
   const cfg = await fetchSiteConfig();
   if (cfg) applySiteConfig(cfg);
+  // With plans on, planNeed() explains the free limit, so the form only stops at the paid one
+  if (planInfo?.account) MAX_RANGE_DAYS = planInfo.paid_days - 1;
 
   // 2. Wire date range preset chips (may have been rebuilt by applySiteConfig)
   //    Use event delegation on the parent container so dynamic chips are covered.
@@ -2140,7 +2254,8 @@ function guardFormUntilSignedIn(me) {
   // 3. Apply a copied calendar, template params or config/hardcoded defaults
   const today = getTodayClamped();
   const copied = copyToken ? await copyCalendarSettings(copyToken) : false;
-  const templateApplied = copied || parseTemplateParams();
+  const drafted = !copied && wantsDraft && applyDraft();
+  const templateApplied = copied || drafted || parseTemplateParams();
 
   initNullColorPicker();
 
@@ -2151,7 +2266,8 @@ function guardFormUntilSignedIn(me) {
     setDateRange(today, addDays(today, 6));
     if (copyToken) showTemplateBanner('Could not copy that calendar.', 'You can still set up a new one below.');
   } else {
-    if (copied) showTemplateBanner('Settings copied.', 'Choose new dates, then check the rest before you create it.');
+    if (drafted) showTemplateBanner('Welcome back.', 'Your calendar is as you left it. If you set an access emoji, choose it again.');
+    else if (copied) showTemplateBanner('Settings copied.', 'Choose new dates, then check the rest before you create it.');
     else showTemplateBanner('Template loaded!', 'Review the settings below, and edit as needed.');
     window.scrollTo(0, 0);
   }
@@ -2165,4 +2281,5 @@ function guardFormUntilSignedIn(me) {
 
   // 6. Hub context when creating inside a Hub
   await initHubContext();
+  validateAll();  // a pass holder's Hub lifts the free limits
 }());

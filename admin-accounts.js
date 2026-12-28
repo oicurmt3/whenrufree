@@ -6,6 +6,8 @@
 
 let accountsLoaded = false;
 let adminAccounts = [];
+/** False until migrations/019_paid_plans.sql has run. */
+let plansAvailable = false;
 
 const accountStats = document.getElementById('accountStats');
 const accountSearchInput = document.getElementById('accountSearchInput');
@@ -65,6 +67,7 @@ async function loadAccounts() {
         accountsLoaded = true;
         renderAccountStats(data);
         adminAccounts = data.accounts || [];
+        plansAvailable = data.plans_available === true;
         renderAccountTable();
     } catch (err) {
         if (err.message.includes('Auth') || err.message.includes('session')) {
@@ -74,6 +77,14 @@ async function loadAccounts() {
             showAccountState('error');
         }
     }
+}
+
+/** "Pass to 2027-12-31, 2 extra", or a dash. */
+function accountPlanText(a) {
+    const parts = [];
+    if (a.pass_until) parts.push(`Pass to ${a.pass_until}`);
+    if (a.extra_credits) parts.push(`${a.extra_credits} extra`);
+    return parts.length ? escapeHtml(parts.join(', ')) : '&mdash;';
 }
 
 function renderAccountTable() {
@@ -90,8 +101,15 @@ function renderAccountTable() {
             <td class="col-activity">${formatDate(a.last_seen_at)}</td>
             <td class="col-users">${a.calendar_count}</td>
             <td class="col-cal-count">${a.hub_count}</td>
+            <td class="col-plan">${accountPlanText(a)}</td>
             <td class="col-actions">
                 <div class="action-buttons">
+                    ${plansAvailable ? `<button type="button" class="btn btn-ghost btn-icon"
+                            data-action="set-plan"
+                            data-account-id="${a.id}"
+                            title="Set pass and extra calendars">
+                        <span class="material-symbols-outlined">edit_calendar</span>
+                    </button>` : ''}
                     <button type="button" class="btn btn-ghost btn-icon"
                             data-action="delete-account"
                             data-account-id="${a.id}"
@@ -103,6 +121,25 @@ function renderAccountTable() {
         </tr>
     `).join('');
     showAccountState('data');
+}
+
+/** Set a pass end date and extra calendars by hand: gifts, refunds and problems. */
+async function setAccountPlan(accountId, btn) {
+    const acct = adminAccounts.find(a => a.id === accountId);
+    if (!acct) return;
+    const who = acct.username || '#' + acct.id;
+    const until = prompt(`Club Hub pass for ${who}: last day, as YYYY-MM-DD.\n\nLeave blank for no pass.`, acct.pass_until || '');
+    if (until === null) return;
+    const credits = prompt(`Extra calendars for ${who} (0 to 99):`, String(acct.extra_credits));
+    if (credits === null) return;
+    btn.disabled = true;
+    try {
+        await apiRequest('admin_set_plan', 'POST', { account_id: accountId, pass_until: until.trim(), extra_credits: credits.trim() });
+        await loadAccounts();
+    } catch (err) {
+        alert(err.message || 'Could not save that');
+        btn.disabled = false;
+    }
 }
 
 async function deleteAdminAccount(accountId, btn) {
@@ -141,6 +178,8 @@ function calendarsNeedReload() {
 accountTableBody.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-action="delete-account"]');
     if (btn) deleteAdminAccount(Number(btn.dataset.accountId), btn);
+    const planBtn = e.target.closest('[data-action="set-plan"]');
+    if (planBtn) setAccountPlan(Number(planBtn.dataset.accountId), planBtn);
 });
 accountRefreshBtn.addEventListener('click', loadAccounts);
 let accountSearchTimeout;

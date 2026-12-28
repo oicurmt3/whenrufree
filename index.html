@@ -39,7 +39,7 @@
     </style>
 
   <!-- Page styles -->
-  <link rel="stylesheet" href="index.css?v=20261012c">
+  <link rel="stylesheet" href="index.css?v=20261228e">
   <link rel="stylesheet" href="emoji.css?v=20260926b">
   <link rel="stylesheet" href="account.css?v=20261012a">
 </head>
@@ -400,6 +400,8 @@ celebration
     </div>
 
     <!-- Create -->
+    <!-- Free limit reached, or an extra calendar about to be used (hidden while payments are off) -->
+    <div id="planNote" class="info-box hideme" role="status"></div>
     <div class="row">
       <button id="createBtn" class="btn btn-primary">Create New Calendar</button>
     </div>
@@ -422,6 +424,7 @@ celebration
     <a href="ideas.html" style="color:inherit; text-decoration:underline;">Templates</a>
     <span aria-hidden="true"> | </span>
     <a href="guide.html" style="color:inherit; text-decoration:underline;">Guide</a>
+    <span id="plansLink" class="hideme"><span aria-hidden="true"> | </span> <a href="plans.html" style="color:inherit; text-decoration:underline;">Plans</a></span>
   </p>
 </div>
  
@@ -478,9 +481,9 @@ celebration
 
   <!-- Page script -->
   <script src="passkey.js?v=20260927a" defer></script>
-  <script src="account-core.js?v=20261228a" defer></script>
+  <script src="account-core.js?v=20261228e" defer></script>
   <script src="emoji.js?v=20261008b" defer></script>
   <script src="save-kit.js?v=20261228a" defer></script>
-  <script src="index.js?v=20261228d" defer></script>
+  <script src="index.js?v=20261228e" defer></script>
 </body>
 </html>

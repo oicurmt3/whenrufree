@@ -50,7 +50,7 @@ All requests are rate-limited per IP address. Default: 120 requests per minute. 
 
 Client IP is taken from `REMOTE_ADDR` by default. `X-Forwarded-For` is honoured only when the direct connection comes from an IP listed in `config.php` `trusted_proxies` (empty by default).
 
-If the rate-limit table is unavailable, read-only GET traffic continues; sensitive POST actions (`admin_login`, `admin_login_account`, `claim_name`, `claim_hub`, `create_calendar`, `create_group`, `save`, `join_calendar`, `account_update`, `account_remove_method`, `account_delete`, the six `account_passkey_*` actions, `access_check`, `set_access_emoji`, `set_group_access_emoji`, `set_group_add_policy`, `set_group_title`, `set_bookings_closed`, `manage_calendar_user`, `admin_report_decide`, `set_organiser_marks` and `update_calendar_details`) return HTTP 503 instead of running unthrottled.
+If the rate-limit table is unavailable, read-only GET traffic continues; sensitive POST actions (`admin_login`, `admin_login_account`, `claim_name`, `claim_hub`, `create_calendar`, `create_group`, `save`, `join_calendar`, `account_update`, `account_remove_method`, `account_delete`, the six `account_passkey_*` actions, `access_check`, `set_access_emoji`, `set_group_access_emoji`, `set_group_add_policy`, `set_group_title`, `set_bookings_closed`, `manage_calendar_user`, `admin_report_decide`, `set_organiser_marks`, `update_calendar_details` and `admin_set_plan`) return HTTP 503 instead of running unthrottled.
 
 Exceeding the limit returns HTTP 429:
 ```json
@@ -105,7 +105,7 @@ An organiser can give a calendar or Hub one of 35 emoji (stored as its position 
 
 ### GET get_site_config
 
-Public site config for the create, help and legal pages (no sign-in needed). `config.options.max` is capped at 5 and `config.dates.max_range_days` at 360, even if an older saved setting is higher; `admin_save_config` applies the same caps. **Response:** `{ status, config, features: { access_emoji: bool, booking: bool, booking_total: bool, booking_styles: bool, accounts: bool, hide_names: bool } }` - `features.access_emoji` is `true` once migration 003 has run (the create pages show the emoji switch only then); `features.booking` is `true` once migration 004 has run (the create page shows **People per slot** only then); `features.booking_total` is `true` once migration 005 has also run (the create page shows the **Per day / In total** toggle only then); `features.booking_styles` is `true` once migration 006 has also run (the create page shows the Partly booked / Full colour and name settings only then); `features.accounts` is `true` once migration 007 has run; `features.hide_names` is `true` once migration 009 has run (the create page shows the **Show everyone who has joined (but not their choices)** row only then).
+Public site config for the create, help and legal pages (no sign-in needed). `config.options.max` is capped at 5 and `config.dates.max_range_days` at 360, even if an older saved setting is higher; `admin_save_config` applies the same caps. **Response:** `{ status, config, features: { access_emoji: bool, booking: bool, booking_total: bool, booking_styles: bool, accounts: bool, hide_names: bool, paid: bool } }` - `features.paid` is `true` while payments are on; `features.access_emoji` is `true` once migration 003 has run (the create pages show the emoji switch only then); `features.booking` is `true` once migration 004 has run (the create page shows **People per slot** only then); `features.booking_total` is `true` once migration 005 has also run (the create page shows the **Per day / In total** toggle only then); `features.booking_styles` is `true` once migration 006 has also run (the create page shows the Partly booked / Full colour and name settings only then); `features.accounts` is `true` once migration 007 has run; `features.hide_names` is `true` once migration 009 has run (the create page shows the **Show everyone who has joined (but not their choices)** row only then).
 
 ### POST access_check
 
@@ -229,7 +229,7 @@ CSRF. Body: `type`, `id`. The last method can never be removed (409 `LAST_METHOD
 
 ### GET account_delete_preview
 
-**Response:** `{ status, calendars: [titles], hubs: [titles] }` - what deleting the account would remove (calendars and Hubs it organises).
+**Response:** `{ status, calendars: [titles], hubs: [titles], pass_until, extra_credits }` - what deleting the account would remove (calendars and Hubs it organises, and an active pass or unused extra calendars; those two are left out before migration 019).
 
 ### POST account_delete
 
@@ -242,6 +242,16 @@ CSRF + `c`. Any account with a name on that calendar. Removes that person's name
 ### POST account_delete_calendar
 
 CSRF + `c`. The calendar's organiser only (403 otherwise). Deletes the calendar for everyone: names, answers, sessions and access grants, and organiser-audience reports. Reports for the WhenRUFree admin about that organiser are kept. **Response:** `{ status }`.
+
+### GET account_plan
+
+Works signed out. `{ status, enabled: false }` while payments are off (`paid.enabled`, both paid links and migration 019 are all needed). Otherwise:
+
+**Response:** `{ status, enabled: true, products: { extra: {price, link}, pass: {price, link}, tip?: {price, link} }, free_calendars, free_days, paid_days, today, hub_calendars, account: { pass_until, has_pass, credits, running } | null }`. The `extra` and `pass` links carry `client_reference_id` = the account number and are `null` when signed out. `today` is the date in UTC+14, which every limit counts from.
+
+### POST stripe_webhook
+
+Called by Stripe. No sign-in or CSRF: the `Stripe-Signature` header must match `paid.webhook_secret` for the exact body and be under 5 minutes old (400 otherwise). Only `checkout.session.completed` and `checkout.session.async_payment_succeeded` count, and only paid one-off sessions from the configured `link_id`s; everything else answers 200 `ignored`. Each session is handled once. Works even while `paid.enabled` is false. Before migration 019: 503, so Stripe tries again. **Response:** `{ status, result: "done" | "repeat" | "ignored" }`
 
 ### POST account_app_link_mint
 
@@ -323,6 +333,7 @@ Returns full calendar configuration and metadata.
 | organiser_message | string | Organiser's note (max 250 chars) |
 | organiser_message_max | int | Server-defined char limit |
 | max_end_date | string/null | Latest `end_date` the organiser can move the calendar to (`update_calendar_details`), `null` when it has no dates |
+| plan | object/null | Organiser only, while payments are on: `{max_end_date, free_end_date, credits}`. Dates after `free_end_date` use an extra calendar; `null` there means none is needed |
 | chosen_date | string/null | Locked-in date (YYYY-MM-DD) or null |
 | chosen_slot | string/null | Locked-in slot ID or null |
 | group | object/null | `{token, title}` when calendar belongs to a Hub |
@@ -351,7 +362,7 @@ Opening a calendar with `from_hub=1&g=HUB_TOKEN` (matching its Hub) counts as Hu
 
 Hub listing (secret URL). Parameter: `g` (hub token). Also remembers the Hub on the account's profile page (`account_hubs`).
 
-**Response:** `{ group: {title, token, calendar_count, organiser_name, is_organiser, claimable, allow_member_calendars, add_policy_available, access: {available, enabled, inherited}}, calendars: [{token, title, start_date, end_date, is_frozen, slot_capacity, last_activity, can_remove}] }`. `claimable` is `true` for an old Hub whose organiser PIN has not been claimed yet. `allow_member_calendars` says whether anyone with the link may add calendars; `add_policy_available` is `true` once migration 017 has run. `can_remove` is `true` for the Hub organiser or for a calendar this account organises. `is_frozen` is also `true` for a booking calendar whose bookings are closed; `slot_capacity` is non-null for booking calendars.
+**Response:** `{ group: {title, token, calendar_count, organiser_name, is_organiser, claimable, allow_member_calendars, add_policy_available, access: {available, enabled, inherited}, plan_covered}, calendars: [{token, title, start_date, end_date, is_frozen, slot_capacity, last_activity, can_remove}] }`. `claimable` is `true` for an old Hub whose organiser PIN has not been claimed yet. `allow_member_calendars` says whether anyone with the link may add calendars; `add_policy_available` is `true` once migration 017 has run. `plan_covered` says whether a Club Hub pass covers the Hub (`null` while payments are off). `can_remove` is `true` for the Hub organiser or for a calendar this account organises. `is_frozen` is also `true` for a booking calendar whose bookings are closed; `slot_capacity` is non-null for booking calendars.
 
 ### POST create_group
 
@@ -615,9 +626,22 @@ Changes the title and/or moves the last date later. Answers are not touched. Sen
 
 **Organiser only.** Body: `title` (1-80 characters) and/or `end_date` (YYYY-MM-DD); fields left out stay as they are. `end_date` must not be earlier than the current one or later than `max_end_date`: start + Max range from Admin > Setup, never past 360 days in total or 2030-12-31.
 
+**While payments are on** the free limits apply instead (see **Free limits** below), and the response adds `plan`.
+
 **Errors:** 400 blank title or a date outside those limits, 403 for anyone but the organiser, 404 unknown calendar, 409 `CALENDAR_DECIDED` when adding dates to a decided calendar (reopen it first; the title can still change).
 
 **Response:** `{ status: "success", title, end_date }`
+
+### Free limits
+
+Only while payments are on. `create_calendar`, and `update_calendar_details` when the last date moves later, answer 403 with one of these codes:
+
+| Code | Meaning |
+|------|---------|
+| `PLAN_DATES` | Last date is past the free limit (Max range from today), with no pass or extra calendar |
+| `PLAN_CALENDARS` | 3 free calendars are already running, with no pass or extra calendar |
+| `PLAN_CREDIT_CONFIRM` | It would use an extra calendar: send `use_credit: 1` to agree |
+| `PLAN_TOO_FAR` | More than 360 days ahead, or over 360 days in total |
 
 ---
 
@@ -689,11 +713,15 @@ Removes the access emoji from a calendar or Hub (for an organiser who forgot it)
 
 Accounts tab. Optional query `q` (username prefix, `[a-z0-9_]{1,20}`).
 
-**Response:** `{ status, available, methods: { google, facebook, passkey }, totals: { accounts, active_30d, google, facebook, passkeys, unclaimed_names, unclaimed_hubs } | null, accounts: [{ id, username, display_name, created_at, last_seen_at, calendar_count, hub_count }] }` - up to 100 accounts, most recently seen first. `available` is false (and `totals` null) before migration 007.
+**Response:** `{ status, available, methods: { google, facebook, passkey }, totals: { accounts, active_30d, google, facebook, passkeys, unclaimed_names, unclaimed_hubs } | null, accounts: [{ id, username, display_name, created_at, last_seen_at, calendar_count, hub_count, is_test, pass_until, extra_credits }], plans_available }` - up to 100 accounts, most recently seen first. `available` is false (and `totals` null) before migration 007.
 
 ### POST admin_delete_account
 
 CSRF + admin session. Body: `account_id`. Same as the person deleting their own account. **Response:** `{status}`
+
+### POST admin_set_plan
+
+CSRF + admin session. Body: `account_id`, `pass_until` (YYYY-MM-DD, or blank for no pass), `extra_credits` (0-99). For gifts, refunds and problems; works while payments are off. 503 before migration 019. **Response:** `{ status, pass_until, extra_credits }`
 
 ### GET admin_test_users
 

@@ -431,6 +431,16 @@
     return b;
   }
 
+  /**
+   * True inside the Android app (a WebView), where nothing is offered for sale. The Facebook and
+   * Instagram browsers are WebViews too, but they show the ordinary website.
+   * Keep in sync with page-ui.js.
+   */
+  function inApp() {
+    const ua = navigator.userAgent;
+    return /; wv\)/.test(ua) && !/FBAN|FBAV|FB_IAB|Instagram/.test(ua);
+  }
+
   async function logout() {
     await postJson('account_logout');
     mePromise = null;
@@ -460,6 +470,7 @@
     renderSignInBadge,
     showImpersonationBar,
     logout,
+    inApp,
     currentReturnPath,
   };
 

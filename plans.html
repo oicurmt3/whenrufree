@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta name="description" content="When RU Free plans: free, one extra calendar, or a Club Hub pass for a year.">
+  <title>Plans - When RU Free</title>
+  <link rel="stylesheet" href="page.css">
+  <link rel="stylesheet" href="account.css?v=20261228e">
+  <link rel="stylesheet" href="plans.css?v=20261228e">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <div class="card">
+    <div class="top-actions">
+      <h1 style="margin:0;">Plans</h1>
+      <a class="acct-btn acct-btn-ghost acct-btn-small" href="index.html">Home</a>
+    </div>
+
+    <main id="main-content">
+      <p id="planLoading" class="sub">Loading...</p>
+      <p id="planOff" class="sub hide">There is nothing to buy here right now. When RU Free is free to use.</p>
+
+      <!-- Back from paying -->
+      <div id="planThanks" class="example-box hide" role="status">
+        <p id="planThanksText"></p>
+        <a id="planBackToDraft" class="acct-btn acct-btn-primary hide" href="index.html?draft=1">Back to your calendar</a>
+      </div>
+
+      <div id="planOptions" class="hide">
+        <p class="plan-lead">Run your whole club for <span class="js-price-pass">A$29</span> a year.</p>
+        <p id="planMine" class="sub hide"></p>
+
+        <div class="plan-grid">
+          <section class="plan-card" aria-labelledby="planFreeTitle">
+            <h2 id="planFreeTitle">Free</h2>
+            <p class="plan-price">A$0</p>
+            <ul>
+              <li><span class="js-free-calendars">3</span> calendars running at once</li>
+              <li>Dates up to <span class="js-free-days">90</span> days ahead</li>
+              <li>Join as many calendars as you like</li>
+              <li>Voting, bookings, Hubs and every privacy mode</li>
+            </ul>
+            <p class="plan-small">When a calendar finishes, its place is free to use again.</p>
+          </section>
+
+          <section class="plan-card" aria-labelledby="planExtraTitle">
+            <h2 id="planExtraTitle">Extra calendar</h2>
+            <p class="plan-price js-price-extra">A$5</p>
+            <p class="plan-small">One payment, one calendar</p>
+            <ul>
+              <li>One more calendar on top of your free <span class="js-free-calendars">3</span></li>
+              <li>Dates up to <span class="js-paid-days">360</span> days ahead</li>
+              <li>Only used when you need it, with no expiry</li>
+            </ul>
+            <p class="plan-small">Once used, it can't be moved to another calendar.</p>
+            <a id="buyExtra" class="acct-btn acct-btn-secondary" href="#">Buy an extra calendar</a>
+          </section>
+
+          <section class="plan-card plan-card-main" aria-labelledby="planPassTitle">
+            <h2 id="planPassTitle">Club Hub pass</h2>
+            <p class="plan-price"><span class="js-price-pass">A$29</span> <span class="plan-per">for 12 months</span></p>
+            <p class="plan-small">One payment, no auto-renewal</p>
+            <ul>
+              <li>No set limit on the calendars you organise</li>
+              <li>Covers every calendar in your Hubs, whoever made it (up to <span class="js-hub-calendars">50</span> in each Hub)</li>
+              <li>Dates up to <span class="js-paid-days">360</span> days ahead</li>
+              <li>No automatic deletion while it runs, or for 30 days after</li>
+            </ul>
+            <a id="buyPass" class="acct-btn acct-btn-primary" href="#">Buy a Club Hub pass</a>
+          </section>
+        </div>
+
+        <p id="planSignInNote" class="sub hide">Sign in first, so we know which account to add it to.</p>
+        <p class="sub">You pay on Stripe's website. We never see your card details.</p>
+
+        <p id="planTip" class="plan-tip hide">Just want to help keep it running? <a id="tipLink" href="#">Leave a tip</a>. You don't get anything extra for it, only our thanks.</p>
+      </div>
+    </main>
+
+    <p class="muted" style="margin-top: 10px;">
+      See also: <a href="account.html" style="color:inherit; text-decoration:underline;">Your profile</a>
+      <span aria-hidden="true"> | </span>
+      <a href="terms.html" style="color:inherit; text-decoration:underline;">Terms</a>
+      <span aria-hidden="true"> | </span>
+      <a href="privacy.html" style="color:inherit; text-decoration:underline;">Privacy</a>
+      <span aria-hidden="true"> | </span>
+      <a href="guide.html" style="color:inherit; text-decoration:underline;">Guide</a>
+    </p>
+  </div>
+
+  <script src="passkey.js?v=20260927a"></script>
+  <script src="account-core.js?v=20261228e"></script>
+  <script src="plans.js?v=20261228e"></script>
+</body>
+</html>

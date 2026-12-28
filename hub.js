@@ -749,6 +749,7 @@ function updateOrganiserUI() {
 
   // Renaming is always available to the organiser; the other settings appear once their migrations run.
   qs('#organiserSettingsBtn').classList.toggle('hideme', !state.auth);
+  qs('#hubPlanLine').classList.toggle('hideme', !state.auth || state.planCovered !== false || Account.inApp());
 }
 
 // -------------------------
@@ -948,6 +949,7 @@ async function loadHubView() {
   state.organiserName = data.group?.organiser_name || '';
   state.auth = data.group?.is_organiser === true ? { organiser_name: state.organiserName } : null;
   state.claimable = data.group?.claimable === true;
+  state.planCovered = data.group?.plan_covered ?? null;
 
   const displayTitle = state.title || 'Hub';
   qs('#hubTitleDisplay').innerHTML =

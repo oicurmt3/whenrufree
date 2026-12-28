@@ -29,6 +29,8 @@ Role column: "joined" = the account has a name on the calendar; "organiser" = th
 | `account_delete` | POST | Account | - | Delete account and everything it owns (`confirm` = username) |
 | `account_leave_calendar` | POST | Account | joined | Remove your own name and choices from `c`; the calendar stays |
 | `account_delete_calendar` | POST | Account | organiser | Delete `c` for everyone (organiser-audience reports go too; reports about you stay) |
+| `account_plan` | GET | - | - | Free limits, what is on sale and, when signed in, this account's pass, extra calendars and running count; `{enabled: false}` while payments are off |
+| `stripe_webhook` | POST | Stripe signature | - | Stripe payment notice; no sign-in or CSRF |
 | `account_app_link_mint` | POST | Account | - | One-time code that hands this sign-in to the Android app (5 minutes) |
 | `account_app_link_exchange` | POST | - | - | App trades `code` for a session token; no CSRF |
 | `account_passkey_signup_begin` / `_finish` | POST | CSRF | - | Create an account with a passkey |
@@ -85,6 +87,7 @@ Role column: "joined" = the account has a name on the calendar; "organiser" = th
 | `admin_set_access_emoji` | POST | WhenRUFree admin | super | Remove a calendar's or Hub's emoji (`kind`, `id`) |
 | `admin_accounts` | GET | WhenRUFree admin | super | Account totals and list (optional `q` username prefix) |
 | `admin_delete_account` | POST | WhenRUFree admin | super | Delete an account (`account_id`) |
+| `admin_set_plan` | POST | WhenRUFree admin | super | Set an account's pass end date and extra calendars (`account_id`, `pass_until`, `extra_credits`) |
 | `admin_test_users` | GET | WhenRUFree admin | super | Test users created from the panel (migration 015) |
 | `admin_create_test_user` | POST | WhenRUFree admin | super | Create test users (`username`, `display_name`, optional `count` 1-10) |
 | `admin_delete_test_users` | POST | WhenRUFree admin | super | Delete every test user |

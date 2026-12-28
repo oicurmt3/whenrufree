@@ -14,6 +14,8 @@ One row per person. Created by `migrations/007_accounts.sql`. No email, real nam
 | created_at | DATETIME | - | Created |
 | last_seen_at | DATETIME | - | Last use (updated at most once a day with the session renewal) |
 | created_by_admin | TINYINT(1) | 0 | 1 = a test user added from the WhenRUFree admin panel: it has no sign-in method of its own and can only be opened by the WhenRUFree admin. `migrations/015_admin_test_users.sql` |
+| pass_until | DATE | NULL | Last day of the Club Hub pass. Migration 019 |
+| extra_credits | INT UNSIGNED | 0 | Extra calendars bought and not used yet. Migration 019 |
 
 **Indexes:** PRIMARY KEY (`id`), UNIQUE `uq_accounts_username` (`username`), INDEX `idx_accounts_last_seen` (`last_seen_at`)
 
@@ -130,6 +132,24 @@ One-time codes that hand a browser sign-in to the Android app. `includes/app_lin
 
 ---
 
+## Table: purchases
+
+One row per paid Stripe checkout (`migrations/019_paid_plans.sql`). No buyer name, email or card details.
+
+| Column | Type | Default | Description |
+|--------|------|---------|-------------|
+| id | BIGINT UNSIGNED | AUTO_INCREMENT | Primary key |
+| stripe_session | VARCHAR(255) ascii | - | Stripe checkout session ID; unique, so a repeated notice does nothing |
+| account_id | BIGINT UNSIGNED | NULL | FK to accounts.id (SET NULL on delete). NULL for tips and unmatched payments |
+| product | VARCHAR(10) | - | `extra`, `pass` or `tip` |
+| amount_cents | INT UNSIGNED | - | Amount paid |
+| currency | CHAR(3) | - | Lower case, e.g. `aud` |
+| created_at | DATETIME | - | When the notice arrived |
+
+**Indexes:** PRIMARY KEY (`id`), UNIQUE `uq_purchases_session` (`stripe_session`), INDEX `idx_purchases_account` (`account_id`)
+
+---
+
 ## Table: calendars
 
 Core configuration for each scheduling calendar.
@@ -171,6 +191,7 @@ Core configuration for each scheduling calendar.
 | show_organiser_marks | TINYINT(1) | 1 | Open calendars: 1 = the organiser's answers show as a coloured left edge on everyone's slots, 0 = hidden. The organiser changes it in Calendar settings (`set_organiser_marks`). Migration 010 |
 | null_color | CHAR(7) | NULL | Availability calendars: `#rrggbb` fill for slots nobody has answered, one of five greys (`#000000`, `#404040`, `#808080`, `#bfbfbf`, `#ffffff`), NULL = the default light grey (`#bfbfbf`). NULL on booking calendars. Migration 012 |
 | default_status | TINYINT UNSIGNED | NULL | Availability calendars: 1..N status option every slot starts on (the create page's **Default option** checkbox), NULL = slots start un-answered. NULL on booking calendars. Migration 013 |
+| paid_extra | TINYINT(1) | 0 | 1 = made or extended with an extra calendar, so it uses no free place. Migration 019 |
 
 **Indexes:**
 - PRIMARY KEY (`id`)
