@@ -28,6 +28,8 @@
  *     (default 730) that no longer have any calendar name or Hub
  * 11) Reports: delete member-to-member reports whose calendar was deleted, and reports decided
  *     more than accounts.reports_keep_days ago (default 180); open reports are left alone
+ * 12) Security logs: delete monthly files once every entry is over logs.security_keep_months
+ *     old (default 12)
  *
  * Steps 3 and 6 clean the old PIN session tables and are skipped once migration 008 drops them.
  *
@@ -172,6 +174,23 @@ if ($rateLimitRetentionMinutes < 5) {
     $rateLimitRetentionMinutes = 60; // Minimum 5 minutes, default 60
 }
 
+/**
+ * Lists monthly security logs (security_YYYY-MM.log) whose newest possible entry is older than
+ * the given number of months. Other files in the folder are never listed.
+ *
+ * @return string[] Full paths
+ */
+function expiredSecurityLogs(string $dir, int $keepMonths, int $now): array {
+    $oldestKept = date('Y-m', mktime(0, 0, 0, (int)date('n', $now) - $keepMonths, 1, (int)date('Y', $now)));
+    $expired = [];
+    foreach (glob($dir . '/security_*.log') ?: [] as $file) {
+        if (preg_match('/^security_(\d{4}-\d{2})\.log$/', basename($file), $m) && $m[1] < $oldestKept) {
+            $expired[] = $file;
+        }
+    }
+    return $expired;
+}
+
 // -------------------------------------------------------------------------
 // Cleanup Operations
 // -------------------------------------------------------------------------
@@ -188,6 +207,7 @@ $stats = [
     'account_sessions_deleted' => 0,
     'accounts_deleted' => 0,
     'reports_deleted' => 0,
+    'security_logs_deleted' => 0,
     'errors' => [],
 ];
 
@@ -499,6 +519,25 @@ try {
     echo "[11] ERROR cleaning reports: " . $e->getMessage() . "\n";
 }
 
+// 12. Security logs
+// -----------------------------------------------------------------------------
+// Written by logSecurityEvent() in includes/security.php, one file per month. A file goes only
+// when its whole month is past the limit, so entries last between 12 and 13 months by default.
+try {
+    $logKeepMonths = max(1, (int)($config['logs']['security_keep_months'] ?? 12));
+    foreach (expiredSecurityLogs(__DIR__ . '/../grape_private/logs', $logKeepMonths, time()) as $file) {
+        if (@unlink($file)) {
+            $stats['security_logs_deleted']++;
+        } else {
+            $stats['errors'][] = 'Security logs: could not delete ' . basename($file);
+        }
+    }
+    echo "[12] Security log files deleted (>{$logKeepMonths} months): {$stats['security_logs_deleted']}\n";
+} catch (Throwable $e) {
+    $stats['errors'][] = "Security logs: " . $e->getMessage();
+    echo "[12] ERROR cleaning security logs: " . $e->getMessage() . "\n";
+}
+
 // -------------------------------------------------------------------------
 // Summary
 // -------------------------------------------------------------------------
@@ -515,6 +554,7 @@ echo "Access picks deleted:  {$stats['access_attempts_deleted']}\n";
 echo "Account sessions:      {$stats['account_sessions_deleted']}\n";
 echo "Accounts deleted:      {$stats['accounts_deleted']}\n";
 echo "Reports deleted:       {$stats['reports_deleted']}\n";
+echo "Security logs deleted: {$stats['security_logs_deleted']}\n";
 
 if (!empty($stats['errors'])) {
     echo "\nErrors encountered:\n";

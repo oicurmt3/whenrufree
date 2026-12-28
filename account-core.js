@@ -249,11 +249,15 @@
     } else {
       box.appendChild(el('p', { className: 'acct-text' },
         'You need a free account to open, join or create calendars and Hubs.'));
+      const agree = el('p', { className: 'acct-text' }, 'By signing in, you agree to the ');
+      agree.appendChild(el('a', { href: new URL('terms.html', BASE).toString() }, 'Terms'));
+      agree.appendChild(document.createTextNode(' and confirm you are 16 or over.'));
+      box.appendChild(agree);
       box.appendChild(renderSignInButtons(info.methods || {}));
     }
 
     const links = el('p', { className: 'acct-links' });
-    [['index.html', 'Home'], ['faq.html', 'FAQs'], ['guide.html', 'Guide'], ['privacy.html', 'Privacy']].forEach(([href, label], i) => {
+    [['index.html', 'Home'], ['faq.html', 'FAQs'], ['guide.html', 'Guide'], ['terms.html', 'Terms'], ['privacy.html', 'Privacy']].forEach(([href, label], i) => {
       if (i) links.appendChild(document.createTextNode(' | '));
       links.appendChild(el('a', { href: new URL(href, BASE).toString() }, label));
     });
