@@ -13,7 +13,7 @@
  *     (Admin -> Setup Page -> Auto-delete), then falls back to
  *     $config['retention']['inactive_days'] in config.php, then 40 days.
  *     Calendars with never_expires = 1 are always protected, and so are calendars and Hubs covered
- *     by a Club Hub pass, until 30 days after it ends (migrations/019_paid_plans.sql).
+ *     by a Club Hub pass, until the Admin > Setup grace days after it ends (migrations/019_paid_plans.sql).
  *  2) Delete Hubs inactive for M days (separate threshold: hub_inactive_days).
  *     Hub last_activity is updated by Hub management actions, by Submit/Save
  *     on linked calendars, and when a calendar is opened from the Hub page. Child calendars are detached, not deleted.
@@ -107,6 +107,9 @@ try {
     fwrite(STDERR, "ERROR: DB connection failed - " . $e->getMessage() . "\n");
     exit(1);
 }
+
+require_once __DIR__ . '/includes/data.php';
+require_once __DIR__ . '/includes/plans.php';
 
 // -------------------------------------------------------------------------
 // Configuration Defaults
@@ -217,13 +220,14 @@ echo "=== Grape Calendar Cleanup - " . date('Y-m-d H:i:s T') . " ===\n";
 echo "Config: calendar_retention={$retentionDays} days (source: {$retentionSource}), hub_retention={$hubRetentionDays} days (source: {$hubRetentionSource}), rate_limit_prune={$rateLimitRetentionMinutes} min\n\n";
 
 // Club Hub pass (includes/plans.php): keeps every calendar its holder organises, and everything in
-// their Hubs, until PLAN_GRACE_DAYS (30) after it ends. Applies even while payments are off.
+// their Hubs, until the grace days in Admin > Setup after it ends. Applies even while payments are off.
 $calendarPassSql = '';
 $hubPassSql = '';
 $accountPlanSql = '';
+$graceDays = planGraceDays($pdo, $config);
 try {
     $pdo->query("SELECT pass_until, extra_credits FROM accounts LIMIT 0");
-    $passLive = 'a.pass_until >= (CURDATE() - INTERVAL 30 DAY)';
+    $passLive = 'a.pass_until >= (CURDATE() - INTERVAL ' . $graceDays . ' DAY)';
     $calendarPassSql = "
             AND NOT EXISTS (SELECT 1 FROM users u JOIN accounts a ON a.id = u.account_id
                             WHERE u.calendar_id = calendars.id AND u.role = 'admin' AND {$passLive})
@@ -233,7 +237,7 @@ try {
             AND NOT EXISTS (SELECT 1 FROM accounts a WHERE a.id = `groups`.organiser_account_id AND {$passLive})";
     $accountPlanSql = "
               AND extra_credits = 0
-              AND (pass_until IS NULL OR pass_until < (CURDATE() - INTERVAL 30 DAY))";
+              AND (pass_until IS NULL OR pass_until < (CURDATE() - INTERVAL ' . $graceDays . ' DAY))";
 } catch (PDOException $e) {
     echo "Passes: skipped - run migrations/019_paid_plans.sql\n\n";
 }

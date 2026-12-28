@@ -3160,16 +3160,16 @@ if ($action === 'get_site_config' && $_SERVER['REQUEST_METHOD'] === 'GET') {
         $row  = $stmt->fetch();
     } catch (Throwable $e) {
         // Table may not exist yet - silently return empty so index.js uses hardcoded defaults
-        respond(200, ['status' => 'success', 'config' => new stdClass(), 'features' => $features]);
+        respond(200, ['status' => 'success', 'config' => ['paid' => plansPublicSettings($pdo, $config)], 'features' => $features]);
     }
 
     if (!$row || empty($row['config_json'])) {
-        respond(200, ['status' => 'success', 'config' => new stdClass(), 'features' => $features]);
+        respond(200, ['status' => 'success', 'config' => ['paid' => plansPublicSettings($pdo, $config)], 'features' => $features]);
     }
 
     $cfg = json_decode((string)$row['config_json'], true);
     if (!is_array($cfg)) {
-        respond(200, ['status' => 'success', 'config' => new stdClass(), 'features' => $features]);
+        respond(200, ['status' => 'success', 'config' => ['paid' => plansPublicSettings($pdo, $config)], 'features' => $features]);
     }
 
     // Older saved settings may hold limits higher than the app supports
@@ -3180,7 +3180,27 @@ if ($action === 'get_site_config' && $_SERVER['REQUEST_METHOD'] === 'GET') {
         $cfg['dates']['max_range_days'] = max(1, min(DATE_RANGE_MAX_DAYS, (int)$cfg['dates']['max_range_days']));
     }
 
+    // Public pages may show prices and limits. Stripe links stay off this reply.
+    $cfg['paid'] = plansPublicSettings($pdo, $config);
+
     respond(200, ['status' => 'success', 'config' => $cfg, 'features' => $features]);
+}
+
+/** Admin only: full Setup config, including Stripe Payment Link addresses. Never the webhook secret. */
+if ($action === 'admin_get_config' && $_SERVER['REQUEST_METHOD'] === 'GET') {
+    requireAdminSession();
+    $cfg = siteConfigArray($pdo);
+    $paid = plansConfig($config, $pdo);
+    $cfg['paid'] = $paid['form'];
+    respond(200, [
+        'status' => 'success',
+        'config' => $cfg,
+        'paid_status' => [
+            'tables_ready' => plansTablesReady($pdo),
+            'webhook_set' => $paid['webhook_secret'] !== '',
+            'selling' => plansEnabled($pdo, $config),
+        ],
+    ]);
 }
 
 /**
@@ -3200,6 +3220,7 @@ if ($action === 'get_site_config' && $_SERVER['REQUEST_METHOD'] === 'GET') {
  *                                                   (Templates page example buttons, migration-free)
  *  - retention.inactive_days: int 1-3650           (calendar auto-delete threshold)
  *  - retention.hub_inactive_days: int 1-3650       (Hub auto-delete threshold)
+ *  - paid: enabled, free calendars, paid days, pass months, grace days, prices and Stripe links
  */
 if ($action === 'admin_save_config' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     requireAdminSession();
@@ -3380,6 +3401,53 @@ if ($action === 'admin_save_config' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         'inactive_days' => $inactiveDays,
         'hub_inactive_days' => $hubInactiveDays,
     ];
+
+    // --- paid plans ---
+    // Links may be stored here so the WhenRUFree admin can change them without editing config.php.
+    // The webhook secret stays in config.php only. A save from an older Setup page keeps the last paid block.
+    $previous = siteConfigArray($pdo);
+    if (!isset($incoming['paid']) || !is_array($incoming['paid'])) {
+        if (isset($previous['paid']) && is_array($previous['paid'])) $cfg['paid'] = $previous['paid'];
+    } else {
+        $rawPaid = $incoming['paid'];
+        $paid = [
+            'enabled' => ($rawPaid['enabled'] ?? false) === true,
+            'free_calendars' => planClampInt($rawPaid['free_calendars'] ?? PLAN_FREE_CALENDARS, 1, 50, PLAN_FREE_CALENDARS),
+            'paid_days' => planClampInt($rawPaid['paid_days'] ?? DATE_RANGE_MAX_DAYS, 1, DATE_RANGE_MAX_DAYS, DATE_RANGE_MAX_DAYS),
+            'pass_months' => planClampInt($rawPaid['pass_months'] ?? 12, 1, 36, 12),
+            'grace_days' => planClampInt($rawPaid['grace_days'] ?? PLAN_GRACE_DAYS, 0, 365, PLAN_GRACE_DAYS),
+        ];
+        foreach (['extra' => 'A$5', 'pass' => 'A$29', 'tip' => ''] as $key => $defaultPrice) {
+            $row = is_array($rawPaid[$key] ?? null) ? $rawPaid[$key] : [];
+            $link = trim((string)($row['link'] ?? ''));
+            $linkId = trim((string)($row['link_id'] ?? ''));
+            if ($link !== '' && !preg_match('#^https://[a-z0-9.-]+/[A-Za-z0-9_/-]+$#', $link)) {
+                respond(400, ['status' => 'error', 'message' => 'Each Stripe link must be the bare https://buy.stripe.com/... address']);
+            }
+            if ($linkId !== '' && !preg_match('/^plink_[A-Za-z0-9]+$/', $linkId)) {
+                respond(400, ['status' => 'error', 'message' => 'Each Stripe link ID must start with plink_']);
+            }
+            $paid[$key] = [
+                'price' => planCleanPrice($row['price'] ?? $defaultPrice, $defaultPrice),
+                'link' => $link,
+                'link_id' => $linkId,
+            ];
+        }
+        if ($paid['enabled']) {
+            $extraOk = planCleanProduct($paid['extra'], 'A$5') !== null;
+            $passOk = planCleanProduct($paid['pass'], 'A$29') !== null;
+            if (!$extraOk || !$passOk) {
+                respond(400, ['status' => 'error', 'message' => 'Turn payments on only after the extra calendar and Club Hub pass links and plink_ IDs are filled in']);
+            }
+            if (!plansTablesReady($pdo)) {
+                respond(400, ['status' => 'error', 'message' => 'Run migrations/019_paid_plans.sql before turning payments on']);
+            }
+            if (plansConfig($config)['webhook_secret'] === '') {
+                respond(400, ['status' => 'error', 'message' => 'Add the Stripe webhook secret to config.php before turning payments on']);
+            }
+        }
+        $cfg['paid'] = $paid;
+    }
 
     // Encode and upsert into site_config table (single enforced row, id = 1).
     // INSERT ... ON DUPLICATE KEY UPDATE handles both first-save and updates.

@@ -427,7 +427,7 @@ async function loadPlanStatus() {
     const left = daysUntil(a.pass_until);
     if (left <= 30) {
       parts.push(`Your Club Hub pass ends on ${formatDay(a.pass_until)}. It doesn't renew by itself.`);
-      linkText = 'Renew for another year';
+      linkText = `Renew for another ${r.data.pass_months || 12} months`;
     } else {
       parts.push(`Club Hub pass until ${formatDay(a.pass_until)}.`);
     }
@@ -435,9 +435,10 @@ async function loadPlanStatus() {
     parts.push(a.running > r.data.free_calendars
       ? `${a.running} calendars running (${r.data.free_calendars} are free).`
       : `${a.running} of ${r.data.free_calendars} free calendars running.`);
-    if (a.pass_until && daysUntil(a.pass_until) >= -30) {
-      parts.push(`Your Club Hub pass ended on ${formatDay(a.pass_until)}. Normal clean-up starts again 30 days after that.`);
-      linkText = 'Renew for another year';
+    const grace = r.data.grace_days ?? 30;
+    if (a.pass_until && daysUntil(a.pass_until) >= -grace) {
+      parts.push(`Your Club Hub pass ended on ${formatDay(a.pass_until)}. Normal clean-up starts again ${grace} days after that.`);
+      linkText = `Renew for another ${r.data.pass_months || 12} months`;
     }
   }
   if (a.credits) parts.push(`${a.credits} extra calendar${a.credits === 1 ? '' : 's'} ready to use.`);

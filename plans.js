@@ -32,10 +32,10 @@ function showDraftLink() {
   if (!byId('planThanksText').textContent) byId('planThanksText').textContent = 'The calendar you were setting up is still here.';
 }
 
-function renderMine(a) {
+function renderMine(a, plan) {
   if (!a) return;
   const parts = [];
-  if (a.has_pass) parts.push(`You have a Club Hub pass until ${longDate(a.pass_until)}. Buying another adds a year to that date.`);
+  if (a.has_pass) parts.push(`You have a Club Hub pass until ${longDate(a.pass_until)}. Buying another adds ${plan.pass_months || 12} months to that date.`);
   if (a.credits) parts.push(`You have ${a.credits} extra calendar${a.credits === 1 ? '' : 's'} ready to use.`);
   byId('planMine').textContent = parts.join(' ');
   showEl('planMine', parts.length > 0);
@@ -60,6 +60,8 @@ function renderPlans(plan, me) {
   setText('.js-free-days', plan.free_days);
   setText('.js-paid-days', plan.paid_days);
   setText('.js-hub-calendars', plan.hub_calendars);
+  setText('.js-pass-months', plan.pass_months || 12);
+  setText('.js-grace-days', plan.grace_days ?? 30);
   wireBuy('buyExtra', p.extra.link, me);
   wireBuy('buyPass', p.pass.link, me);
   showEl('planSignInNote', !plan.account);
@@ -67,7 +69,7 @@ function renderPlans(plan, me) {
     byId('tipLink').href = p.tip.link;
     showEl('planTip', true);
   }
-  renderMine(plan.account);
+  renderMine(plan.account, plan);
   showEl('planOptions', true);
 }
 
@@ -95,7 +97,7 @@ async function showThanks(product, plan) {
       + "If nothing has changed by then, email admin@whenrufree.net with the time you paid and we'll fix it.";
     return;
   }
-  renderMine(plan.account);
+  renderMine(plan.account, plan);
   text.textContent = product === 'pass'
     ? `Thank you! Your Club Hub pass runs until ${longDate(plan.account.pass_until)}.`
     : 'Thank you! Your extra calendar is ready to use.';

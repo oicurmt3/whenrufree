@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title>WhenRUFree Admin - When RU Free?</title>
-  <link rel="stylesheet" href="admin.css?v=20261228e">
+  <link rel="stylesheet" href="admin.css?v=20261229a">
 </head>
 <body>
 
@@ -533,6 +533,90 @@
           </div>
         </div>
 
+        <!-- SECTION: Payments -->
+        <div class="setup-section">
+          <div class="setup-section-head">
+            <h2><span class="material-symbols-outlined">sell</span> Payments</h2>
+          </div>
+          <p class="setup-hint">
+            Switch selling on or off, and set the free limits, pass length, grace days and displayed prices.
+            The price shown here is the wording on the site. Stripe charges the amount on the Payment Link, so change both together.
+            The webhook secret stays in <code>config.php</code> and is never shown here.
+          </p>
+          <p class="setup-hint-sm" id="paidStatusLine">Loading payment status...</p>
+
+          <div class="setup-field-row">
+            <label for="paidEnabledInput">Payments on</label>
+            <input type="checkbox" id="paidEnabledInput">
+            <span class="setup-field-hint">Off hides limits and everything for sale</span>
+          </div>
+          <div class="setup-field-row">
+            <label for="paidFreeCalendarsInput">Free calendars running at once</label>
+            <input type="number" id="paidFreeCalendarsInput" min="1" max="50" value="3" class="setup-num-input">
+            <span class="setup-field-hint">1 - 50</span>
+          </div>
+          <div class="setup-field-row">
+            <label for="paidDaysInput">Paid calendars: days ahead</label>
+            <input type="number" id="paidDaysInput" min="1" max="360" value="360" class="setup-num-input">
+            <span class="setup-field-hint">1 - 360. Free calendars still use Max date range above</span>
+          </div>
+          <div class="setup-field-row">
+            <label for="paidPassMonthsInput">Club Hub pass length (months)</label>
+            <input type="number" id="paidPassMonthsInput" min="1" max="36" value="12" class="setup-num-input">
+            <span class="setup-field-hint">1 - 36</span>
+          </div>
+          <div class="setup-field-row">
+            <label for="paidGraceDaysInput">Days after a pass ends before normal clean-up</label>
+            <input type="number" id="paidGraceDaysInput" min="0" max="365" value="30" class="setup-num-input">
+            <span class="setup-field-hint">0 - 365</span>
+          </div>
+
+          <h3 class="setup-subhead">Extra calendar</h3>
+          <div class="setup-field-row">
+            <label for="paidExtraPriceInput">Displayed price</label>
+            <input type="text" id="paidExtraPriceInput" class="setup-input setup-paid-short" maxlength="20" value="A$5">
+          </div>
+          <div class="setup-stack">
+            <label for="paidExtraLinkInput">Stripe Payment Link</label>
+            <input type="url" id="paidExtraLinkInput" class="setup-input" maxlength="200" placeholder="https://buy.stripe.com/..." autocomplete="off">
+          </div>
+          <div class="setup-stack">
+            <label for="paidExtraLinkIdInput">Stripe link ID</label>
+            <input type="text" id="paidExtraLinkIdInput" class="setup-input" maxlength="80" placeholder="plink_..." autocomplete="off">
+          </div>
+
+          <h3 class="setup-subhead">Club Hub pass</h3>
+          <div class="setup-field-row">
+            <label for="paidPassPriceInput">Displayed price</label>
+            <input type="text" id="paidPassPriceInput" class="setup-input setup-paid-short" maxlength="20" value="A$29">
+          </div>
+          <div class="setup-stack">
+            <label for="paidPassLinkInput">Stripe Payment Link</label>
+            <input type="url" id="paidPassLinkInput" class="setup-input" maxlength="200" placeholder="https://buy.stripe.com/..." autocomplete="off">
+          </div>
+          <div class="setup-stack">
+            <label for="paidPassLinkIdInput">Stripe link ID</label>
+            <input type="text" id="paidPassLinkIdInput" class="setup-input" maxlength="80" placeholder="plink_..." autocomplete="off">
+          </div>
+
+          <h3 class="setup-subhead">Tip</h3>
+          <div class="setup-stack">
+            <label for="paidTipLinkInput">Stripe Payment Link <span class="setup-subhint">(leave blank to hide tips)</span></label>
+            <input type="url" id="paidTipLinkInput" class="setup-input" maxlength="200" placeholder="https://buy.stripe.com/..." autocomplete="off">
+          </div>
+          <div class="setup-stack">
+            <label for="paidTipLinkIdInput">Stripe link ID</label>
+            <input type="text" id="paidTipLinkIdInput" class="setup-input" maxlength="80" placeholder="plink_..." autocomplete="off">
+          </div>
+
+          <div class="setup-section-save">
+            <button class="btn btn-primary btn-small js-save-config">
+              <span class="material-symbols-outlined">save</span> Save
+            </button>
+            <span class="js-setup-status setup-status"></span>
+          </div>
+        </div>
+
         <!-- SECTION: Retention / Auto-delete -->
         <div class="setup-section">
           <div class="setup-section-head">
@@ -690,6 +774,6 @@
   <script src="admin-hubs.js?v=20261008b"></script>
   <script src="admin-accounts.js?v=20261228e"></script>
   <script src="admin-reports.js?v=20261017a"></script>
-  <script src="admin-setup.js?v=20261228a"></script>
+  <script src="admin-setup.js?v=20261229a"></script>
 </body>
 </html>

@@ -1341,6 +1341,24 @@ html, body {
   color: var(--text-muted);
 }
 
+.setup-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.setup-stack label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.setup-paid-short {
+  width: 120px;
+  max-width: 100%;
+}
+
 /* Icon preview in category editor */
 .setup-icon-wrap {
   display: flex;

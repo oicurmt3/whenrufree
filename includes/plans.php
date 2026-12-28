@@ -2,10 +2,11 @@
 /**
  * includes/plans.php - Free limits, extra calendars, the Club Hub pass and Stripe payment notices.
  *
- * Everything here is off until migrations/019_paid_plans.sql has run and config.php has
- * paid.enabled = true. While it is off, no limit applies and nothing is offered for sale.
+ * Everything here is off until migrations/019_paid_plans.sql has run and payments are switched on
+ * in Admin > Setup (or, until that is saved, config.php paid.enabled). While it is off, no limit
+ * applies and nothing is offered for sale.
  *
- * Free: PLAN_FREE_CALENDARS calendars running at once, each ending within the Max range setting
+ * Free: a set number of calendars running at once, each ending within the Max range setting
  * (Admin > Setup) from today. An extra calendar credit pays for one more, or for one with later
  * dates. A pass covers every calendar its holder organises and every calendar in their Hubs.
  *
@@ -37,31 +38,122 @@ function plansTablesReady(PDO $pdo): bool {
     return $cache[$key];
 }
 
-/**
- * The 'paid' block of config.php. A product is only offered when both its link and link_id are set.
- * @return array{enabled: bool, webhook_secret: string, products: array<string, array{link: string, link_id: string, price: string}>}
- */
-function plansConfig(array $config): array {
-    $p = is_array($config['paid'] ?? null) ? $config['paid'] : [];
-    $products = [];
-    foreach (['extra' => 'A$5', 'pass' => 'A$29', 'tip' => ''] as $key => $defaultPrice) {
-        $row = is_array($p[$key] ?? null) ? $p[$key] : [];
-        $link = trim((string)($row['link'] ?? ''));
-        $linkId = trim((string)($row['link_id'] ?? ''));
-        if (!preg_match('#^https://[a-z0-9.-]+/[A-Za-z0-9_/-]+$#', $link) || !str_starts_with($linkId, 'plink_')) continue;
-        $products[$key] = ['link' => $link, 'link_id' => $linkId, 'price' => (string)($row['price'] ?? $defaultPrice)];
+/** Saved site_config JSON, or an empty array when none is stored. */
+function siteConfigArray(PDO $pdo): array {
+    static $cache = [];
+    $key = spl_object_id($pdo);
+    if (!isset($cache[$key])) {
+        try {
+            $row = $pdo->query('SELECT config_json FROM site_config WHERE id = 1 LIMIT 1')->fetch();
+            $cfg = $row ? json_decode((string)$row['config_json'], true) : null;
+            $cache[$key] = is_array($cfg) ? $cfg : [];
+        } catch (PDOException $e) {
+            $cache[$key] = [];
+        }
     }
-    return [
-        'enabled' => ($p['enabled'] ?? false) === true,
-        'webhook_secret' => trim((string)($p['webhook_secret'] ?? '')),
+    return $cache[$key];
+}
+
+function planClampInt(mixed $value, int $min, int $max, int $default): int {
+    if (!is_numeric($value)) return $default;
+    return max($min, min($max, (int)$value));
+}
+
+function planCleanPrice(mixed $value, string $default): string {
+    $s = trim((string)$value);
+    $s = preg_replace('/[^\x20-\x7E]/', '', $s) ?? '';
+    $s = str_replace(['<', '>', '"', "'"], '', $s);
+    $s = mb_substr($s, 0, 20);
+    return $s !== '' ? $s : $default;
+}
+
+/** @return array{link: string, link_id: string, price: string}|null */
+function planCleanProduct(array $row, string $defaultPrice): ?array {
+    $link = trim((string)($row['link'] ?? ''));
+    $linkId = trim((string)($row['link_id'] ?? ''));
+    if (!preg_match('#^https://[a-z0-9.-]+/[A-Za-z0-9_/-]+$#', $link) || !preg_match('/^plink_[A-Za-z0-9]+$/', $linkId)) {
+        return null;
+    }
+    return ['link' => $link, 'link_id' => $linkId, 'price' => planCleanPrice($row['price'] ?? $defaultPrice, $defaultPrice)];
+}
+
+/**
+ * Payment settings. Admin > Setup wins when that paid block has been saved; otherwise config.php.
+ * The webhook secret always stays in config.php and is never stored in site_config.
+ * @return array{enabled: bool, webhook_secret: string, free_calendars: int, paid_days: int, pass_months: int, grace_days: int, products: array<string, array{link: string, link_id: string, price: string}>, form: array<string, mixed>}
+ */
+function plansConfig(array $config, ?PDO $pdo = null): array {
+    $file = is_array($config['paid'] ?? null) ? $config['paid'] : [];
+    $saved = ($pdo !== null) ? (siteConfigArray($pdo)['paid'] ?? null) : null;
+    $saved = is_array($saved) ? $saved : [];
+    $useSaved = $saved !== [];
+
+    $defaults = ['extra' => 'A$5', 'pass' => 'A$29', 'tip' => ''];
+    $products = [];
+    $formProducts = [];
+    foreach ($defaults as $key => $defaultPrice) {
+        $fileRow = is_array($file[$key] ?? null) ? $file[$key] : [];
+        $savedRow = is_array($saved[$key] ?? null) ? $saved[$key] : [];
+        $row = $useSaved && $savedRow !== [] ? $savedRow : $fileRow;
+        if ($useSaved && ($savedRow['link'] ?? '') === '' && ($savedRow['link_id'] ?? '') === '') {
+            $row = $fileRow + $savedRow;
+        }
+        $clean = planCleanProduct($row, $defaultPrice);
+        if ($clean !== null) $products[$key] = $clean;
+        $formProducts[$key] = [
+            'price' => planCleanPrice($row['price'] ?? $defaultPrice, $defaultPrice),
+            'link' => trim((string)($row['link'] ?? '')),
+            'link_id' => trim((string)($row['link_id'] ?? '')),
+        ];
+    }
+
+    $enabled = $useSaved && array_key_exists('enabled', $saved)
+        ? ($saved['enabled'] === true)
+        : (($file['enabled'] ?? false) === true);
+
+    $settings = [
+        'enabled' => $enabled,
+        'webhook_secret' => trim((string)($file['webhook_secret'] ?? '')),
+        'free_calendars' => planClampInt($saved['free_calendars'] ?? PLAN_FREE_CALENDARS, 1, 50, PLAN_FREE_CALENDARS),
+        'paid_days' => planClampInt($saved['paid_days'] ?? DATE_RANGE_MAX_DAYS, 1, DATE_RANGE_MAX_DAYS, DATE_RANGE_MAX_DAYS),
+        'pass_months' => planClampInt($saved['pass_months'] ?? 12, 1, 36, 12),
+        'grace_days' => planClampInt($saved['grace_days'] ?? PLAN_GRACE_DAYS, 0, 365, PLAN_GRACE_DAYS),
         'products' => $products,
+    ];
+    $settings['form'] = [
+        'enabled' => $settings['enabled'],
+        'free_calendars' => $settings['free_calendars'],
+        'paid_days' => $settings['paid_days'],
+        'pass_months' => $settings['pass_months'],
+        'grace_days' => $settings['grace_days'],
+        'extra' => $formProducts['extra'],
+        'pass' => $formProducts['pass'],
+        'tip' => $formProducts['tip'],
+    ];
+    return $settings;
+}
+
+/** Public payment numbers and prices. Never includes Stripe links or the webhook secret. */
+function plansPublicSettings(PDO $pdo, array $config): array {
+    $p = plansConfig($config, $pdo);
+    return [
+        'free_calendars' => $p['free_calendars'],
+        'paid_days' => $p['paid_days'],
+        'pass_months' => $p['pass_months'],
+        'grace_days' => $p['grace_days'],
+        'extra_price' => $p['form']['extra']['price'],
+        'pass_price' => $p['form']['pass']['price'],
     ];
 }
 
 /** Limits apply only when both paid products can actually be bought. */
 function plansEnabled(PDO $pdo, array $config): bool {
-    $p = plansConfig($config);
+    $p = plansConfig($config, $pdo);
     return $p['enabled'] && isset($p['products']['extra'], $p['products']['pass']) && plansTablesReady($pdo);
+}
+
+function planGraceDays(PDO $pdo, array $config = []): int {
+    return plansConfig($config, $pdo)['grace_days'];
 }
 
 /** Today in the time zone that is furthest ahead, so nobody loses a day to the server's clock. */
@@ -123,9 +215,10 @@ function planFreeEnd(PDO $pdo, string $start): string {
     return min(planAddDays(planToday(), $days), planAddDays($start, $days), '2030-12-31');
 }
 
-/** Latest last date any calendar may have: DATE_RANGE_MAX_DAYS ahead, and no longer than that in total. */
-function planPaidEnd(string $start): string {
-    return min(planAddDays(planToday(), DATE_RANGE_MAX_DAYS), planAddDays($start, DATE_RANGE_MAX_DAYS - 1), '2030-12-31');
+/** Latest last date any calendar may have: paid days ahead, and no longer than that in total. */
+function planPaidEnd(PDO $pdo, string $start, array $config = []): string {
+    $days = plansConfig($config, $pdo)['paid_days'];
+    return min(planAddDays(planToday(), $days), planAddDays($start, max(0, $days - 1)), '2030-12-31');
 }
 
 /**
@@ -137,10 +230,11 @@ function planPaidEnd(string $start): string {
  *                'PLAN_TOO_FAR' | 'PLAN_DATES' | 'PLAN_CALENDARS'
  */
 function planDecide(PDO $pdo, array $status, string $start, string $end, bool $covered, bool $hasPlace = false): string {
-    if ($end > planPaidEnd($start)) return 'PLAN_TOO_FAR';
+    if ($end > planPaidEnd($pdo, $start)) return 'PLAN_TOO_FAR';
     if ($covered || $status['has_pass']) return 'covered';
     $freeDates = $end <= planFreeEnd($pdo, $start);
-    if ($freeDates && ($hasPlace || $status['running'] < PLAN_FREE_CALENDARS)) return 'free';
+    $freeCalendars = plansConfig([], $pdo)['free_calendars'];
+    if ($freeDates && ($hasPlace || $status['running'] < $freeCalendars)) return 'free';
     if ($status['credits'] > 0) return 'credit';
     return $freeDates ? 'PLAN_CALENDARS' : 'PLAN_DATES';
 }
@@ -158,9 +252,9 @@ function planRequireAllowed(PDO $pdo, string $decision): bool {
     }
     if ($pdo->inTransaction()) $pdo->rollBack();
     $messages = [
-        'PLAN_TOO_FAR' => 'Dates can go up to ' . DATE_RANGE_MAX_DAYS . ' days ahead.',
+        'PLAN_TOO_FAR' => 'Dates can go up to ' . plansConfig([], $pdo)['paid_days'] . ' days ahead.',
         'PLAN_DATES' => 'Those dates are past the free limit of ' . siteMaxRangeDays($pdo) . ' days from today.',
-        'PLAN_CALENDARS' => 'You already have ' . PLAN_FREE_CALENDARS . ' calendars running. A place opens up when one finishes.',
+        'PLAN_CALENDARS' => 'You already have ' . plansConfig([], $pdo)['free_calendars'] . ' calendars running. A place opens up when one finishes.',
         'PLAN_CREDIT_CONFIRM' => 'This would use your extra calendar. Reload the page and try again.',
     ];
     respond(403, ['status' => 'error', 'code' => $decision, 'message' => $messages[$decision]]);
@@ -184,11 +278,11 @@ function planCalendarLimits(PDO $pdo, array $cal, int $accountId): array {
     $start = (string)$cal['start_date'];
     $end = (string)$cal['end_date'];
     $status = planStatus($pdo, $accountId, false, (int)$cal['id']);
-    $paidEnd = max($end, planPaidEnd($start));
+    $paidEnd = max($end, planPaidEnd($pdo, $start));
     if ($status['has_pass'] || (int)$cal['paid_extra'] === 1 || planHubCovered($pdo, $cal['group_id'] !== null ? (int)$cal['group_id'] : null)) {
         return ['max_end_date' => $paidEnd, 'free_end_date' => null, 'credits' => $status['credits']];
     }
-    $hasPlace = $end >= planToday() || $status['running'] < PLAN_FREE_CALENDARS;
+    $hasPlace = $end >= planToday() || $status['running'] < plansConfig([], $pdo)['free_calendars'];
     $freeEnd = $hasPlace ? max($end, planFreeEnd($pdo, $start)) : $end;
     return [
         'max_end_date' => $status['credits'] > 0 ? $paidEnd : $freeEnd,
@@ -200,8 +294,9 @@ function planCalendarLimits(PDO $pdo, array $cal, int $accountId): array {
 /** Everything the pages need: what is on sale and, when signed in, what this account has. */
 function planPublicInfo(PDO $pdo, array $config, ?array $acct): array {
     if (!plansEnabled($pdo, $config)) return ['enabled' => false];
+    $settings = plansConfig($config, $pdo);
     $products = [];
-    foreach (plansConfig($config)['products'] as $key => $p) {
+    foreach ($settings['products'] as $key => $p) {
         // Extra calendars and passes belong to an account, so their links are for signed-in people only
         $link = $p['link'];
         if ($key !== 'tip') $link = $acct !== null ? $link . '?client_reference_id=' . (int)$acct['id'] : null;
@@ -210,9 +305,11 @@ function planPublicInfo(PDO $pdo, array $config, ?array $acct): array {
     $info = [
         'enabled' => true,
         'products' => $products,
-        'free_calendars' => PLAN_FREE_CALENDARS,
+        'free_calendars' => $settings['free_calendars'],
         'free_days' => siteMaxRangeDays($pdo),
-        'paid_days' => DATE_RANGE_MAX_DAYS,
+        'paid_days' => $settings['paid_days'],
+        'pass_months' => $settings['pass_months'],
+        'grace_days' => $settings['grace_days'],
         'today' => planToday(),
         'hub_calendars' => hubLimitsConfig($config)['max_calendars_per_hub'],
         'account' => null,
@@ -254,7 +351,7 @@ function planRecordCheckout(PDO $pdo, array $config, array $session): string {
 
     // Only our own payment links count, whatever else this Stripe account sells
     $product = null;
-    foreach (plansConfig($config)['products'] as $key => $p) {
+    foreach (plansConfig($config, $pdo)['products'] as $key => $p) {
         if (hash_equals($p['link_id'], (string)($session['payment_link'] ?? ''))) $product = $key;
     }
     if ($product === null) return 'ignored';
@@ -288,9 +385,10 @@ function planRecordCheckout(PDO $pdo, array $config, array $session): string {
         if ($accountId !== null && $product === 'extra') {
             $pdo->prepare('UPDATE accounts SET extra_credits = extra_credits + 1 WHERE id = :id')->execute([':id' => $accountId]);
         } elseif ($accountId !== null && $product === 'pass') {
-            // Renewing early adds a year to the end of the current pass
+            // Renewing early adds the pass length to the end of the current pass
+            $months = plansConfig($config, $pdo)['pass_months'];
             $pdo->prepare(
-                'UPDATE accounts SET pass_until = DATE_ADD(GREATEST(COALESCE(pass_until, :today), :today2), INTERVAL 1 YEAR) WHERE id = :id'
+                'UPDATE accounts SET pass_until = DATE_ADD(GREATEST(COALESCE(pass_until, :today), :today2), INTERVAL ' . $months . ' MONTH) WHERE id = :id'
             )->execute([':today' => gmdate('Y-m-d'), ':today2' => gmdate('Y-m-d'), ':id' => $accountId]);
         }
         $pdo->commit();

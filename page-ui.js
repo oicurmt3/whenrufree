@@ -21,12 +21,20 @@ document.querySelectorAll('.js-back').forEach(function (control) {
     ['.js-hub-retention-days', 'retention', 'hub_inactive_days', 3650],
     ['.js-max-slots', 'slots', 'max', 1000],
     ['.js-max-options', 'options', 'max', 5],
-    ['.js-max-days', 'dates', 'max_range_days', 360]
+    ['.js-max-days', 'dates', 'max_range_days', 360],
+    ['.js-free-calendars', 'paid', 'free_calendars', 50],
+    ['.js-paid-days', 'paid', 'paid_days', 360],
+    ['.js-pass-months', 'paid', 'pass_months', 36],
+    ['.js-grace-days', 'paid', 'grace_days', 365]
+  ];
+  var LIVE_TEXT = [
+    ['.js-price-extra', 'paid', 'extra_price'],
+    ['.js-price-pass', 'paid', 'pass_price']
   ];
   // "Plans" links stay hidden while payments are off, and in the Android app (see Account.inApp())
   var ua = navigator.userAgent;
   var inApp = /; wv\)/.test(ua) && !/FBAN|FBAV|FB_IAB|Instagram/.test(ua);
-  var selectors = LIVE.map(function (item) { return item[0]; }).concat('.js-plans-link').join(',');
+  var selectors = LIVE.map(function (item) { return item[0]; }).concat(LIVE_TEXT.map(function (item) { return item[0]; })).concat('.js-plans-link').join(',');
   if (!document.querySelector(selectors)) return;
   fetch('api.php?action=get_site_config', { method: 'GET', credentials: 'same-origin' })
     .then(function (response) { return response.ok ? response.json() : null; })
@@ -38,9 +46,14 @@ document.querySelectorAll('.js-back').forEach(function (control) {
       if (!data.config) return;
       LIVE.forEach(function (item) {
         var value = parseInt((data.config[item[1]] || {})[item[2]], 10);
-        if (!(value >= 1)) return;
+        if (!(value >= 0) || (item[2] !== 'grace_days' && !(value >= 1))) return;
         value = Math.min(value, item[3]);
         document.querySelectorAll(item[0]).forEach(function (node) { node.textContent = String(value); });
+      });
+      LIVE_TEXT.forEach(function (item) {
+        var value = String((data.config[item[1]] || {})[item[2]] || '').trim();
+        if (!value) return;
+        document.querySelectorAll(item[0]).forEach(function (node) { node.textContent = value; });
       });
     })
     .catch(function () { /* keep the default text */ });

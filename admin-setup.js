@@ -28,6 +28,20 @@ const datePresetsWrap  = document.getElementById('datePresetsWrap');
 const addDatePresetBtn = document.getElementById('addDatePresetBtn');
 const retentionDaysInput = document.getElementById('retentionDaysInput');
 const hubRetentionDaysInput = document.getElementById('hubRetentionDaysInput');
+const paidEnabledInput = document.getElementById('paidEnabledInput');
+const paidFreeCalendarsInput = document.getElementById('paidFreeCalendarsInput');
+const paidDaysInput = document.getElementById('paidDaysInput');
+const paidPassMonthsInput = document.getElementById('paidPassMonthsInput');
+const paidGraceDaysInput = document.getElementById('paidGraceDaysInput');
+const paidExtraPriceInput = document.getElementById('paidExtraPriceInput');
+const paidExtraLinkInput = document.getElementById('paidExtraLinkInput');
+const paidExtraLinkIdInput = document.getElementById('paidExtraLinkIdInput');
+const paidPassPriceInput = document.getElementById('paidPassPriceInput');
+const paidPassLinkInput = document.getElementById('paidPassLinkInput');
+const paidPassLinkIdInput = document.getElementById('paidPassLinkIdInput');
+const paidTipLinkInput = document.getElementById('paidTipLinkInput');
+const paidTipLinkIdInput = document.getElementById('paidTipLinkIdInput');
+const paidStatusLine = document.getElementById('paidStatusLine');
 const examplesWrap     = document.getElementById('examplesWrap');
 const addExampleBtn    = document.getElementById('addExampleBtn');
 
@@ -70,16 +84,18 @@ async function loadSiteConfig() {
     setSetupStatus('Loading...', '', true);
     await loadTemplateCards();
     try {
-        const data = await apiRequest('get_site_config', 'GET');
+        const data = await apiRequest('admin_get_config', 'GET');
         if (data && data.config && typeof data.config === 'object' && Object.keys(data.config).length > 0) {
             currentConfig = JSON.parse(JSON.stringify(data.config)); // deep clone
             renderSetupEditor(currentConfig);
+            renderPaidStatus(data.paid_status);
             setupConfigLoaded = true;
             setSetupStatus('', '', true);
         } else {
             // Empty or missing config - seed editor with defaults
             currentConfig = getDefaultConfig();
             renderSetupEditor(currentConfig);
+            renderPaidStatus(data && data.paid_status);
             setupConfigLoaded = true;
             setSetupStatus('Loaded defaults - save to apply.', '', true);
         }
@@ -159,7 +175,38 @@ function getDefaultConfig() {
         retention: {
             inactive_days: 40,
             hub_inactive_days: 40
+        },
+        paid: {
+            enabled: false,
+            free_calendars: 3,
+            paid_days: 360,
+            pass_months: 12,
+            grace_days: 30,
+            extra: {price: 'A$5', link: '', link_id: ''},
+            pass: {price: 'A$29', link: '', link_id: ''},
+            tip: {price: '', link: '', link_id: ''}
         }
+    };
+}
+
+function renderPaidStatus(status) {
+    if (!paidStatusLine) return;
+    if (!status) {
+        paidStatusLine.textContent = 'Payment status is not available.';
+        return;
+    }
+    const bits = [];
+    bits.push(status.tables_ready ? 'Paid-plan tables are ready.' : 'Run migrations/019_paid_plans.sql first.');
+    bits.push(status.webhook_set ? 'Webhook secret is set in config.php.' : 'Webhook secret is missing from config.php.');
+    bits.push(status.selling ? 'Selling is on.' : 'Selling is off.');
+    paidStatusLine.textContent = bits.join(' ');
+}
+
+function readPaidProduct(priceEl, linkEl, idEl, defaultPrice) {
+    return {
+        price: setupSanitise(priceEl?.value, 20) || defaultPrice,
+        link: String(linkEl?.value || '').trim(),
+        link_id: String(idEl?.value || '').trim()
     };
 }
 
@@ -699,6 +746,21 @@ function renderSetupEditor(cfg) {
         const hubDays = parseInt(cfg.retention?.hub_inactive_days, 10);
         hubRetentionDaysInput.value = (hubDays >= 1 && hubDays <= 3650) ? hubDays : 40;
     }
+
+    const paid = cfg.paid || {};
+    if (paidEnabledInput) paidEnabledInput.checked = paid.enabled === true;
+    if (paidFreeCalendarsInput) paidFreeCalendarsInput.value = paid.free_calendars ?? 3;
+    if (paidDaysInput) paidDaysInput.value = paid.paid_days ?? 360;
+    if (paidPassMonthsInput) paidPassMonthsInput.value = paid.pass_months ?? 12;
+    if (paidGraceDaysInput) paidGraceDaysInput.value = paid.grace_days ?? 30;
+    if (paidExtraPriceInput) paidExtraPriceInput.value = paid.extra?.price || 'A$5';
+    if (paidExtraLinkInput) paidExtraLinkInput.value = paid.extra?.link || '';
+    if (paidExtraLinkIdInput) paidExtraLinkIdInput.value = paid.extra?.link_id || '';
+    if (paidPassPriceInput) paidPassPriceInput.value = paid.pass?.price || 'A$29';
+    if (paidPassLinkInput) paidPassLinkInput.value = paid.pass?.link || '';
+    if (paidPassLinkIdInput) paidPassLinkIdInput.value = paid.pass?.link_id || '';
+    if (paidTipLinkInput) paidTipLinkInput.value = paid.tip?.link || '';
+    if (paidTipLinkIdInput) paidTipLinkIdInput.value = paid.tip?.link_id || '';
 }
 
 // -------------------------
@@ -731,6 +793,16 @@ function readEditorConfig() {
         retention: {
             inactive_days: Math.max(1, Math.min(3650, parseInt(retentionDaysInput?.value, 10) || 40)),
             hub_inactive_days: Math.max(1, Math.min(3650, parseInt(hubRetentionDaysInput?.value, 10) || 40))
+        },
+        paid: {
+            enabled: paidEnabledInput?.checked === true,
+            free_calendars: Math.max(1, Math.min(50, parseInt(paidFreeCalendarsInput?.value, 10) || 3)),
+            paid_days: Math.max(1, Math.min(360, parseInt(paidDaysInput?.value, 10) || 360)),
+            pass_months: Math.max(1, Math.min(36, parseInt(paidPassMonthsInput?.value, 10) || 12)),
+            grace_days: Math.max(0, Math.min(365, Number.isFinite(parseInt(paidGraceDaysInput?.value, 10)) ? parseInt(paidGraceDaysInput.value, 10) : 30)),
+            extra: readPaidProduct(paidExtraPriceInput, paidExtraLinkInput, paidExtraLinkIdInput, 'A$5'),
+            pass: readPaidProduct(paidPassPriceInput, paidPassLinkInput, paidPassLinkIdInput, 'A$29'),
+            tip: readPaidProduct(null, paidTipLinkInput, paidTipLinkIdInput, '')
         }
     };
 }
@@ -770,6 +842,7 @@ async function saveConfig() {
         const data = await apiRequest('admin_save_config', 'POST', { config: cfg });
         if (data && data.status === 'success') {
             currentConfig = cfg;
+            await loadSiteConfig();
             setSetupStatus('Saved successfully.', 'ok');
             setTimeout(() => setSetupStatus('', ''), 3000);
         } else {

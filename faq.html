@@ -388,7 +388,7 @@
         and nobody has saved for <span class="js-retention-days" data-default="40">40</span> days. It is never deleted automatically before its last date.
         Export any results you want to keep before then.</p>
         <p>Hubs with no activity for <span class="js-hub-retention-days">40</span> days are deleted too, but not while a calendar in them still has dates to come. The calendars in a deleted Hub are not deleted with it.</p>
-        <p class="js-plans-link hide">A current Club Hub pass, and the 30 days after it ends, keeps the calendars and Hubs it covers.</p>
+        <p class="js-plans-link hide">A current Club Hub pass, and the <span class="js-grace-days">30</span> days after it ends, keeps the calendars and Hubs it covers.</p>
       </div>
     </div>
     
@@ -549,7 +549,7 @@
         <span class="material-symbols-outlined faq-icon">expand_more</span>
       </div>
       <div class="faq-answer">
-        <p>Yes, for joining and for running up to 3 calendars at once, each ending within <span class="js-max-days">90</span> days of today. When a calendar finishes, its place is free again. People who only vote never need to pay.</p>
+        <p>Yes, for joining and for running up to <span class="js-free-calendars">3</span> calendars at once, each ending within <span class="js-max-days">90</span> days of today. When a calendar finishes, its place is free again. People who only vote never need to pay.</p>
       </div>
     </div>
 
@@ -559,7 +559,7 @@
         <span class="material-symbols-outlined faq-icon">expand_more</span>
       </div>
       <div class="faq-answer">
-        <p>An <b>extra calendar</b> (A$5 once) for one more calendar, or dates up to 360 days ahead. A <b>Club Hub pass</b> (A$29 for 12 months, no auto-renewal) covers every calendar you organise and every calendar in your Hubs. You can also leave a tip. See the <a href="plans.html">Plans</a> page. You pay on Stripe's website.</p>
+        <p>An <b>extra calendar</b> (<span class="js-price-extra">A$5</span> once) for one more calendar, or dates up to <span class="js-paid-days">360</span> days ahead. A <b>Club Hub pass</b> (<span class="js-price-pass">A$29</span> for <span class="js-pass-months">12</span> months, no auto-renewal) covers every calendar you organise and every calendar in your Hubs. You can also leave a tip. See the <a href="plans.html">Plans</a> page. You pay on Stripe's website.</p>
       </div>
     </div>
 
@@ -569,7 +569,7 @@
         <span class="material-symbols-outlined faq-icon">expand_more</span>
       </div>
       <div class="faq-answer">
-        <p>No. It lasts 12 months. If you buy another before it ends, 12 months are added to the end. After it ends there are 30 days before those calendars and Hubs go back to the normal deletion rules.</p>
+        <p>No. It lasts <span class="js-pass-months">12</span> months. If you buy another before it ends, <span class="js-pass-months">12</span> months are added to the end. After it ends there are <span class="js-grace-days">30</span> days before those calendars and Hubs go back to the normal deletion rules.</p>
       </div>
     </div>
 
@@ -622,6 +622,6 @@
       <a class="btn btn-ghost btn-small js-back" href="index.html" style="text-decoration:none;">&lt;- Back</a>
     </div>
   </div>
-  <script src="page-ui.js?v=20261228e"></script>
+  <script src="page-ui.js?v=20261229a"></script>
 </body>
 </html>

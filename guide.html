@@ -353,7 +353,7 @@
       
       <div class="tip-box">
         <b>Note:</b> The longest range is <span class="js-max-days">360</span> days. Dates must be between 2026 and 2030.
-        <span class="js-plans-link hide">While plans are on sale, a free calendar must also end within <span class="js-max-days">90</span> days of today. An extra calendar or a Club Hub pass can go up to 360 days ahead. See <a href="#plans">Plans</a>.</span>
+        <span class="js-plans-link hide">While plans are on sale, a free calendar must also end within <span class="js-max-days">90</span> days of today. An extra calendar or a Club Hub pass can go up to <span class="js-paid-days">360</span> days ahead. See <a href="#plans">Plans</a>.</span>
       </div>
     </div>
 
@@ -858,7 +858,7 @@
         <p>A calendar is deleted automatically once its last date was more than <span class="js-retention-days" data-default="40">40</span> days ago
         and nobody has saved for <span class="js-retention-days" data-default="40">40</span> days. It is never deleted automatically before its last date.
         Export any results you want to keep before then.</p>
-        <p class="js-plans-link hide">A current Club Hub pass, and the 30 days after it ends, keeps the calendars and Hubs it covers. A calendar made with an extra calendar still follows the normal deletion rules after its last date.</p>
+        <p class="js-plans-link hide">A current Club Hub pass, and the <span class="js-grace-days">30</span> days after it ends, keeps the calendars and Hubs it covers. A calendar made with an extra calendar still follows the normal deletion rules after its last date.</p>
       </div>
     </div>
     
@@ -1048,12 +1048,12 @@
     <div class="js-plans-link hide">
     <h2 id="plans"><span class="material-symbols-outlined">sell</span> Plans</h2>
     <p>
-      Joining a calendar is always free. Organisers can run <b>3 calendars</b> at once, each ending within <span class="js-max-days">90</span> days of today.
+      Joining a calendar is always free. Organisers can run <b><span class="js-free-calendars">3</span> calendars</b> at once, each ending within <span class="js-max-days">90</span> days of today.
       When a calendar finishes, its place is free to use again. Existing calendars stay as they are.
     </p>
     <ul>
-      <li><b>Extra calendar (A$5 once):</b> one more calendar, or dates up to 360 days ahead. It is used up when you create or extend that calendar, and does not come back if you delete it.</li>
-      <li><b>Club Hub pass (A$29 for 12 months):</b> one payment, no auto-renewal. It covers every calendar you organise and every calendar in your Hubs. Buying another before it ends adds 12 months. After it ends there are 30 days before those calendars and Hubs go back to the normal deletion rules.</li>
+      <li><b>Extra calendar (<span class="js-price-extra">A$5</span> once):</b> one more calendar, or dates up to <span class="js-paid-days">360</span> days ahead. It is used up when you create or extend that calendar, and does not come back if you delete it.</li>
+      <li><b>Club Hub pass (<span class="js-price-pass">A$29</span> for <span class="js-pass-months">12</span> months):</b> one payment, no auto-renewal. It covers every calendar you organise and every calendar in your Hubs. Buying another before it ends adds <span class="js-pass-months">12</span> months. After it ends there are <span class="js-grace-days">30</span> days before those calendars and Hubs go back to the normal deletion rules.</li>
       <li><b>Tip:</b> optional. You choose the amount, and you get nothing extra for it.</li>
     </ul>
     <p>
@@ -1089,6 +1089,6 @@
       <a class="btn btn-ghost btn-small js-back" href="index.html" style="text-decoration:none;">&lt;- Back</a>
     </div>
   </div>
-  <script src="page-ui.js?v=20261228e"></script>
+  <script src="page-ui.js?v=20261229a"></script>
 </body>
 </html>
