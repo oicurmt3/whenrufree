@@ -4,6 +4,14 @@ All notable changes to When RU Free, in reverse chronological order.
 
 ---
 
+## 2026-12-29 - Payment settings in Admin
+
+- **Admin > Setup > Payments** can turn payments on or off and change the free calendar count, paid days ahead, pass length, grace days, displayed prices, and Stripe Payment Links. The webhook secret stays in `config.php` and is never shown in Admin
+- Until Payments is saved in Admin, the Stripe links and on/off flag still come from `config.php`. After that save, Admin wins
+- Public pages show the current prices, pass length and grace days. Payments stay off
+
+---
+
 ## 2026-12-29 - Terms, Privacy and help pages
 
 - **Terms** now have a Paid extras section: free use within the Plans limits, extra calendars, the Club Hub pass, 14-day refunds for unused extras, tips, shutdown refunds, account deletion, and Australian Consumer Law. Free calendars may still be deleted at any time; extra-calendar and current-pass calendars are not, unless the Terms are broken
@@ -21,7 +29,7 @@ All notable changes to When RU Free, in reverse chronological order.
 
 ## 2026-12-28 - Paid plans, built but switched off
 
-Nothing changes for anyone until `migrations/019_paid_plans.sql` has run and `config.php` has `paid.enabled = true`. Setup: `stripe-setup.md`.
+Nothing changes for anyone until `migrations/019_paid_plans.sql` has run and payments are switched on. Setup: `stripe-setup.md`.
 
 ### Added
 - **Free limits:** 3 calendars running at once, each ending within Max range (90 days) from today. Existing calendars stay as they are

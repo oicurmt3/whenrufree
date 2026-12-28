@@ -61,7 +61,7 @@ ALTER TABLE calendars
 16. **Reports for everyone** - run `migrations/016_report_audience.sql` (adds `reports.audience`, `target_role`, `reporter_user_id`, `reporter_name`, `calendar_title`, `outcome` and an index). Safe to re-run. Until it runs, member reporting and the organiser **Reports** inbox are hidden and the organiser's **Manage person** menu no longer offers Report; blocking, deleting and the existing WhenRUFree admin reports keep working.
 17. **Hub add policy** - run `migrations/017_hub_add_policy.sql` (adds `groups.allow_member_calendars`, default 0). Safe to re-run. Until it runs, every Hub only accepts calendars from its organiser and the **Let other people add their own calendars** switch is hidden on the create form and in Hub settings.
 18. **App sign-in codes** - `migrations/018_app_link.sql` (creates `account_app_links`). Optional: `includes/app_link.php` creates the same table the first time a code is made, as long as the database user may create tables.
-19. **Paid plans** - `migrations/019_paid_plans.sql` (adds `accounts.pass_until`, `accounts.extra_credits`, `calendars.paid_extra` and the `purchases` table). Already run on live. Changes nothing for users until `paid.enabled` is true.
+19. **Paid plans** - `migrations/019_paid_plans.sql` (adds `accounts.pass_until`, `accounts.extra_credits`, `calendars.paid_extra` and the `purchases` table). Already run on live. Changes nothing for users until payments are switched on in Admin > Setup.
 
 And fix the known column width issue:
 
@@ -117,7 +117,9 @@ return [
         'facebook' => ['app_id' => '', 'app_secret' => '', 'graph_version' => 'v21.0'],
         'inactive_days' => 730,   // cleanup.php deletes accounts unused this long with no calendars or Hubs
     ],
-    // Optional. Paid plans (see "Switching payments on" and stripe-setup.md). Leave out for no limits and nothing for sale.
+    // Optional. Paid plans (see "Switching payments on" and stripe-setup.md).
+    // webhook_secret always stays here. Links may start here; after Admin > Setup > Payments is saved, Admin wins.
+    // Leave payments off until launch. The webhook secret is never shown in Admin.
     'paid' => [
         'enabled' => false,
         'webhook_secret' => '',   // whsec_... from the Stripe webhook; never commit or share it
@@ -264,13 +266,13 @@ All files must use plain ASCII only. No em dashes, curly quotes, or Unicode char
 
 Full click-by-click steps are in [stripe-setup.md](stripe-setup.md). Payments stay off until launch.
 
-Already done on live: migration 019, sandbox Payment Links, the sandbox webhook, the sandbox values in `config.php` with `'enabled' => false`, and the published Terms and Privacy wording.
+Already done on live: migration 019, sandbox Payment Links, the sandbox webhook, the sandbox values in `config.php` with payments still off, Admin > Setup > Payments for prices, lengths, links and the on/off switch, and the published Terms and Privacy wording.
 
 Still to do before launch:
 
 1. Test in the sandbox: while payments are off, open a test buy link with `?client_reference_id=` and the account ID from Admin > Accounts. Use card `4242 4242 4242 4242`.
-2. Swap in the live Stripe links and the live webhook secret. Leave `'enabled' => false`. After saving, check `https://whenrufree.net/api.php?action=get_site_config` still returns JSON.
+2. Put the live webhook secret in `config.php`. Put the live Stripe links in Admin > Setup > Payments, or in `config.php` if Payments has never been saved there. Leave payments off. After saving `config.php`, check `https://whenrufree.net/api.php?action=get_site_config` still returns JSON.
 3. Check the Android app shows no prices or Plans links.
-4. On launch day, set founding clubs' pass dates in **Admin > Accounts**, then set `'enabled' => true`.
+4. On launch day, set founding clubs' pass dates in **Admin > Accounts**, then tick **Payments on** in Admin > Setup > Payments and save.
 
-Never put the signing secret in git, chat or a screenshot. Refunds: refund in Stripe, then correct the account in Admin > Accounts. A paid notice with no matching account is logged as `PLAN_PURCHASE_UNMATCHED`. Setting `enabled` to false removes the limits and everything for sale; passes and extra calendars already bought are kept.
+Never put the signing secret in git, chat, Admin, or a screenshot. Refunds: refund in Stripe, then correct the account in Admin > Accounts. A paid notice with no matching account is logged as `PLAN_PURCHASE_UNMATCHED`. Turning payments off removes the limits and everything for sale; passes and extra calendars already bought are kept.

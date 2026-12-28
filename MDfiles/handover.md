@@ -131,7 +131,7 @@ Function-by-function locations are in `js_functions.md`.
 
 ### admin-*.js (~3,000 lines, 5 files)
 
-Loaded by `admin.html` in this order: `admin-core.js` (password or account login, API helper, utilities, tabs, the return-from-test-user call on startup), `admin-calendars.js` (Calendars tab and Users expander; unclaimed old names show dashed with "not claimed"), `admin-hubs.js` (Hubs tab), `admin-accounts.js` (Accounts tab: provider status, totals incl. unclaimed names / Hubs, username search, delete account, test users and **Open as**), `admin-setup.js` (Setup tab, including the Example buttons on the template cards).
+Loaded by `admin.html` in this order: `admin-core.js` (password or account login, API helper, utilities, tabs, the return-from-test-user call on startup), `admin-calendars.js` (Calendars tab and Users expander; unclaimed old names show dashed with "not claimed"), `admin-hubs.js` (Hubs tab), `admin-accounts.js` (Accounts tab: provider status, totals incl. unclaimed names / Hubs, username search, delete account, test users and **Open as**), `admin-setup.js` (Setup tab, including the Example buttons on the template cards and the Payments section).
 
 ### account-core.js, account.js (~620 lines)
 
@@ -183,7 +183,8 @@ The inactivity default is 40 days everywhere (cleanup.php, admin Setup and `admi
 
 - Admin > Setup sets the limits the create page uses. Slots have no ceiling, options stop at 5 (`STATUS_OPTIONS_MAX`) and the date range at 360 days (`DATE_RANGE_MAX_DAYS`), both in `includes/data.php` and applied by `admin_save_config`, `get_site_config` and `create_calendar`.
 - Do not raise the option limit on its own: the calendar page (`normaliseStatusOptions()`), the status colours and `save` all assume 1-5, and a calendar with more falls back to Yes / Maybe / No.
-- Help and legal pages show the live numbers through `page-ui.js` classes (`.js-max-slots`, `.js-max-options`, `.js-max-days`, `.js-retention-days`, `.js-hub-retention-days`). Use those instead of typing a number.
+- Help and legal pages show the live numbers through `page-ui.js` classes (`.js-max-slots`, `.js-max-options`, `.js-max-days`, `.js-retention-days`, `.js-hub-retention-days`, `.js-free-calendars`, `.js-paid-days`, `.js-pass-months`, `.js-grace-days`, `.js-price-extra`, `.js-price-pass`). Use those instead of typing a number.
+- Admin > Setup > Payments sets the on/off switch, free calendars, paid days ahead, pass months, grace days, displayed prices and Stripe links. `admin_get_config` returns those fields to the admin panel only. Public `get_site_config` returns the numbers and displayed prices, never the Stripe links or the webhook secret. Until Payments is saved in Admin, links and the on/off flag still come from `config.php`. The webhook secret always stays in `config.php`.
 - Template cards in `ideas.html` are read by `ideas.js`, so slot and option chips must follow the create form's rule: letters, numbers, spaces, apostrophes and hyphens, 20 characters at most.
 
 ## Common Tasks
@@ -330,14 +331,14 @@ See the "Adding a Category" Word document. Two files: `CATEGORY_META` in calenda
 
 ## Built: Paid plans (switched off)
 
-Off until `config.php` has `paid.enabled = true` with links for `extra` and `pass`. Migration 019 has run. Sandbox Payment Links and the webhook are in live `config.php`, and `paid.enabled` is still false. Terms and Privacy wording is published. Guide and FAQ plan notes stay hidden while payments are off; the user manual describes the plans for when they are on sale. Full Stripe setup: `stripe-setup.md`. Short list: `deployment.md`, "Switching payments on". Saved Payment Links must be the bare `https://buy.stripe.com/...` address; the site adds `client_reference_id`. The webhook payload must be Snapshot, not Thin. After any `config.php` edit, check `get_site_config` still returns JSON.
+Off until payments are switched on with links for `extra` and `pass`. Migration 019 has run. Sandbox Payment Links and the webhook secret are in live `config.php`, and payments are still off. After Admin > Setup > Payments is saved, that saved block wins for the on/off switch, numbers, prices and links. The webhook secret always stays in `config.php` and is never returned by `get_site_config` or shown in Admin. Terms and Privacy wording is published. Guide and FAQ plan notes stay hidden while payments are off; the user manual describes the plans for when they are on sale. Full Stripe setup: `stripe-setup.md`. Short list: `deployment.md`, "Switching payments on". Saved Payment Links must be the bare `https://buy.stripe.com/...` address; the site adds `client_reference_id`. The webhook payload must be Snapshot, not Thin. After any `config.php` edit, check `get_site_config` still returns JSON.
 
 - **One decision:** `planDecide()` answers `covered`, `free`, `credit` or a refusal code, for both `create_calendar` and `update_calendar_details`. `planNeed()` in `index.js` repeats the rules only to explain them; change both together.
 - **Free place:** a calendar the account organises whose last date hasn't passed, without `paid_extra`, and not in a pass holder's Hub. "Today" is UTC+14, so nobody loses a day.
 - **Pass:** `accounts.pass_until`. Covers everything its holder organises and everything in their Hubs, even calendars other people made.
 - **No double spending:** `planStatus(..., true)` locks the account row, and the credit is spent in the transaction that saves the calendar. A credit is never spent without `use_credit: 1`.
 - **Payments:** the buyer's account number travels as `client_reference_id`. `purchases.stripe_session` is unique, so a repeated notice does nothing. Notices are honoured while `enabled` is false.
-- **Clean-up:** `cleanup.php` protects passes for 30 days after they end (`PLAN_GRACE_DAYS`), whether or not payments are on.
+- **Clean-up:** `cleanup.php` protects passes for the grace days in Admin > Setup after they end (default 30, `PLAN_GRACE_DAYS`), whether or not payments are on. A new pass lasts the pass months in Admin > Setup (default 12).
 - **Android app:** `Account.inApp()` (copied in `page-ui.js`) looks for Android's WebView marker `; wv)`. Check it in the real app before switching payments on.
 - **Founding clubs:** set their pass date in Admin > Accounts on launch day, then turn Permanent off.
 

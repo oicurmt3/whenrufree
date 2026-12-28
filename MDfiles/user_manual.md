@@ -64,10 +64,10 @@ If you used When RU Free with a PIN before accounts, you can claim your old name
 
 ### Plans
 
-While plans are on sale, joining is still free. An organiser can run 3 calendars at once, each ending within the Max range setting of today. When a calendar finishes, its place is free again. Existing calendars stay as they are.
+While plans are on sale, joining is still free. An organiser can run a set number of calendars at once (3 unless the WhenRUFree admin changes it), each ending within the Max range setting of today. When a calendar finishes, its place is free again. Existing calendars stay as they are. The Plans page, Guide and FAQs show the current prices and lengths.
 
-- **Extra calendar** (A$5 once): one more calendar, or dates up to 360 days ahead. It is used up when you create or extend that calendar, and does not come back if you delete it.
-- **Club Hub pass** (A$29 for 12 months): one payment, no auto-renewal. It covers every calendar you organise and every calendar in your Hubs. Buying another before it ends adds 12 months. After it ends there are 30 days before those calendars and Hubs go back to the normal deletion rules. A current pass also keeps those calendars and Hubs from the usual inactivity deletion.
+- **Extra calendar** (A$5 once unless changed): one more calendar, or dates further ahead than a free calendar. It is used up when you create or extend that calendar, and does not come back if you delete it.
+- **Club Hub pass** (A$29 for 12 months unless changed): one payment, no auto-renewal. It covers every calendar you organise and every calendar in your Hubs. Buying another before it ends adds the same length again. After it ends there is a grace period (30 days unless changed) before those calendars and Hubs go back to the normal deletion rules. A current pass also keeps those calendars and Hubs from the usual inactivity deletion.
 - **Tip**: optional. You choose the amount.
 - Buy from the **Plans** page, linked from the home page, Guide, FAQs and your profile page while plans are on sale. You pay on Stripe's website. The site never sees your card details.
 - Your profile page shows free places in use, unused extra calendars and a pass end date.
@@ -269,7 +269,7 @@ The privacy mode is shown by an icon next to the calendar title (eye, hidden eye
 ## Tips
 
 - Sign out on shared computers (profile page > **Sign out**).
-- Calendars are deleted automatically once their last date and their last save are both more than a set number of days ago, so never before the event. Hubs are deleted after a period with no activity, but not while a calendar in them still has dates to come (40 days each unless changed in Admin > Setup; the Guide and FAQ show the current numbers). Calendars in a deleted Hub stay. The organiser can ask the WhenRUFree admin to make either permanent. While plans are on sale, a current Club Hub pass and the 30 days after it ends also keep the calendars and Hubs it covers.
+- Calendars are deleted automatically once their last date and their last save are both more than a set number of days ago, so never before the event. Hubs are deleted after a period with no activity, but not while a calendar in them still has dates to come (40 days each unless changed in Admin > Setup; the Guide and FAQ show the current numbers). Calendars in a deleted Hub stay. The organiser can ask the WhenRUFree admin to make either permanent. While plans are on sale, a current Club Hub pass and the grace days after it ends also keep the calendars and Hubs it covers. The Guide and FAQ show the current number.
 - Accounts with no calendars or Hubs are deleted after 2 years without use.
 - Slot and option names support letters, numbers, spaces, apostrophes, and hyphens. Max 20 characters.
 - Names support letters, numbers, spaces, apostrophes, and hyphens. Max 32 characters.

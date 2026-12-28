@@ -105,7 +105,7 @@ An organiser can give a calendar or Hub one of 35 emoji (stored as its position 
 
 ### GET get_site_config
 
-Public site config for the create, help and legal pages (no sign-in needed). `config.options.max` is capped at 5 and `config.dates.max_range_days` at 360, even if an older saved setting is higher; `admin_save_config` applies the same caps. **Response:** `{ status, config, features: { access_emoji: bool, booking: bool, booking_total: bool, booking_styles: bool, accounts: bool, hide_names: bool, paid: bool } }` - `features.paid` is `true` while payments are on; `features.access_emoji` is `true` once migration 003 has run (the create pages show the emoji switch only then); `features.booking` is `true` once migration 004 has run (the create page shows **People per slot** only then); `features.booking_total` is `true` once migration 005 has also run (the create page shows the **Per day / In total** toggle only then); `features.booking_styles` is `true` once migration 006 has also run (the create page shows the Partly booked / Full colour and name settings only then); `features.accounts` is `true` once migration 007 has run; `features.hide_names` is `true` once migration 009 has run (the create page shows the **Show everyone who has joined (but not their choices)** row only then).
+Public site config for the create, help and legal pages (no sign-in needed). `config.options.max` is capped at 5 and `config.dates.max_range_days` at 360, even if an older saved setting is higher; `admin_save_config` applies the same caps. `config.paid` holds the public payment numbers and displayed prices only: `free_calendars`, `paid_days`, `pass_months`, `grace_days`, `extra_price` and `pass_price`. Stripe links and the webhook secret are never included. **Response:** `{ status, config, features: { access_emoji: bool, booking: bool, booking_total: bool, booking_styles: bool, accounts: bool, hide_names: bool, paid: bool } }` - `features.paid` is `true` while payments are on; `features.access_emoji` is `true` once migration 003 has run (the create pages show the emoji switch only then); `features.booking` is `true` once migration 004 has run (the create page shows **People per slot** only then); `features.booking_total` is `true` once migration 005 has also run (the create page shows the **Per day / In total** toggle only then); `features.booking_styles` is `true` once migration 006 has also run (the create page shows the Partly booked / Full colour and name settings only then); `features.accounts` is `true` once migration 007 has run; `features.hide_names` is `true` once migration 009 has run (the create page shows the **Show everyone who has joined (but not their choices)** row only then).
 
 ### POST access_check
 
@@ -245,13 +245,13 @@ CSRF + `c`. The calendar's organiser only (403 otherwise). Deletes the calendar 
 
 ### GET account_plan
 
-Works signed out. `{ status, enabled: false }` while payments are off (`paid.enabled`, both paid links and migration 019 are all needed). Otherwise:
+Works signed out. `{ status, enabled: false }` while payments are off (the Admin or config on/off flag, both paid links and migration 019 are all needed). Otherwise:
 
-**Response:** `{ status, enabled: true, products: { extra: {price, link}, pass: {price, link}, tip?: {price, link} }, free_calendars, free_days, paid_days, today, hub_calendars, account: { pass_until, has_pass, credits, running } | null }`. The `extra` and `pass` links carry `client_reference_id` = the account number and are `null` when signed out. `today` is the date in UTC+14, which every limit counts from.
+**Response:** `{ status, enabled: true, products: { extra: {price, link}, pass: {price, link}, tip?: {price, link} }, free_calendars, free_days, paid_days, pass_months, grace_days, today, hub_calendars, account: { pass_until, has_pass, credits, running } | null }`. The `extra` and `pass` links carry `client_reference_id` = the account number and are `null` when signed out. `today` is the date in UTC+14, which every limit counts from.
 
 ### POST stripe_webhook
 
-Called by Stripe. No sign-in or CSRF: the `Stripe-Signature` header must match `paid.webhook_secret` for the exact body and be under 5 minutes old (400 otherwise). Only `checkout.session.completed` and `checkout.session.async_payment_succeeded` count, and only paid one-off sessions from the configured `link_id`s; everything else answers 200 `ignored`. Each session is handled once. Works even while `paid.enabled` is false. Before migration 019: 503, so Stripe tries again. The Stripe destination must send the Snapshot payload, not Thin. Setup: `stripe-setup.md`. **Response:** `{ status, result: "done" | "repeat" | "ignored" }`
+Called by Stripe. No sign-in or CSRF: the `Stripe-Signature` header must match `paid.webhook_secret` for the exact body and be under 5 minutes old (400 otherwise). Only `checkout.session.completed` and `checkout.session.async_payment_succeeded` count, and only paid one-off sessions from the configured `link_id`s; everything else answers 200 `ignored`. Each session is handled once. Works even while payments are off. Before migration 019: 503, so Stripe tries again. The Stripe destination must send the Snapshot payload, not Thin. Setup: `stripe-setup.md`. **Response:** `{ status, result: "done" | "repeat" | "ignored" }`
 
 ### POST account_app_link_mint
 
@@ -639,9 +639,9 @@ Only while payments are on. `create_calendar`, and `update_calendar_details` whe
 | Code | Meaning |
 |------|---------|
 | `PLAN_DATES` | Last date is past the free limit (Max range from today), with no pass or extra calendar |
-| `PLAN_CALENDARS` | 3 free calendars are already running, with no pass or extra calendar |
+| `PLAN_CALENDARS` | The free calendar limit is already in use, with no pass or extra calendar |
 | `PLAN_CREDIT_CONFIRM` | It would use an extra calendar: send `use_credit: 1` to agree |
-| `PLAN_TOO_FAR` | More than 360 days ahead, or over 360 days in total |
+| `PLAN_TOO_FAR` | Past the paid days-ahead limit, or longer than that limit in total |
 
 ---
 
@@ -660,6 +660,14 @@ Authenticates as the WhenRUFree admin using the password in `config.php` (`admin
 CSRF. Opens the same 1-hour admin session for the signed-in account when its id is listed in `config.php` `admin.account_ids` (e.g. `'account_ids' => [1]`). The password login stays as a fallback. `admin.html` tries this silently on load (unless the tab has logged out) and from its **Use my WhenRUFree account** button.
 
 **Response:** `{ status, admin_token, csrf_token }`. Errors: 403 `ADMIN_ACCOUNT_OFF` (no `account_ids` or accounts tables missing), 401 `ACCOUNT_REQUIRED` (not signed in), 403 `NOT_ADMIN` (account not listed; logged as `ADMIN_ACCOUNT_DENIED`).
+
+### GET admin_get_config
+
+WhenRUFree admin only. Returns the Setup form, including Stripe Payment Links. Never returns the webhook secret. **Response:** `{ status, config, paid_status: { tables_ready, webhook_set, selling } }`
+
+### POST admin_save_config
+
+CSRF. Saves Setup, including the `paid` block: on/off, free calendars, paid days, pass months, grace days, displayed prices and Stripe links. A save with no `paid` block keeps the last saved payments. Turning payments on is refused unless the extra calendar and pass links and `plink_...` IDs are filled in, migration 019 has run, and the webhook secret is in `config.php`. **Response:** `{ status, message }`
 
 ### GET admin_calendars
 

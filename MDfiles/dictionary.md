@@ -134,7 +134,7 @@ One-time codes that hand a browser sign-in to the Android app. `includes/app_lin
 
 ## Table: purchases
 
-One row per paid Stripe checkout (`migrations/019_paid_plans.sql`). No buyer name, email or card details. Stripe setup: `stripe-setup.md`.
+One row per paid Stripe checkout (`migrations/019_paid_plans.sql`). No buyer name, email or card details. Prices, lengths and the on/off switch are in Admin > Setup > Payments; the webhook secret stays in `config.php`. Stripe setup: `stripe-setup.md`.
 
 | Column | Type | Default | Description |
 |--------|------|---------|-------------|

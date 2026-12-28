@@ -3,7 +3,7 @@
 How to set up Stripe Payment Links and the payment webhook for When RU Free.
 The website code is already written. Payments stay off until the last step.
 
-Live now: migration 019 has run, the sandbox links and webhook are in `config.php`, Terms and Privacy are published, and `'enabled'` is still false. Sandbox test buys, the live Stripe swap, the Android app check and founding-club pass dates are still to do.
+Live now: migration 019 has run, the sandbox links and webhook secret are in `config.php`, Terms and Privacy are published, and payments are still off. Day-to-day prices, lengths, links and the on/off switch are in **Admin > Setup > Payments**. Sandbox test buys, the live Stripe swap, the Android app check and founding-club pass dates are still to do.
 
 Never paste a Stripe signing secret, API key or `config.php` value into chat, email, a screenshot or git.
 
@@ -13,13 +13,13 @@ WhenRUFree values are shown like this: **WhenRUFree:** `value`.
 
 ## What this sets up
 
-- Extra calendar: **WhenRUFree:** `A$5` once
-- Club Hub pass: **WhenRUFree:** `A$29` for 12 months, one-off, no auto-renewal
+- Extra calendar: **WhenRUFree:** `A$5` once, unless changed in Admin > Setup
+- Club Hub pass: **WhenRUFree:** `A$29` for 12 months, one-off, no auto-renewal, unless changed in Admin > Setup
 - Tip: the buyer chooses the amount
 
 The site sends the buyer to Stripe. After payment, Stripe tells the site, and the site adds the purchase to the signed-in account. Card details never reach this server.
 
-While `paid.enabled` is false, nothing is for sale and no free limits apply. A paid notice is still saved if the webhook secret is set, so test buys work before launch.
+While payments are off, nothing is for sale and no free limits apply. A paid notice is still saved if the webhook secret is set, so test buys work before launch.
 
 ---
 
@@ -113,14 +113,16 @@ A sandbox webhook and a live webhook each have their own secret, even if the URL
 
 ---
 
-## Step 4 - Put the values in config.php
+## Step 4 - Put the webhook secret in config.php
+
+The webhook secret always stays in `config.php`. It is never shown in Admin.
 
 1. In cPanel File Manager, open `/home/perthrel/grape_private/config.php`.
 2. Find the `paid` block. If it is missing, add it before the final `];`.
-3. Fill it in like this. Keep `'enabled' => false`.
+3. Fill in at least the secret. Keep `'enabled' => false`. The links can go here for the first setup, or later in Admin.
 
 ```php
-    // Paid plans. Fill in the Stripe values, but leave enabled false until launch.
+    // Paid plans. The webhook secret stays here. Leave enabled false until launch.
     'paid' => [
         'enabled' => false,
         'webhook_secret' => 'whsec_...',
@@ -135,9 +137,29 @@ A sandbox webhook and a live webhook each have their own secret, even if the URL
 6. Check the site is still up: `https://whenrufree.net/api.php?action=get_site_config` must return JSON, not a blank error page. If it fails, the config file has a typing error. Fix it before doing anything else.
 7. If you can, run `php -l` on a downloaded copy of `config.php`. Do not leave that copy in Downloads.
 
-`price` is only the wording shown on the site. Stripe charges the amount on the Payment Link.
+---
 
-A product is ignored unless its `link` is a bare `https://` address and its `link_id` starts with `plink_`.
+## Step 4b - Check the payment settings in Admin
+
+1. Open `https://whenrufree.net/admin.html` and sign in.
+2. Open **Setup Page**, then **Payments**.
+3. Leave **Payments on** unticked until launch.
+4. Check or fill in:
+   - Free calendars running at once
+   - Paid calendars: days ahead
+   - Club Hub pass length (months)
+   - Days after a pass ends before normal clean-up
+   - Displayed prices, Stripe Payment Links and `plink_...` IDs for the extra calendar and the pass
+   - The tip link and ID, or leave the tip link blank to hide tips
+5. Save.
+
+Until you save Payments in Admin, the links in `config.php` are used. After that save, Admin wins, including a blank tip link. The free-calendar count, paid days, pass months and grace days come from Admin (defaults 3, 360, 12 and 30).
+
+The status line says whether the paid-plan tables are ready, whether the webhook secret is set, and whether selling is on.
+
+The displayed price is only the wording on the site. Stripe charges the amount on the Payment Link, so change both together.
+
+A product is ignored unless its link is a bare `https://` address and its link ID starts with `plink_`.
 
 ---
 
@@ -155,14 +177,14 @@ Payments are still off, so `plans.html` will not show buy buttons. Test with the
 4. Pay with Stripe's test card `ACCT-000015`, any future expiry date, and any 3-digit CVC.
 5. Stripe should send you back to `plans.html?paid=extra`.
 6. In **Admin > Accounts**, that account should now have one extra calendar.
-7. Repeat for the pass link. The account should show a pass end date about 12 months ahead.
+7. Repeat for the pass link. The account should show a pass end date about the pass length ahead (12 months unless you changed it).
 8. The tip link can be opened without an account ID.
 
 If the payment works on Stripe but the account does not change:
 
 - Check the webhook is Active and listening to the two events above.
 - Check `webhook_secret` in `config.php` is the secret for **this** sandbox destination.
-- Check the `plink_...` IDs in `config.php` match the links you paid with.
+- Check the `plink_...` IDs in **Admin > Setup > Payments** match the links you paid with. If Payments has never been saved there, check the IDs in `config.php`.
 - Look in `grape_private/logs/security_YYYY-MM.log` for `PLAN_PURCHASE`, `PLAN_PURCHASE_UNMATCHED` or `STRIPE_SIGNATURE_REFUSED`. The log never stores the secret.
 
 A purchase with no matching account is logged as `PLAN_PURCHASE_UNMATCHED`. Find the checkout in Stripe, then set the pass or extra calendars by hand in **Admin > Accounts**.
@@ -176,29 +198,33 @@ Do this only after the sandbox tests work.
 1. Leave the sandbox. In Stripe, switch to the live account.
 2. Make the same three Payment Links again, with the same prices, quantity, redirects and one-off pass. Live buy addresses do not contain `test_`.
 3. Make a live webhook with the same URL, the same two events, and **Snapshot** payload. Copy the live `whsec_...` secret.
-4. Replace the sandbox values in `config.php` with the live secret, live buy links and live `plink_...` IDs. Leave `'enabled' => false`.
+4. Put the live webhook secret in `config.php`. Leave `'enabled' => false`.
 5. Save, then check `get_site_config` still returns JSON.
-6. Optional live check: buy one item with a real card, confirm it reaches the account, then refund it in Stripe and correct the account in **Admin > Accounts**.
+6. Put the live buy links and live `plink_...` IDs in **Admin > Setup > Payments**, or in `config.php` if Payments has never been saved in Admin. Leave **Payments on** unticked.
+7. Optional live check: buy one item with a real card, confirm it reaches the account, then refund it in Stripe and correct the account in **Admin > Accounts**.
 
 ---
 
 ## Step 7 - Switch payments on
 
-Do not set `'enabled' => true` until all of these are done:
+Do not tick **Payments on** until all of these are done:
 
 - Migration 019 has run
-- Live links and the live webhook secret are in `config.php`
+- Live extra-calendar and pass links and `plink_...` IDs are saved
+- The live webhook secret is in `config.php`
 - The approved Terms and Privacy wording is published
 - The Android app shows no prices and no Plans links
 - Founding clubs have their pass date set in **Admin > Accounts** on launch day, and Permanent is turned off for those calendars if that was the plan
 
-Then set `'enabled' => true`, save, and check:
+Then tick **Payments on** in **Admin > Setup > Payments**, save, and check:
 
 - `https://whenrufree.net/api.php?action=account_plan` no longer says `"enabled":false`
 - `https://whenrufree.net/plans.html` shows the extra calendar and the pass
 - A signed-in buy button opens Stripe
 
-To turn selling off again, set `'enabled' => false`. Limits and sale pages go away. Passes and extra calendars already bought are kept.
+Admin refuses to turn payments on if the extra or pass links are missing, migration 019 has not run, or the webhook secret is missing.
+
+To turn selling off again, untick **Payments on** and save. Limits and sale pages go away. Passes and extra calendars already bought are kept.
 
 ---
 
@@ -215,13 +241,13 @@ Refund in Stripe, then correct the account in **Admin > Accounts**. The site doe
 - [ ] Extra calendar link: A$5 AUD, quantity 1, adjustable quantity off, redirect `?paid=extra`
 - [ ] Club Hub pass link: A$29 AUD, one-off, quantity 1, adjustable quantity off, redirect `?paid=pass`
 - [ ] Tip link: customer chooses the amount, AUD, redirect `?paid=tip`
-- [ ] Each config `link` is the bare `https://buy.stripe.com/...` address
-- [ ] Each config `link_id` starts with `plink_`
+- [ ] Each Payment Link is the bare `https://buy.stripe.com/...` address
+- [ ] Each link ID starts with `plink_`
 - [ ] Webhook URL exact, two checkout events, Snapshot payload
 - [ ] Signing secret in `config.php` only, then hidden on the Stripe page
-- [ ] `'enabled' => false` until launch
+- [ ] Payments checked in **Admin > Setup > Payments**, still off until launch
 - [ ] Site still returns JSON after saving config
 - [ ] Sandbox test buy reaches the account
 - [ ] Live links and live webhook secret swapped in
 - [ ] Terms, Privacy and Android app checked
-- [ ] `'enabled' => true` only at launch
+- [ ] **Payments on** only at launch

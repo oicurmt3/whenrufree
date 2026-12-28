@@ -38,8 +38,8 @@ An organiser signs in, creates a calendar with custom time slots, date ranges, a
 - Automatic cleanup of inactive calendars, Hubs and accounts (configurable retention)
 - Up to 17 category icons (Material Symbols Outlined)
 - Calendar Hubs: one private link lists multiple calendars; calendars are added by the Hub organiser only unless the organiser turns on "Let other people add their own calendars"; managed by the account that created it
-- WhenRUFree admin panel: opens with the admin password, or straight away for accounts listed in `config.php` `admin.account_ids`; manages calendars, Hubs, accounts, reports, permanent retention and site config, and can create test users to open in this browser (no separate sign-in)
-- Optional paid extras, built and switched off until launch: 3 free calendars at once, an extra calendar, a Club Hub pass, and a tip. Terms and Privacy already cover them. Plans links and help notes stay hidden while payments are off, and nothing is offered in the Android app
+- WhenRUFree admin panel: opens with the admin password, or straight away for accounts listed in `config.php` `admin.account_ids`; manages calendars, Hubs, accounts, reports, permanent retention, site config and payment settings, and can create test users to open in this browser (no separate sign-in)
+- Optional paid extras, built and switched off until launch: 3 free calendars at once, an extra calendar, a Club Hub pass, and a tip. Prices, lengths and the on/off switch are in Admin > Setup. Terms and Privacy already cover them. Plans links and help notes stay hidden while payments are off, and nothing is offered in the Android app
 
 ## Tech Stack
 
@@ -137,7 +137,7 @@ The old `user_sessions`, `group_sessions`, `user_passkeys` and `group_passkeys` 
 - [API Reference](MDfiles/API%20Reference.md) - Complete endpoint documentation
 - [Deployment Guide](MDfiles/deployment.md) - Server setup and configuration
 - [Google Sign-In Setup](MDfiles/google-oauth-setup.md) - Step-by-step Google Cloud console setup (reusable for other sites)
-- [Stripe Payments Setup](MDfiles/stripe-setup.md) - Step-by-step Stripe Payment Links, webhook and config.php setup
+- [Stripe Payments Setup](MDfiles/stripe-setup.md) - Step-by-step Stripe Payment Links, webhook, Admin payment settings and the webhook secret in config.php
 - [User Manual](MDfiles/user_manual.md) - End-user instructions
 - [JS Functions Reference](MDfiles/js_functions.md) - Frontend function catalogue
 - [Data Dictionary](MDfiles/dictionary.md) - Database schema reference
