@@ -214,7 +214,7 @@ h1{
   font-size:18px !important;line-height:1;flex-shrink:0;
 }
 .hub-action-label-short{display:none;}
-@media (max-width:640px){
+@media (max-width:800px){
   .hub-link-btn-row .hub-action-label-full{display:none;}
 }
 

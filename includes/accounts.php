@@ -586,9 +586,13 @@ function accountTouchHub(PDO $pdo, int $accountId, int $groupId): void {
 function accountMemberships(PDO $pdo, int $accountId): array {
     $members = function_exists('membersTablesReady') && membersTablesReady($pdo);
     $calBlocked = $members ? 'u.blocked' : '0 AS blocked';
+    $emojiCols = accessTablesReady($pdo)
+        ? 'c.access_emoji, g.access_emoji AS group_emoji'
+        : 'NULL AS access_emoji, NULL AS group_emoji';
+    $capacityCol = bookingColumnsReady($pdo) ? 'c.slot_capacity' : 'NULL AS slot_capacity';
     $stmt = $pdo->prepare(
-        "SELECT c.token, c.title, c.start_date, c.end_date, c.last_activity, u.role, u.display_name, u.name_custom,
-                g.token AS group_token, g.title AS group_title, {$calBlocked}
+        "SELECT c.token, c.title, c.start_date, c.end_date, c.last_activity, c.created_at, u.role, u.display_name, u.name_custom,
+                g.token AS group_token, g.title AS group_title, {$calBlocked}, {$emojiCols}, {$capacityCol}
          FROM users u
          JOIN calendars c ON c.id = u.calendar_id
          LEFT JOIN `groups` g ON g.id = c.group_id
@@ -598,7 +602,7 @@ function accountMemberships(PDO $pdo, int $accountId): array {
     $stmt->execute([':aid' => $accountId]);
     $calendars = [];
     foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
-        $calendars[] = [
+        $calendar = [
             'token' => (string)$r['token'],
             'title' => (string)($r['title'] ?? ''),
             'start_date' => $r['start_date'],
@@ -609,6 +613,16 @@ function accountMemberships(PDO $pdo, int $accountId): array {
             'hub' => $r['group_token'] !== null ? ['token' => (string)$r['group_token'], 'title' => (string)($r['group_title'] ?? '')] : null,
             'blocked' => (int)$r['blocked'] === 1,
         ];
+        // For the organiser's poster / copy / share buttons. Members never get the emoji here.
+        if ($r['role'] === 'admin') {
+            $calendar += [
+                'created_at' => $r['created_at'],
+                'booking' => $r['slot_capacity'] !== null,
+                'access_emoji' => $r['access_emoji'] !== null ? (int)$r['access_emoji'] : null,
+                'access_hub' => $r['access_emoji'] === null && $r['group_emoji'] !== null,
+            ];
+        }
+        $calendars[] = $calendar;
     }
 
     $policyCol = function_exists('hubAddPolicyColumnReady') && hubAddPolicyColumnReady($pdo)

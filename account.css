@@ -180,8 +180,9 @@ body.acct-locked {
 .acct-btn-facebook:hover { filter: none; background: #166fe5; border-color: #166fe5; }
 .acct-btn-small { min-height: 44px; padding: 8px 12px; font-size: 0.9rem; }
 
-/* Row buttons that show their label on desktop and only their icon on a phone */
-.acct-btn-iconable .acct-btn-text { white-space: nowrap; }
+/* Icon-only row buttons: a 44x44 target at every width */
+.acct-btn-icon { width: 44px; padding: 8px; }
+.acct-btn-icon .material-symbols-outlined { font-size: 22px; }
 
 /* ---------- Sign in with Google button ----------
    Google's HTML button from https://developers.google.com/identity/branding-guidelines, as generated
@@ -675,8 +676,4 @@ body.acct-locked {
   .acct-badge { max-width: 160px; }
   /* Once the action wraps under the name, keep it flush left with the text */
   .acct-item-actions { margin-left: 0; }
-  /* Row actions keep their 44x44 target but lose the label, so both fit beside the name */
-  .acct-btn-iconable { padding: 8px; min-width: 44px; }
-  .acct-btn-iconable .acct-btn-text { display: none; }
-  .acct-btn-iconable .material-symbols-outlined { font-size: 22px; }
 }

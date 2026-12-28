@@ -145,35 +145,64 @@ function initProfile() {
 // Calendars and Hubs
 // -------------------------
 
+/** save-kit.js reports through this. */
+function showToast(message) {
+  Account.toast(message);
+}
+
+/** What save-kit.js needs to know about a calendar in the list. */
+function saveKitMeta(c) {
+  return {
+    token: c.token,
+    title: c.title || 'Untitled calendar',
+    hub_title: c.hub ? c.hub.title : null,
+    access_emoji: c.access_emoji,
+    access_hub: c.access_hub === true,
+    booking: c.booking === true,
+    created_at: c.created_at,
+  };
+}
+
+async function copyCalendarLink(c) {
+  const text = calendarSaveKit.buildCopyText(saveKitMeta(c));
+  if (!await calendarSaveKit.copyCalendarUrl(text)) prompt('Copy this link:', text);
+}
+
+/** Icon-only row button; the label becomes its tooltip and accessible name. */
+function iconButton(iconName, colourClass, label, onClick) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = `acct-btn ${colourClass} acct-btn-small acct-btn-icon`;
+  btn.appendChild(makeIcon(iconName));
+  btn.title = label;
+  btn.setAttribute('aria-label', label);
+  btn.addEventListener('click', () => onClick(btn));
+  return btn;
+}
+
 /**
- * The buttons under a calendar on the profile page: organisers can put it in a Hub or delete it
- * for everyone, everyone else removes their own name and choices. Both confirm first, then
- * reload the list.
+ * The buttons beside a calendar on the profile page: organisers can print, copy or share its
+ * link, put it in a Hub or delete it for everyone; everyone else removes their own name and
+ * choices. Leaving and deleting confirm first, then reload the list.
  */
 function calendarActions(c) {
   const wrap = document.createElement('span');
   wrap.className = 'acct-item-actions';
   const title = c.title || 'Untitled calendar';
   if (c.role === 'admin') {
-    // Hub first, then the destructive action last
-    const hubBtn = document.createElement('button');
-    hubBtn.type = 'button';
-    hubBtn.className = 'acct-btn acct-btn-secondary acct-btn-small acct-btn-iconable';
-    hubBtn.appendChild(makeIcon('hub'));
-    hubBtn.appendChild(buttonText('Hub'));
-    hubBtn.title = c.hub ? `Move ${title} to another Hub` : `Add ${title} to a Hub`;
-    hubBtn.setAttribute('aria-label', hubBtn.title);
-    hubBtn.addEventListener('click', () => openHubPicker(c, hubBtn));
-    wrap.appendChild(hubBtn);
-
-    const delBtn = document.createElement('button');
-    delBtn.type = 'button';
-    delBtn.className = 'acct-btn acct-btn-danger acct-btn-small acct-btn-iconable';
-    delBtn.appendChild(makeIcon('delete'));
-    delBtn.appendChild(buttonText('Delete calendar'));
-    delBtn.setAttribute('aria-label', `Delete ${title} for everyone`);
-    delBtn.addEventListener('click', () => deleteCalendar(c, title, delBtn));
-    wrap.appendChild(delBtn);
+    // The destructive action stays last
+    wrap.append(
+      iconButton('print', 'acct-btn-secondary', `Poster for ${title}`,
+        () => calendarSaveKit.openCalendarPosterPopup(saveKitMeta(c))),
+      iconButton('content_copy', 'acct-btn-secondary', `Copy link to ${title}`,
+        () => copyCalendarLink(c)),
+      iconButton('share', 'acct-btn-secondary', `Share ${title}`,
+        () => calendarSaveKit.shareCalendarLink(saveKitMeta(c))),
+      iconButton('hub', 'acct-btn-secondary', c.hub ? `Move ${title} to another Hub` : `Add ${title} to a Hub`,
+        () => openHubPicker(c)),
+      iconButton('delete', 'acct-btn-danger', `Delete ${title} for everyone`,
+        (btn) => deleteCalendar(c, title, btn))
+    );
   } else {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -184,14 +213,6 @@ function calendarActions(c) {
     wrap.appendChild(btn);
   }
   return wrap;
-}
-
-/** The label half of a button whose text collapses to its icon on narrow screens. */
-function buttonText(label) {
-  const s = document.createElement('span');
-  s.className = 'acct-btn-text';
-  s.textContent = label;
-  return s;
 }
 
 function calendarStatus(message) {
