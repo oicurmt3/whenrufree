@@ -330,7 +330,7 @@ See the "Adding a Category" Word document. Two files: `CATEGORY_META` in calenda
 
 ## Built: Paid plans (switched off)
 
-Off until migration 019 has run and `config.php` has `paid.enabled = true` with links for `extra` and `pass`. Setup steps: `deployment.md`, "Switching payments on".
+Off until migration 019 has run and `config.php` has `paid.enabled = true` with links for `extra` and `pass`. Full Stripe setup: `stripe-setup.md`. Short list: `deployment.md`, "Switching payments on". Saved Payment Links must be the bare `https://buy.stripe.com/...` address; the site adds `client_reference_id`. The webhook payload must be Snapshot, not Thin. After any `config.php` edit, check `get_site_config` still returns JSON.
 
 - **One decision:** `planDecide()` answers `covered`, `free`, `credit` or a refusal code, for both `create_calendar` and `update_calendar_details`. `planNeed()` in `index.js` repeats the rules only to explain them; change both together.
 - **Free place:** a calendar the account organises whose last date hasn't passed, without `paid_extra`, and not in a pass holder's Hub. "Today" is UTC+14, so nobody loses a day.

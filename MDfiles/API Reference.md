@@ -251,7 +251,7 @@ Works signed out. `{ status, enabled: false }` while payments are off (`paid.ena
 
 ### POST stripe_webhook
 
-Called by Stripe. No sign-in or CSRF: the `Stripe-Signature` header must match `paid.webhook_secret` for the exact body and be under 5 minutes old (400 otherwise). Only `checkout.session.completed` and `checkout.session.async_payment_succeeded` count, and only paid one-off sessions from the configured `link_id`s; everything else answers 200 `ignored`. Each session is handled once. Works even while `paid.enabled` is false. Before migration 019: 503, so Stripe tries again. **Response:** `{ status, result: "done" | "repeat" | "ignored" }`
+Called by Stripe. No sign-in or CSRF: the `Stripe-Signature` header must match `paid.webhook_secret` for the exact body and be under 5 minutes old (400 otherwise). Only `checkout.session.completed` and `checkout.session.async_payment_succeeded` count, and only paid one-off sessions from the configured `link_id`s; everything else answers 200 `ignored`. Each session is handled once. Works even while `paid.enabled` is false. Before migration 019: 503, so Stripe tries again. The Stripe destination must send the Snapshot payload, not Thin. Setup: `stripe-setup.md`. **Response:** `{ status, result: "done" | "repeat" | "ignored" }`
 
 ### POST account_app_link_mint
 

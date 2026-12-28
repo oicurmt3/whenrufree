@@ -133,11 +133,12 @@ The old `user_sessions`, `group_sessions`, `user_passkeys` and `group_passkeys` 
 
 ## Documentation
 
-- [API Reference](API%20Reference.md) - Complete endpoint documentation
-- [Deployment Guide](deployment.md) - Server setup and configuration
-- [Google Sign-In Setup](google-oauth-setup.md) - Step-by-step Google Cloud console setup (reusable for other sites)
-- [User Manual](user_manual.md) - End-user instructions
-- [JS Functions Reference](js_functions.md) - Frontend function catalogue
-- [Data Dictionary](dictionary.md) - Database schema reference
-- [Changelog](changelog.md) - Version history
-- [Handover Guide](handover.md) - Developer onboarding
+- [API Reference](MDfiles/API%20Reference.md) - Complete endpoint documentation
+- [Deployment Guide](MDfiles/deployment.md) - Server setup and configuration
+- [Google Sign-In Setup](MDfiles/google-oauth-setup.md) - Step-by-step Google Cloud console setup (reusable for other sites)
+- [Stripe Payments Setup](MDfiles/stripe-setup.md) - Step-by-step Stripe Payment Links, webhook and config.php setup
+- [User Manual](MDfiles/user_manual.md) - End-user instructions
+- [JS Functions Reference](MDfiles/js_functions.md) - Frontend function catalogue
+- [Data Dictionary](MDfiles/dictionary.md) - Database schema reference
+- [Changelog](MDfiles/changelog.md) - Version history
+- [Handover Guide](MDfiles/handover.md) - Developer onboarding

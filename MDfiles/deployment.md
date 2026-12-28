@@ -117,7 +117,7 @@ return [
         'facebook' => ['app_id' => '', 'app_secret' => '', 'graph_version' => 'v21.0'],
         'inactive_days' => 730,   // cleanup.php deletes accounts unused this long with no calendars or Hubs
     ],
-    // Optional. Paid plans (see "Switching payments on"). Leave out for no limits and nothing for sale.
+    // Optional. Paid plans (see "Switching payments on" and stripe-setup.md). Leave out for no limits and nothing for sale.
     'paid' => [
         'enabled' => false,
         'webhook_secret' => '',   // whsec_... from the Stripe webhook; never commit or share it
@@ -262,11 +262,13 @@ All files must use plain ASCII only. No em dashes, curly quotes, or Unicode char
 
 ## Switching payments on
 
+Full click-by-click steps are in [stripe-setup.md](stripe-setup.md). Short list:
+
 1. Run `migrations/019_paid_plans.sql` in phpMyAdmin.
-2. In Stripe, make three Payment Links: extra calendar (A$5), Club Hub pass (A$29) and tip (customer chooses the amount). Turn off adjustable quantity. After payment, redirect to `https://whenrufree.net/plans.html?paid=extra`, `?paid=pass` and `?paid=tip`.
-3. Add a webhook to `https://whenrufree.net/api.php?action=stripe_webhook` for `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
-4. Fill in the `paid` block of `config.php` on the server: the signing secret, and each link with its `plink_...` ID (in the Payment Link's address in the Stripe dashboard). `price` is only the wording shown; Stripe sets what is charged.
-5. Buy each item in Stripe's test mode with the test links and test secret, then swap in the live ones.
+2. In the Stripe sandbox, make three one-off Payment Links: extra calendar (A$5), Club Hub pass (A$29, not a subscription) and tip (customer chooses the amount). Currency AUD. Quantity 1. Turn off adjustable quantity. After payment, redirect to `https://whenrufree.net/plans.html?paid=extra`, `?paid=pass` and `?paid=tip`.
+3. Add a webhook to `https://whenrufree.net/api.php?action=stripe_webhook` for `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Use the **Snapshot** payload, not Thin.
+4. Fill in the `paid` block of `/home/perthrel/grape_private/config.php`: the `whsec_...` signing secret, and each bare `https://buy.stripe.com/...` link with its `plink_...` ID. Do not add `?client_reference_id=` to the saved link. `price` is only the wording shown; Stripe sets what is charged. Leave `'enabled' => false`. After saving, check `https://whenrufree.net/api.php?action=get_site_config` still returns JSON. A typing error in `config.php` takes the whole API down.
+5. Test in the sandbox: while payments are off, open a test buy link with `?client_reference_id=` and the account ID from Admin > Accounts. Use card `4242 4242 4242 4242`. Then swap in the live links and live webhook secret.
 6. Publish the approved Terms and Privacy wording, check the Android app shows no prices or Plans links, then set `'enabled' => true`.
 
-Refunds: refund in Stripe, then correct the account in Admin > Accounts. A paid notice with no matching account is logged as `PLAN_PURCHASE_UNMATCHED`. Setting `enabled` to false removes the limits and everything for sale; passes and extra calendars already bought are kept.
+Never put the signing secret in git, chat or a screenshot. Refunds: refund in Stripe, then correct the account in Admin > Accounts. A paid notice with no matching account is logged as `PLAN_PURCHASE_UNMATCHED`. Setting `enabled` to false removes the limits and everything for sale; passes and extra calendars already bought are kept.

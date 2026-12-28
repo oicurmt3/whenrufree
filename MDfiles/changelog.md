@@ -4,9 +4,15 @@ All notable changes to When RU Free, in reverse chronological order.
 
 ---
 
+## 2026-12-29 - Stripe setup instructions
+
+- Full Stripe Payment Link, webhook and `config.php` steps are in `stripe-setup.md`. Payments stay off until launch.
+
+---
+
 ## 2026-12-28 - Paid plans, built but switched off
 
-Nothing changes for anyone until `migrations/019_paid_plans.sql` has run and `config.php` has `paid.enabled = true`.
+Nothing changes for anyone until `migrations/019_paid_plans.sql` has run and `config.php` has `paid.enabled = true`. Setup: `stripe-setup.md`.
 
 ### Added
 - **Free limits:** 3 calendars running at once, each ending within Max range (90 days) from today. Existing calendars stay as they are

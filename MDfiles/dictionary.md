@@ -134,7 +134,7 @@ One-time codes that hand a browser sign-in to the Android app. `includes/app_lin
 
 ## Table: purchases
 
-One row per paid Stripe checkout (`migrations/019_paid_plans.sql`). No buyer name, email or card details.
+One row per paid Stripe checkout (`migrations/019_paid_plans.sql`). No buyer name, email or card details. Stripe setup: `stripe-setup.md`.
 
 | Column | Type | Default | Description |
 |--------|------|---------|-------------|
