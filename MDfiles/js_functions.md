@@ -152,7 +152,7 @@ The calendar page is split into six classic scripts that share global scope (no 
 | `buildRankScores()` | calendar-rank.js:126 | Scores all date+slot combinations. Returns sorted array of `{dateStr, slotId, slotLabel, counts, score, details}`. |
 | `rankKey(item)` | calendar-rank.js:576 | Returns unique key for a rank item: `dateStr\nslotId`. |
 | `toggleRankExpand(key)` | calendar-rank.js:577 | Toggles expanded state for a rank card and re-renders. |
-| `renderRankings()` | calendar-rank.js:581 | Builds rank cards with roster, actions, and choose button. Pins chosen card when frozen. |
+| `renderRankings()` | calendar-rank.js:581 | Builds rank cards with roster, actions, and choose button. Pins chosen card when frozen. `canExpand` decides who gets View: anyone who may see the roster, plus the organiser on Blind calendars (buttons only, no names). |
 | `buildCalendarLinks(item)` | calendar-rank.js:8 | Generates Google Calendar URL and ICS blob for a rank item. |
 | `shareRankingDetails(item, opts)` | calendar-rank.js:69 | Shares rank card details via Web Share API or clipboard. |
 | `saveSortOrderToServer()` | calendar-rank.js:274 | Saves organiser's rank sort preference to server. |
@@ -538,7 +538,7 @@ One file per page or job, because the Content-Security-Policy blocks inline scri
 
 | File | Loaded by | Does |
 |------|-----------|------|
-| `page-ui.js` | Help and legal pages | FAQ toggles (`.faq-question`), Back links (`.js-back`) and the live retention period (`.js-retention-days`, from `get_site_config`) |
+| `page-ui.js` | Help and legal pages | FAQ toggles (`.faq-question`), Back links (`.js-back`) and live limits from `get_site_config`: `.js-retention-days`, `.js-hub-retention-days`, `.js-max-slots`, `.js-max-options`, `.js-max-days`. The text in the page is the default and stays if the call fails |
 | `poster.js` | Calendar and Hub posters | Copy code, Copy link and Print, from `data-copy-link` / `data-copy-code` on `<body>` |
 | `ideas.js` | `ideas.html` | Reads each template card, then adds **Use This Template** and the **Example** buttons set in Admin > Setup |
 | `go/go.js` | `go/index.html` | `extractCalendarToken()` / `extractHubToken()` read a pasted code or link; `go()` opens it |

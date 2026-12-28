@@ -4,6 +4,22 @@ All notable changes to When RU Free, in reverse chronological order.
 
 ---
 
+## 2026-12-28 - Option limit, Choose on Blind calendars, help pages
+
+### Fixed
+- **Option limit:** Admin > Setup accepted more than 5 options per calendar, but calendars only work with 1-5, so one made with 6 showed Yes / Maybe / No instead. The limit is now capped at 5 in Setup, on the create page and on the server, and a higher saved setting is ignored. The date range setting is capped at 360 days, the most the server accepts
+- **Choosing a final time on Blind calendars:** the organiser had no **View** button, so could not reach **Choose**. They now get View with the buttons and a privacy note; names stay hidden from everyone
+- **Templates:** three templates loaded a slot name the create form refuses ("Setup (8am)", "11pm+", "7:30pm Session"), and Study Group Sessions loaded without a category
+- "Appoinment" on the create page is now "Appointment"
+
+### Changed
+- **Help and legal pages match the app:** usernames are assigned, not chosen; the access emoji is remembered until it changes; people are removed from **Manage person**; the save-link panel comes before the calendar; Best Match needs two people; every way to add a calendar to a Hub; Hub auto-delete; what can still be changed after creation
+- **Live limits:** the Guide, FAQ, Privacy and Terms pages show the current slot, option, day and auto-delete numbers from Admin > Setup
+- **Terms** now cover Hubs, bookings, blocking and reports. **Privacy** now lists opened Hubs, Android app sign-in codes and the security log
+- The server cron instructions moved out of the public Guide; they are in `deployment.md`
+
+---
+
 ## 2026-12-28 - Poster, copy and share from the profile page
 
 ### Added

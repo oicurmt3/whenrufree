@@ -714,7 +714,7 @@ function updateHubPublicUI() {
   const addHint = qs('#hubAddCalHint');
   if (addHint) {
     addHint.textContent = canAdd
-      ? "Already have a calendar open? Add this Hub's code from its Hub settings."
+      ? "Already have a calendar open? Tap Add to Hub on it and enter this Hub's code."
       : 'Only the organiser adds calendars to this Hub.';
   }
   const emptyHint = qs('#emptyHint');

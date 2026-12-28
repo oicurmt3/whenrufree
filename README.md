@@ -21,7 +21,7 @@ An organiser signs in, creates a calendar with custom time slots, date ranges, a
 - Organisers can block anyone on a calendar; their access is paused and their answers are left out until unblocked
 - Reporting: any member can report another member to the organiser (who sees who reported and decides silently, blocks, removes or escalates); a report about the organiser goes straight to the WhenRUFree admin, so it can never be dismissed by the person it is about
 - Three privacy modes: Open (everyone sees all), Hidden (only organiser sees individual choices), Blind (nobody sees individual choices). Names are private on Blind, and on Hidden unless the organiser ticks "Show everyone who has joined (but not their choices)"
-- Customisable time slots (1-6), status options (1-5 with colours and weights), and date ranges (up to 360 days)
+- Customisable time slots (6 by default), status options (1-5 with colours and weights), and date ranges (up to 360 days). The limits are set in Admin > Setup; options never go above 5 or dates above 360 days
 - Tick an option as the default (every slot starts there), or leave all options unticked and pick one of five greys for slots nobody has answered
 - Date filtering: organiser can show/hide specific dates for participants
 - Auto-ranked "Best Match" analysis with expandable rosters
@@ -83,7 +83,7 @@ guide.html       - User help page
 faq.html         - FAQ page
 ideas.html       - Template gallery
 ideas.js         - Template gallery buttons
-page-ui.js       - FAQ toggles, Back links and retention days on the help and legal pages
+page-ui.js       - FAQ toggles, Back links and live limits (slots, options, days, auto-delete) on the help and legal pages
 go/go.js         - Go page logic
 app-link.html/js - Hands a browser sign-in to the Android app with a one-time code
 terms.html       - Terms of service

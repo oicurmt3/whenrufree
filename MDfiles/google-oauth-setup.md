@@ -121,7 +121,7 @@ Edit the private config file (outside the webroot, never in git).
 1. Open the site in a private/incognito window and click **Continue with Google**.
 2. Sign in with an address you added as a **test user**.
 3. Google shows the consent screen once ("*App name* wants to access your Google Account" with no extra permissions listed),
-   then sends you back to the site signed in. New accounts go to the profile page to pick a username.
+   then sends you back to the site signed in. New accounts go to the profile page to choose a profile name.
 
 If something goes wrong:
 

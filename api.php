@@ -3005,6 +3005,14 @@ if ($action === 'get_site_config' && $_SERVER['REQUEST_METHOD'] === 'GET') {
         respond(200, ['status' => 'success', 'config' => new stdClass(), 'features' => $features]);
     }
 
+    // Older saved settings may hold limits higher than the app supports
+    if (isset($cfg['options']['max'])) {
+        $cfg['options']['max'] = max(1, min(STATUS_OPTIONS_MAX, (int)$cfg['options']['max']));
+    }
+    if (isset($cfg['dates']['max_range_days'])) {
+        $cfg['dates']['max_range_days'] = max(1, min(DATE_RANGE_MAX_DAYS, (int)$cfg['dates']['max_range_days']));
+    }
+
     respond(200, ['status' => 'success', 'config' => $cfg, 'features' => $features]);
 }
 
@@ -3016,10 +3024,10 @@ if ($action === 'get_site_config' && $_SERVER['REQUEST_METHOD'] === 'GET') {
  *  - slots.max: int >= 1 (no upper limit)
  *  - slots.examples: string[]                      max 30 items, 20 chars each
  *  - slots.defaults: string[]                      up to slots.max items
- *  - options.max: int >= 1 (no upper limit)
+ *  - options.max: int 1-5 (STATUS_OPTIONS_MAX)
  *  - options.presets: [{key, label, items[]}]      max 20 presets
  *  - options.defaults: [{label, weight}]           max 5
- *  - dates.max_range_days: int 1-365
+ *  - dates.max_range_days: int 1-360 (DATE_RANGE_MAX_DAYS)
  *  - dates.presets: [{key, label, days}]           max 20
  *  - examples.items: [{card, url, label?, icon?, emoji?}] max 40
  *                                                   (Templates page example buttons, migration-free)
@@ -3091,7 +3099,7 @@ if ($action === 'admin_save_config' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // --- options ---
     $rawOpts = is_array($incoming['options'] ?? null) ? $incoming['options'] : [];
-    $optsMax = max(1, (int)($rawOpts['max'] ?? 5));
+    $optsMax = max(1, min(STATUS_OPTIONS_MAX, (int)($rawOpts['max'] ?? STATUS_OPTIONS_MAX)));
 
     $rawPresets = is_array($rawOpts['presets'] ?? null) ? $rawOpts['presets'] : [];
     $optPresets = [];
@@ -3136,7 +3144,7 @@ if ($action === 'admin_save_config' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // --- dates ---
     $rawDates = is_array($incoming['dates'] ?? null) ? $incoming['dates'] : [];
-    $maxRange = max(1, min(365, (int)($rawDates['max_range_days'] ?? 360)));
+    $maxRange = max(1, min(DATE_RANGE_MAX_DAYS, (int)($rawDates['max_range_days'] ?? DATE_RANGE_MAX_DAYS)));
 
     $rawDatePresets = is_array($rawDates['presets'] ?? null) ? $rawDates['presets'] : [];
     $datePresets = [];

@@ -29,7 +29,7 @@
       This Policy is intended to align with the <b>Privacy Act 1988 (Cth)</b> and the <b>Australian Privacy Principles (APPs)</b>.
     </p>
 
-    <p class="meta">Last updated: 8 October 2026</p>
+    <p class="meta">Last updated: 28 December 2026</p>
 
     <div class="warn">
       <strong>Important:</strong> Calendar and Hub links are invites. Anyone who signs in with the link can view and join (calendars) or see the calendar list (Hubs).
@@ -53,7 +53,7 @@
       <h2>2. What personal information we collect (APP 3 &amp; APP 5)</h2>
       <p>You need a free account to open, join or create calendars and Hubs. For your account we store:</p>
       <ul>
-        <li><b>A private username</b> you choose (only you and the WhenRUFree admin see it) and a <b>profile name</b> (shown on calendars you join unless you change it for one calendar).</li>
+        <li><b>A private username</b> we create for you (only you and the WhenRUFree admin see it) and a <b>profile name</b> you choose (shown on calendars you join unless you change it for one calendar).</li>
         <li><b>How you sign in:</b>
           <ul>
             <li><b>Google:</b> we ask Google only for a sign-in ID (the <code>openid</code> scope). We do <b>not</b> receive or store your email, name or photo.</li>
@@ -63,6 +63,8 @@
           </ul>
         </li>
         <li><b>When</b> the account was created and last used, and a hashed copy of your sign-in session code.</li>
+        <li><b>Hubs you have opened</b>, and when you last opened them, so we can list them on your profile page.</li>
+        <li><b>Android app sign-in codes:</b> if you sign in to the app through your browser, we store a hashed copy of a one-time code. It works once and expires after 5 minutes.</li>
       </ul>
       <p>On calendars and Hubs we also store what you and other participants enter:</p>
       <ul>
@@ -79,7 +81,7 @@
       </p>
       <p>
         <b>Access emoji (optional):</b> if the organiser sets one, we store which of the 35 emoji was chosen for that calendar or Hub.
-        When you pick the right emoji, we remember that for your account (and your browser receives a random access code) for 30 days; we store only a <b>hashed</b> copy of the code.
+        When you pick the right emoji, we remember that for your account until the organiser changes or removes the emoji, the calendar or Hub is deleted, or you delete your account. Your browser also receives a random access code that lasts 30 days; we store only a <b>hashed</b> copy of the code.
         To stop guessing, we record wrong picks against the IP address and the calendar or Hub, and delete these records after 30 days without a wrong pick.
       </p>
       <p>
@@ -94,11 +96,11 @@
     <div class="section">
       <h2>3. How we collect personal information</h2>
       <ul>
-        <li>From you when you create an account, choose a username and profile name, and add sign-in methods.</li>
+        <li>From you when you create an account, choose a profile name, and add sign-in methods.</li>
         <li>From Google or Facebook, limited to the sign-in ID described above, when you choose to sign in with them.</li>
         <li>From you when you create a calendar or Hub, join a calendar, or record availability.</li>
         <li>Limited technical information may be processed by the server to operate and secure the Service (for example, request logs).
-          We do not use this information for advertising.</li>
+          Our security log records the IP address, time, type and account or calendar number of security-related events, such as sign-ins, wrong emoji picks and deletions. We do not use this information for advertising.</li>
       </ul>
     </div>
 
@@ -171,8 +173,8 @@
     <div class="section">
       <h2>8. Data retention and deletion</h2>
       <p>
-        Calendars may be automatically deleted after extended inactivity (for example, where there has been no Submit/Save activity for a period of time).
-        This is intended to reduce data retention.
+        Calendars are automatically deleted after <span class="js-retention-days" data-default="40">40</span> days with no Submit/Save activity, and Hubs after <span class="js-hub-retention-days">40</span> days with no activity, unless the WhenRUFree admin has made them permanent.
+        Calendars in a deleted Hub are not deleted with it. This is intended to reduce data retention.
       </p>
       <p>
         Accounts that have not been used for about two years, and that have no names on calendars and no Hubs, are deleted automatically.
@@ -195,6 +197,7 @@
       <p>
         This immediately deletes your account, its sign-in links (Google, Facebook, passkeys) and sessions, your names and availability on every calendar,
         every calendar and Hub you organise (for all participants), and your remembered access emoji picks.
+        Calendars that other people organise stay, even if they were in one of your Hubs.
       </p>
       <p>
         You can also remove a single sign-in method (for example Facebook) on the profile page, as long as one method remains.
@@ -223,7 +226,7 @@
         <li><b>Sign-in cookie</b> (<code>wruf_account</code>): keeps you signed in for up to 30 days, renewed while you use the Service.</li>
         <li><b>Sign-in step cookie</b> (<code>wruf_oauth</code>): a short-lived (10 minute) cookie used only while you sign in with Google or Facebook, to protect that step.</li>
         <li><b>Security session cookie</b>: used for security controls such as CSRF protection and passkey sign-in.</li>
-        <li><b>Browser storage</b>: unsaved availability changes (kept until they are sent to the server) and your access emoji picks (a random code, for up to 30 days).</li>
+        <li><b>Browser storage</b>: unsaved availability changes (kept until they are sent to the server) your access emoji picks (a random code, for up to 30 days), and small display choices, such as whether past dates are hidden and whether you have seen the date filter tip.</li>
       </ul>
       <p>
         On shared computers, use <b>Sign out</b> on your profile page when you finish.
@@ -271,6 +274,6 @@
       <a class="btn btn-ghost btn-small js-back" href="index.html" style="text-decoration:none;">&lt;- Back</a>
     </div>
   </div>
-  <script src="page-ui.js?v=20261227a"></script>
+  <script src="page-ui.js?v=20261228a"></script>
 </body>
 </html>

@@ -357,7 +357,7 @@
       <div id="tabReports" class="tab-panel hide" role="tabpanel">
 
         <div class="setup-header">
-          <p class="setup-intro">Reports sent by calendar organisers from the Manage person menu. <strong>Dismiss</strong> closes a report and leaves the person alone; <strong>Delete account</strong> removes their account and everything it owns. Usernames are shown here only.</p>
+          <p class="setup-intro">Reports sent by calendar organisers (from the Manage person menu or passed on from their own reports), and reports from participants about an organiser. <strong>Dismiss</strong> closes a report and leaves the person alone; <strong>Delete account</strong> removes their account and everything it owns. Usernames are shown here only.</p>
           <div class="setup-save-bar">
             <span id="reportsStatus" class="setup-status"></span>
             <button id="reportsRefreshBtn" class="btn btn-ghost btn-small">
@@ -455,8 +455,8 @@
 
           <div class="setup-field-row">
             <label for="optionsMaxInput">Max options per calendar</label>
-            <input type="number" id="optionsMaxInput" min="1" value="5" class="setup-num-input">
-            <span class="setup-field-hint">Min 1, no upper limit</span>
+            <input type="number" id="optionsMaxInput" min="1" max="5" value="5" class="setup-num-input">
+            <span class="setup-field-hint">1 - 5</span>
           </div>
 
           <h3 class="setup-subhead">Preset groups <span class="setup-subhint">(each chip loads a set of options)</span></h3>
@@ -488,8 +488,8 @@
 
           <div class="setup-field-row">
             <label for="maxRangeDaysInput">Max date range (days)</label>
-            <input type="number" id="maxRangeDaysInput" min="1" max="365" value="360" class="setup-num-input">
-            <span class="setup-field-hint">1 - 365</span>
+            <input type="number" id="maxRangeDaysInput" min="1" max="360" value="360" class="setup-num-input">
+            <span class="setup-field-hint">1 - 360</span>
           </div>
 
           <h3 class="setup-subhead">Quick preset chips <span class="setup-subhint">(label + day offset from today)</span></h3>
@@ -545,7 +545,7 @@
           <div class="setup-field-row">
             <label for="retentionDaysInput">Calendars: inactive days before auto-delete</label>
             <input type="number" id="retentionDaysInput" min="1" max="3650" value="40" class="setup-num-input">
-            <span class="setup-field-hint">1 - 3650 (default 30)</span>
+            <span class="setup-field-hint">1 - 3650 (default 40)</span>
           </div>
 
           <p class="setup-hint" style="margin-top:16px;">
@@ -559,7 +559,7 @@
           <div class="setup-field-row">
             <label for="hubRetentionDaysInput">Hubs: inactive days before auto-delete</label>
             <input type="number" id="hubRetentionDaysInput" min="1" max="3650" value="40" class="setup-num-input">
-            <span class="setup-field-hint">1 - 3650 (default 30)</span>
+            <span class="setup-field-hint">1 - 3650 (default 40)</span>
           </div>
 
           <p class="setup-hint-sm" style="margin-top:8px;">
@@ -689,6 +689,6 @@
   <script src="admin-hubs.js?v=20261008b"></script>
   <script src="admin-accounts.js?v=20261012a"></script>
   <script src="admin-reports.js?v=20261017a"></script>
-  <script src="admin-setup.js?v=20261009a"></script>
+  <script src="admin-setup.js?v=20261228a"></script>
 </body>
 </html>

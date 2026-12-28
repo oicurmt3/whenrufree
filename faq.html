@@ -36,7 +36,7 @@
       <li><b>Create a calendar</b> - Set a title, date range, time slots, and status options</li>
       <li><b>Share the link</b> - Send the unique URL to your group</li>
       <li><b>Add availability</b> - Each person signs in, joins the calendar, and marks their slots</li>
-      <li><b>See results</b> - The "Best Catch-Up Dates" section ranks optimal times</li>
+      <li><b>See results</b> - The "Best Match" section ranks optimal times</li>
     </ol>
 
     <h3>Opening a link by code</h3>
@@ -75,7 +75,23 @@
         <span class="material-symbols-outlined faq-icon">expand_more</span>
       </div>
       <div class="faq-answer">
-        <p>Open the calendar signed in with the account that created it. On the calendar page, use the Hub bar and tap <b>Add to Hub</b>. Enter the Hub code or full Hub link.</p>
+        <p>Sign in with the account that created the calendar, then use whichever is easiest:</p>
+        <ul>
+          <li><b>On the Hub page:</b> tap <b>Add one of my calendars</b>.</li>
+          <li><b>On your <a href="account.html">profile page</a>:</b> tap the green <span class="material-symbols-outlined icon-inline">hub</span> Hub button beside the calendar.</li>
+          <li><b>On the calendar:</b> tap <b>Add to Hub</b> and enter the Hub code or full Hub link.</li>
+        </ul>
+        <p>A calendar can be in one Hub at a time. If a Hub only takes calendars from its organiser, nobody else can add to it.</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">
+        Can I rename my Hub?
+        <span class="material-symbols-outlined faq-icon">expand_more</span>
+      </div>
+      <div class="faq-answer">
+        <p>Yes. Open the Hub signed in as its organiser, tap <b>Settings</b> and change the <b>Hub name</b>. The link stays the same.</p>
       </div>
     </div>
 
@@ -96,7 +112,7 @@
     <ol>
       <li>Sign in (Google, Facebook or passkey) and open the calendar link</li>
       <li>Tap <b>Join</b>. Your profile name is filled in; change it for this calendar if you like</li>
-      <li>Click on time slots to cycle through status options (e.g., Yes -&gt; Maybe -&gt; No -&gt; blank)</li>
+      <li>Click on time slots to cycle through status options (e.g., Yes -&gt; Maybe -&gt; No -&gt; blank). If the organiser set a default option, slots start on it and never go blank</li>
       <li>Your changes auto-save after a few seconds, or click <span class="material-symbols-outlined icon-inline">check</span> to save immediately</li>
     </ol>
     
@@ -110,7 +126,7 @@
     <h3>Changing your responses</h3>
     <p>
       Simply click any slot to cycle through the options again. To clear a slot entirely, 
-      keep clicking until it returns to the default grey (no selection).
+      keep clicking until it returns to the default grey (no selection). Calendars with a default option have no blank step.
     </p>
     
     <h3>Reporting someone</h3>
@@ -186,7 +202,7 @@
     </p>
 
     <!-- BEST DATES RANKING -->
-    <h2><span class="material-symbols-outlined">trophy</span> Best Dates Ranking</h2>
+    <h2><span class="material-symbols-outlined">trophy</span> Best Match Ranking</h2>
     
     <p>
       The ranking automatically calculates the best meeting times based on everyone's responses. 
@@ -199,7 +215,10 @@
     </ul>
     <p>
       Slots with the highest combined weights appear at the top. Click "View" on any ranking to see 
-      who responded and their individual statuses.
+      who responded and their individual statuses. On Hidden calendars only the organiser gets View; on Blind calendars the organiser can open it to choose a time, but no names are shown.
+    </p>
+    <p>
+      A time only appears once at least two people have given it an answer that scores above zero. Booking calendars show a <b>Bookings</b> card instead of a ranking.
     </p>
     
     <h3>Adding to your calendar</h3>
@@ -207,13 +226,24 @@
       Once you've decided on a date, expand the ranking card and use:
     </p>
     <ul>
-      <li><b>Add to Google</b> - Opens Google Calendar with the event pre-filled</li>
-      <li><b>.ics Download</b> - Downloads a calendar file for Outlook, Apple Calendar, etc.</li>
+      <li><b>Add</b> - Opens Google Calendar with the event pre-filled</li>
+      <li><b>Download</b> - Downloads a .ics calendar file for Outlook, Apple Calendar, etc.</li>
+      <li><b>Share</b> - Shares the date, time slot and who responded</li>
       <li><b>Choose</b> (organiser only) - Locks in this date+slot as the final decision and freezes the calendar</li>
     </ul>
 
     <!-- FAQ SECTION -->
     <h2><span class="material-symbols-outlined">contact_support</span> Frequently Asked Questions</h2>
+
+    <div class="faq-item">
+      <div class="faq-question">
+        Why is Best Match empty?
+        <span class="material-symbols-outlined faq-icon">expand_more</span>
+      </div>
+      <div class="faq-answer">
+        <p>It needs at least two people who have given the same time an answer that scores above zero, such as Yes or Maybe. Until then nothing is listed.</p>
+      </div>
+    </div>
     
     <div class="faq-item">
       <div class="faq-question">
@@ -233,7 +263,7 @@
         <span class="material-symbols-outlined faq-icon">expand_more</span>
       </div>
       <div class="faq-answer">
-        <p>It is private: only you (and the WhenRUFree admin) see it. It is used to confirm big actions such as deleting your account. Other people only see your <b>profile name</b>, or the name you chose for a particular calendar.</p>
+        <p>It is created for you when you sign up, such as user123456, and never changes. It is private: only you (and the WhenRUFree admin) see it. It is used to confirm big actions such as deleting your account. Other people only see your <b>profile name</b>, or the name you chose for a particular calendar.</p>
       </div>
     </div>
 
@@ -290,9 +320,9 @@
       </div>
       <div class="faq-answer">
         <p>An optional extra lock on top of the secret link. The organiser picks one of 35 emoji, and anyone opening the calendar or Hub must pick the same one first.
-        The emoji is written next to the link when the organiser copies, shares, emails or prints it. Your account remembers it for 30 days, and people who have joined the calendar (or organise the Hub) never need it.</p>
+        The emoji is written next to the link when the organiser copies, shares, emails or prints it. Your account remembers your pick on every device, until the organiser changes or removes the emoji. People who have joined the calendar (or organise the Hub) never need it.</p>
         <p>Organisers turn it on when creating the calendar (above Privacy Mode) or Hub, or later with the <b>Settings</b> (gear) button.
-        A calendar in a Hub uses the Hub's emoji unless it has its own. Three wrong picks lock that device out for 5 minutes, then longer.</p>
+        A calendar in a Hub uses the Hub's emoji unless it has its own. Three wrong picks lock that internet connection out for 5 minutes, then longer.</p>
       </div>
     </div>
 
@@ -342,13 +372,14 @@
     
     <div class="faq-item">
       <div class="faq-question">
-        How long do calendars last?
+        How long do calendars and Hubs last?
         <span class="material-symbols-outlined faq-icon">expand_more</span>
       </div>
       <div class="faq-answer">
-        <p>Calendars with no activity (saves) are automatically deleted after a period of time 
+        <p>Calendars with no activity (saves) are automatically deleted after <span class="js-retention-days" data-default="40">40</span> days 
         to reduce data storage. Make sure someone saves their availability periodically to keep 
         the calendar active, or export your results before the calendar expires.</p>
+        <p>Hubs with no activity for <span class="js-hub-retention-days">40</span> days are deleted too. The calendars in them are not deleted with the Hub.</p>
       </div>
     </div>
     
@@ -358,8 +389,8 @@
         <span class="material-symbols-outlined faq-icon">expand_more</span>
       </div>
       <div class="faq-answer">
-        <p>Currently, calendar settings (title, dates, slots, status options, default option and un-answered colour) cannot be changed 
-        after creation. Create a new calendar if you need different settings.</p>
+        <p>Mostly no. The title, dates, slots, options, default option, un-answered colour, privacy mode and booking settings are fixed, 
+        so create a new calendar if you need different ones. The organiser can still change the access emoji, their coloured edge, their message, which dates are shown and which Hub it is in.</p>
       </div>
     </div>
     
@@ -414,7 +445,7 @@
         <span class="material-symbols-outlined faq-icon">expand_more</span>
       </div>
       <div class="faq-answer">
-        <p>After creating a calendar with "Only chosen" or "All except" mode, the organiser logs in and taps the <b>date headers</b> (the day number/name at the top of each column) to switch dates on and off. Every header looks like a button while a filter is on and carries a visibility icon: bright means participants can see that date, dimmed with a crossed-out eye means they can't. A status line above the dates shows the mode and how many dates participants can see, and warns when the filter hides everything.</p>
+        <p>After creating a calendar with "Only chosen" or "All except" mode, the organiser signs in and taps the <b>date headers</b> (the day number/name at the top of each column) to switch dates on and off. Every header looks like a button while a filter is on and carries a visibility icon: bright means participants can see that date, dimmed with a crossed-out eye means they can't. A status line above the dates shows the mode and how many dates participants can see, and warns when the filter hides everything.</p>
       </div>
     </div>
 
@@ -445,7 +476,7 @@
     
     <div class="faq-item">
       <div class="faq-question">
-        Why don't I see the organiser dots?
+        Why don't I see the organiser's coloured edges?
         <span class="material-symbols-outlined faq-icon">expand_more</span>
       </div>
       <div class="faq-answer">
@@ -506,7 +537,7 @@
       <li><b>Use the Go page</b> - Open <a href="go/">Go to code</a> if you have a calendar or Hub code or URL</li>
       <li><b>Add a second sign-in method</b> - For example a passkey as well as Google, so you can still get in if one stops working</li>
       <li><b>Check the organiser indicator</b> - The coloured left border on slots shows which times the organiser prefers</li>
-      <li><b>View "Top 10"</b> - Click the "Top 10" button to see more ranked date options</li>
+      <li><b>See more results</b> - Use the <b>2 / 10 / All</b> buttons to show more ranked times</li>
       <li><b>Use date filtering</b> - Organisers can narrow the visible dates using "Only chosen" or "All except" modes</li>
       <li><b>Export early</b> - Calendars may be deleted after inactivity, so save important outcomes</li>
     </ul>
@@ -536,6 +567,6 @@
       <a class="btn btn-ghost btn-small js-back" href="index.html" style="text-decoration:none;">&lt;- Back</a>
     </div>
   </div>
-  <script src="page-ui.js?v=20261227a"></script>
+  <script src="page-ui.js?v=20261228a"></script>
 </body>
 </html>

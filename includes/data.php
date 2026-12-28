@@ -40,6 +40,12 @@ function validateSlotsArray($slotsIn): array {
     return [true, $out];
 }
 
+/** Most status options a calendar can have. The page, colours and saving all work with 1..5. */
+const STATUS_OPTIONS_MAX = 5;
+
+/** Longest calendar date range in days (dateRangeOk). */
+const DATE_RANGE_MAX_DAYS = 360;
+
 function validateStatusesArray($in): array {
     // Default: Yes / Maybe / No with weights
     $palette = ['#357A38', '#e58800', '#880000', '#1f5aa6', '#6a1b9a'];
@@ -99,7 +105,7 @@ function validateStatusesArray($in): array {
         $i++;
     }
 
-    if (count($out) < 1) return [false, []];
+    if (count($out) < 1 || count($out) > STATUS_OPTIONS_MAX) return [false, []];
     return [true, $out];
 }
 
@@ -116,7 +122,7 @@ function dateRangeOk(string $start, string $end): array {
     if ($sd === false || $ed === false) return [false, 'Invalid date values'];
 
     $days = (int)floor(($ed - $sd) / 86400) + 1;
-    if ($days > 360) return [false, 'Date range too long'];
+    if ($days > DATE_RANGE_MAX_DAYS) return [false, 'Date range too long'];
 
     return [true, ''];
 }

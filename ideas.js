@@ -21,7 +21,8 @@
     'breakfast_dining': 'breakfast_dining',
     'restaurant': 'dinner',
     'movie': 'movie',
-    'event_available': 'Booking',
+    'event_available': 'study', // the Booking category is stored as 'study'
+    'calendar_add_on': 'appointment',
     'sports_soccer': 'sport',
     'flight': 'travel',
     'celebration': 'reunion'
@@ -160,7 +161,7 @@
           const catIcon = value.querySelector('.material-symbols-outlined');
           if (catIcon) {
             const iconName = catIcon.textContent.trim();
-            config.category = CATEGORY_MAP[iconName] || 'catchup';
+            config.category = CATEGORY_MAP[iconName] || 'groups';
           }
           break;
           

@@ -717,12 +717,12 @@ function readEditorConfig() {
             defaults: readChipList(slotDefaultsWrap)
         },
         options: {
-            max: Math.max(1, parseInt(optionsMaxInput?.value, 10) || 5),
+            max: Math.max(1, Math.min(5, parseInt(optionsMaxInput?.value, 10) || 5)),
             presets: readPresets(),
             defaults: readOptDefaults()
         },
         dates: {
-            max_range_days: Math.max(1, Math.min(365, parseInt(maxRangeDaysInput?.value, 10) || 360)),
+            max_range_days: Math.max(1, Math.min(360, parseInt(maxRangeDaysInput?.value, 10) || 360)),
             presets: readDatePresets()
         },
         examples: {

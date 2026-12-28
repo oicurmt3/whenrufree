@@ -313,8 +313,9 @@ const MIN_DATE='2026-01-01';
 const MAX_DATE='2030-12-31';
 
 /* These are mutable so admin site config can override them at runtime.
-   No upper limit on slots or statuses - admin sets the ceiling.
+   Slots have no upper limit; statuses never go above STATUS_OPTIONS_MAX (includes/data.php).
    Defaults match the original hardcoded values. */
+const STATUS_OPTIONS_MAX = 5;
 let MAX_SLOTS = 6;
 let MAX_STATUSES = 5;
 let MAX_RANGE_DAYS = 360;
@@ -451,7 +452,7 @@ function applyMaxLimits(maxSlots, maxStatuses) {
     MAX_SLOTS = maxSlots;
   }
   if (typeof maxStatuses === 'number' && maxStatuses >= 1) {
-    MAX_STATUSES = maxStatuses;
+    MAX_STATUSES = Math.min(STATUS_OPTIONS_MAX, maxStatuses);
   }
   // Always update hint text to reflect current maximums
   const slotHint = document.getElementById('slotsMaxHint');

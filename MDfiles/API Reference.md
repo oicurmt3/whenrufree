@@ -25,7 +25,7 @@ Every reply is JSON with `Cache-Control: no-store`, `Referrer-Policy: no-referre
 
 ### Account gate
 
-Before every action, `accountGate()` (`includes/accounts.php`) requires a signed-in account that has chosen a username and profile name. Exempt: `csrf_token`, `diag`, `get_site_config`, every `account_*` and `oauth_*` action, and every `admin_*` action (WhenRUFree admin has its own session).
+Before every action, `accountGate()` (`includes/accounts.php`) requires a signed-in account with a username (assigned at sign-up) and a profile name. Exempt: `csrf_token`, `diag`, `get_site_config`, every `account_*` and `oauth_*` action, and every `admin_*` action (WhenRUFree admin has its own session).
 
 - Not signed in: HTTP 401 `{ code: "ACCOUNT_REQUIRED", message: "Please sign in." }`
 - Signed in but no username / profile name yet: HTTP 403 `{ code: "ACCOUNT_SETUP", message }`
@@ -105,7 +105,7 @@ An organiser can give a calendar or Hub one of 35 emoji (stored as its position 
 
 ### GET get_site_config
 
-Public site config for the create pages (no sign-in needed). **Response:** `{ status, config, features: { access_emoji: bool, booking: bool, booking_total: bool, booking_styles: bool, accounts: bool, hide_names: bool } }` - `features.access_emoji` is `true` once migration 003 has run (the create pages show the emoji switch only then); `features.booking` is `true` once migration 004 has run (the create page shows **People per slot** only then); `features.booking_total` is `true` once migration 005 has also run (the create page shows the **Per day / In total** toggle only then); `features.booking_styles` is `true` once migration 006 has also run (the create page shows the Partly booked / Full colour and name settings only then); `features.accounts` is `true` once migration 007 has run; `features.hide_names` is `true` once migration 009 has run (the create page shows the **Show everyone who has joined (but not their choices)** row only then).
+Public site config for the create, help and legal pages (no sign-in needed). `config.options.max` is capped at 5 and `config.dates.max_range_days` at 360, even if an older saved setting is higher; `admin_save_config` applies the same caps. **Response:** `{ status, config, features: { access_emoji: bool, booking: bool, booking_total: bool, booking_styles: bool, accounts: bool, hide_names: bool } }` - `features.access_emoji` is `true` once migration 003 has run (the create pages show the emoji switch only then); `features.booking` is `true` once migration 004 has run (the create page shows **People per slot** only then); `features.booking_total` is `true` once migration 005 has also run (the create page shows the **Per day / In total** toggle only then); `features.booking_styles` is `true` once migration 006 has also run (the create page shows the Partly booked / Full colour and name settings only then); `features.accounts` is `true` once migration 007 has run; `features.hide_names` is `true` once migration 009 has run (the create page shows the **Show everyone who has joined (but not their choices)** row only then).
 
 ### POST access_check
 
@@ -453,10 +453,10 @@ Creates a new calendar. The signed-in account becomes its organiser.
 |-------|------|----------|-------------|
 | title | string | No | Calendar title (max 80 chars) |
 | category | string | No | JSON array of category keys (max 3). Default: `["groups"]` |
-| slots | array | Yes | 1-6 slot labels (max 20 chars each) |
-| statuses | array | No | 1-5 status options with label/color/weight |
+| slots | array | Yes | Slot labels (max 20 chars each). The create page enforces `slots.max` from the site config (default 6); the server only requires at least one |
+| statuses | array | No | 1-5 status options with label/color/weight. More than 5 (`STATUS_OPTIONS_MAX`): 400 |
 | start_date | string | Yes | YYYY-MM-DD (2026-2030) |
-| end_date | string | Yes | YYYY-MM-DD (max 360 days from start) |
+| end_date | string | Yes | YYYY-MM-DD (max 360 days from start, `DATE_RANGE_MAX_DAYS`; the create page may enforce a lower `dates.max_range_days`) |
 | exclude_weekends | int | No | 1 to exclude weekends |
 | date_filter_mode | string | No | "all", "only", or "except" |
 | is_private | int | No | 0=open, 1=hidden, 2=blind |

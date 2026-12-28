@@ -95,7 +95,7 @@ async function shareRankingDetails(item, opts){
   
   // Compose share text
   const title = `${calendarName} - ${friendlyDate}`;
-  const text = `${calendarName}\n${friendlyDate} - ${slotLabel}\n\n${rosterText.trim()}`;
+  const text = `${calendarName}\n${friendlyDate} - ${slotLabel}\n\n${rosterText.trim()}`.trim();
   
   try {
     if (navigator.share) {
@@ -611,6 +611,8 @@ function renderRankings(){
   
   // Determine if roster should be visible based on privacy mode
   const showRoster = shouldShowRoster();
+  // On Blind calendars nobody sees the roster, but the organiser still opens a card to Choose it
+  const canExpand = showRoster || (state.privacyMode === 'blind' && isOrg);
   
   for(const item of shown){
     const key=rankKey(item);
@@ -620,7 +622,7 @@ function renderRankings(){
 
     // Card container (single bordered container)
     const card=document.createElement('div');
-    card.className='rank-card' + (isOpen && showRoster ? ' open' : '') + (isChosenCard ? ' rank-card-chosen' : '');
+    card.className='rank-card' + (isOpen && canExpand ? ' open' : '') + (isChosenCard ? ' rank-card-chosen' : '');
     // Header button (always visible)
     const btn=document.createElement('button'); btn.className='rank-btn'; btn.type='button';
     const main=document.createElement('div'); main.className='rank-main';
@@ -638,8 +640,8 @@ function renderRankings(){
     line2.textContent = parts.join(', ');
     main.appendChild(line1); main.appendChild(line2);
     
-    // Only show View/Hide pill if roster is visible
-    if (showRoster) {
+    // Only show View/Hide pill if there is something to open
+    if (canExpand) {
       const pill=document.createElement('div'); pill.className='rank-pill'; pill.textContent=isOpen ? 'Hide' : 'View';
       btn.appendChild(main); btn.appendChild(pill);
       btn.addEventListener('click', ()=>{
@@ -654,8 +656,8 @@ function renderRankings(){
     // Details (hidden until expanded) - includes actions and roster
     const details=document.createElement('div'); details.className='rank-details';
     
-    // Only build details content if roster is visible
-    if (showRoster) {
+    // Only build details content if the card can be opened
+    if (canExpand) {
       // Calendar actions (Google / ICS / Share)
       const actions = document.createElement('div'); actions.className='rank-actions';
       const links = buildCalendarLinks(item);
@@ -691,7 +693,9 @@ function renderRankings(){
       }
 
       details.appendChild(actions);
-      
+    }
+
+    if (showRoster) {
       // Roster - inline display of names with status tags
       const sorted=(item.details??[]).slice().sort((a,b)=>{
         const wa = Number(opts[a.status-1]?.weight ?? 0) || 0;
@@ -727,8 +731,8 @@ function renderRankings(){
         }
         details.appendChild(roster);
       }
-    } else if (state.privacyMode === 'blind') {
-      // Blind mode: show privacy message when expanded
+    } else if (canExpand) {
+      // Blind mode: the organiser gets the buttons and this note, never the names
       const privMsg = document.createElement('div');
       privMsg.className = 'privacy-message';
       privMsg.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">lock</span> Individual responses are hidden in Blind mode.';
@@ -737,7 +741,7 @@ function renderRankings(){
     
     // Compose card
     card.appendChild(btn);
-    if (showRoster || state.privacyMode === 'blind') {
+    if (canExpand) {
       card.appendChild(details);
     }
     els.rankWrap.appendChild(card);

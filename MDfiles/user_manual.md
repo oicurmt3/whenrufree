@@ -12,8 +12,8 @@ Everyone needs a free account to open, join or create calendars and Hubs. There 
 
 1. Open any When RU Free page. If you are not signed in, a sign-in panel appears. The home page is the exception: you can look at the create form first, and the sign-in panel opens when you tap **Sign in** (top corner) or anything in the form. Close it with the X if you just want to look.
 2. Choose **Google**, **Facebook** or **Passkey** (fingerprint, face or screen lock). New here? Tap **Create an account with a passkey**.
-3. The first time, choose a **username** and a **profile name**:
-   - The **username** (3-20 lowercase letters, numbers or `_`) is private and unique. Nobody else sees it; it is used to confirm big changes such as deleting your account.
+3. The first time, choose a **profile name**. You are also given a private **username**:
+   - The **username** is created for you (e.g. `user123456`) and never changes. Only you and the WhenRUFree admin see it; it is used to confirm big changes such as deleting your account.
    - The **profile name** is the name other people see on calendars by default (up to 32 characters). You can use a different name on any single calendar.
 4. You stay signed in on that device for 30 days, renewed each time you use the site.
 
@@ -25,7 +25,7 @@ Tap your name in the top corner of any page to open your profile (`account.html`
 
 - Change your **default name on calendars**. A new profile name updates every calendar where you use it (not the ones where you chose a different name). If that name is already taken on a calendar, you are told which one keeps the old name.
 - Manage **Ways to sign in**: add Google, Facebook or a passkey for this device, or remove one (you always keep at least one). The Google and Facebook buttons disappear once linked; you can add a passkey on each device you use.
-- Your **private username** is fixed at sign-up and only you can see it; it is never shown on calendars. Usernames are 3-20 lowercase letters, numbers or `_`. A few, such as `admin` and `whenrufree`, are reserved.
+- See your **private username**. It is created for you at sign-up and never changes. Only you and the WhenRUFree admin can see it; it is never shown on calendars.
 - See all your **calendars** and **Hubs** - handy if you lose a link. A calendar where the organiser blocked you shows "Blocked".
 - For each calendar **you organise**, use the icon buttons beside its name: **Poster** (a printable page with the code, link and access emoji), **Copy link**, **Share**, **Hub** (add it to a Hub, move it or take it out) and the red **Delete**, which removes the calendar for everyone and stops the link working. Hold the pointer over an icon to see what it does.
 - Leave a calendar you have joined with **Leave calendar** (beside the name): it removes your name and every choice you made, and the calendar stays for everyone else. Leaving and deleting both ask you to confirm first.
@@ -50,10 +50,10 @@ If you used When RU Free with a PIN before accounts, you can claim your old name
 2. Fill in the form:
    - **Title** (optional): Give your calendar a name, e.g. "Dinner with the team"
    - **Category** (optional): Pick up to 3 icons that represent your event type
-   - **Slots**: The time options participants will choose between (e.g. "Morning", "Lunch", "Evening"). You get 1-6 slots. Use the quick-add chips or type your own.
+   - **Slots**: The time options participants will choose between (e.g. "Morning", "Lunch", "Evening"). The create page shows the most you can have (6 unless the WhenRUFree admin has changed it). Use the quick-add chips or type your own.
    - **People per slot**: Leave on **No limit** for a normal availability poll. Pick **1**, **2** or **More** (up to 20) to make a booking calendar - see Booking Calendars below.
-   - **Statuses**: The response options (default: Yes / Maybe / No). You can customise labels, colours, and scoring weights. Up to 5 statuses. Tick the checkbox at the end of a row to make that option the **default option** (every slot starts on it and the **No option** row disappears); leave them all unticked and slots start un-answered in the grey you pick on the **No option** row.
-   - **Date range**: The start and end dates. Maximum 360 days.
+   - **Statuses**: The response options (default: Yes / Maybe / No). You can customise labels, colours, and scoring weights. Up to 5 statuses; the WhenRUFree admin can set a lower limit. Tick the checkbox at the end of a row to make that option the **default option** (every slot starts on it and the **No option** row disappears); leave them all unticked and slots start un-answered in the grey you pick on the **No option** row.
+   - **Date range**: The start and end dates. The create page shows the longest range allowed; it is never more than 360 days.
    - **Exclude weekends**: Tick this to hide Saturdays and Sundays.
    - **Date filter mode**: Choose whether participants see all dates, only dates you select, or all dates except ones you exclude.
    - **Access emoji** (optional): Turn the switch on and pick one of 35 emoji. Anyone opening the link must pick the same emoji once. Creating inside a Hub that already has an emoji? The calendar uses the Hub's emoji unless you pick its own.
@@ -99,6 +99,8 @@ Once enough people have responded, you can lock in a decision:
 1. Expand a rank card by tapping "View"
 2. Tap the green **Choose** button
 3. Confirm the choice in the dialog
+
+This works on Open, Hidden and Blind calendars. On a Blind calendar only the organiser gets "View", and it shows the buttons without any names.
 
 This will:
 - Display a green "Decided" banner showing the chosen date and slot
@@ -208,7 +210,7 @@ Only your account can change your availability. If the name is already used on t
 
 ### Marking Your Availability
 
-1. After joining, tap any time slot in the calendar grid to cycle through statuses (e.g. Yes -> Maybe -> No -> clear)
+1. After joining, tap any time slot in the calendar grid to cycle through statuses (e.g. Yes -> Maybe -> No -> clear). If the organiser set a default option, slots start on it and never go clear
 2. The colour legend at the top shows what each colour means
 3. Changes auto-save after 4.5 seconds of inactivity, or tap the save icon manually
 4. On Open calendars, a coloured left edge on slots shows the organiser's choice, unless the organiser turned it off
@@ -231,8 +233,8 @@ A passkey signs you in with your fingerprint, face, Windows Hello or device scre
 
 ### Viewing Results
 
-- The **Best Match** panel at the top shows ranked date+slot combinations
-- Tap "View" on a rank card to see who responded and their statuses
+- The **Best Match** panel at the top shows ranked date+slot combinations. A time only appears once at least two people have given it an answer that scores above zero
+- Tap "View" on a rank card to see who responded and their statuses. On Hidden calendars only the organiser gets "View"; on Blind calendars the organiser gets it to choose a time, without names
 - You can add the date to Google Calendar or download an ICS file from expanded cards
 - If the organiser has locked in a choice, you will see a green "Decided" banner
 - On Open calendars, tap the **People** button and then the **eye** icon beside a name to see that person's Slots, read only. A bar above the calendar shows whose they are; tap the eye again (now crossed out), the bar's X, or press Escape to go back to yours. Your own unsaved changes are kept
@@ -253,7 +255,7 @@ The privacy mode is shown by an icon next to the calendar title (eye, hidden eye
 ## Tips
 
 - Sign out on shared computers (profile page > **Sign out**).
-- The calendar cleans up automatically after 40 days of inactivity (no saves by anyone). The organiser can ask the WhenRUFree admin to make it permanent.
+- Calendars are deleted automatically after a period with no saves by anyone, and Hubs after a period with no activity (40 days each unless changed in Admin > Setup; the Guide and FAQ show the current numbers). Calendars in a deleted Hub stay. The organiser can ask the WhenRUFree admin to make either permanent.
 - Accounts with no calendars or Hubs are deleted after 2 years without use.
-- Slot names support letters, numbers, spaces, hyphens, and periods. Max 20 characters.
+- Slot and option names support letters, numbers, spaces, apostrophes, and hyphens. Max 20 characters.
 - Names support letters, numbers, spaces, apostrophes, and hyphens. Max 32 characters.

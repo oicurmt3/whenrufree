@@ -178,6 +178,13 @@ CLI-only cron script. Operations include:
 
 The inactivity default is 40 days everywhere (cleanup.php, admin Setup and `admin_save_config`); a value saved in Admin > Setup wins.
 
+### Limits (slots, options, date range)
+
+- Admin > Setup sets the limits the create page uses. Slots have no ceiling, options stop at 5 (`STATUS_OPTIONS_MAX`) and the date range at 360 days (`DATE_RANGE_MAX_DAYS`), both in `includes/data.php` and applied by `admin_save_config`, `get_site_config` and `create_calendar`.
+- Do not raise the option limit on its own: the calendar page (`normaliseStatusOptions()`), the status colours and `save` all assume 1-5, and a calendar with more falls back to Yes / Maybe / No.
+- Help and legal pages show the live numbers through `page-ui.js` classes (`.js-max-slots`, `.js-max-options`, `.js-max-days`, `.js-retention-days`, `.js-hub-retention-days`). Use those instead of typing a number.
+- Template cards in `ideas.html` are read by `ideas.js`, so slot and option chips must follow the create form's rule: letters, numbers, spaces, apostrophes and hyphens, 20 characters at most.
+
 ## Common Tasks
 
 ### Adding a new API endpoint

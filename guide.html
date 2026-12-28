@@ -43,7 +43,7 @@
     <!-- OVERVIEW -->
     <h2 id="overview"><span class="material-symbols-outlined">overview</span> Overview</h2>
     <p>
-      <b>When RU Free?</b> is a simple group availability tool. An organiser creates a calendar, shares the link with participants, and everyone marks their availability. The app automatically ranks the best dates based on responses. Your calendar has its own unique link with your time slots, availabiity options and date range. Everyone uses the same link and adds their name inside the calendar.
+      <b>When RU Free?</b> is a simple group availability tool. An organiser creates a calendar, shares the link with participants, and everyone marks their availability. The app automatically ranks the best dates based on responses. Your calendar has its own unique link with your time slots, availability options and date range. Everyone uses the same link and adds their name inside the calendar.
     </p>
     <ol>
       <li><b>Create a calendar</b> - Set a title, date range, time slots, and status options</li>
@@ -63,7 +63,7 @@
     </p>
     <ol>
       <li><b>Sign in</b> with <b>Google</b>, <b>Facebook</b> or a <b>passkey</b> (fingerprint, face or screen lock). We never receive your email, name or photo &mdash; only a private ID we keep scrambled.</li>
-      <li><b>First time:</b> choose a private <b>username</b> (only you see it) and a <b>profile name</b> (what others see on calendars you join).</li>
+      <li><b>First time:</b> choose a <b>profile name</b> (what others see on calendars you join). You are also given a private <b>username</b>, such as user123456. Only you and the WhenRUFree admin see it, and it never changes.</li>
       <li><b>Profile page</b> (tap your name badge at the top of any page): change your profile name, see all your calendars and Hubs, add or remove sign-in methods, sign out, or delete your account.</li>
       <li><b>Name per calendar:</b> your profile name is used when you join, but you can use a different name on any calendar. Changing your profile name updates every calendar where you kept the profile name.</li>
       <li>You stay signed in for 30 days on each device, renewed while you use the site.</li>
@@ -80,12 +80,15 @@
     <ol>
       <li><b>Create a Hub</b> from the home page or <a href="hub.html?create=1">Create a Hub</a> &mdash; set a name and optionally an <b>Access emoji</b> that visitors must pick before the Hub (and its calendars) open. Your account is the organiser.</li>
       <li><b>Save your Hub link</b> when prompted (copy, download .txt, email, share, or poster). It is also listed on your profile page.</li>
-      <li><b>Add calendars</b> &mdash; by default only you can add calendars. Flip on <b>Let other people add their own calendars</b> when creating the Hub (or later in <b>Settings</b>) to let anyone signed in with the Hub link add their own calendar or create one in the Hub. To attach an existing calendar yourself, open it and use <b>Add to Hub</b> on the calendar page.</li>
+      <li><b>Add calendars</b> &mdash; by default only you can add calendars. Flip on <b>Let other people add their own calendars</b> when creating the Hub (or later in <b>Settings</b>) to let anyone signed in with the Hub link add their own calendar or create one in the Hub. To add a calendar you already organise, tap <b>Add one of my calendars</b> on the Hub page, the green <span class="material-symbols-outlined icon-inline">hub</span> Hub button beside it on your <a href="account.html">profile page</a>, or <b>Add to Hub</b> on the calendar itself. A calendar can be in one Hub at a time.</li>
       <li><b>Share the Hub link</b> with participants &mdash; they pick which calendar to open and join it there</li>
       <li><b>Copy link or code</b> &mdash; on the Hub page, anyone can copy the Hub link or code. Share, Email, Poster, Download, Settings and removing calendars are only shown to the organiser's account.</li>
     </ol>
     <p>
       <b>Who can add calendars:</b> Hubs are closed by default, so only the organiser adds calendars. Switch on <b>Let other people add their own calendars</b> when creating the Hub, or change it any time in <b>Settings</b> on the Hub page. When it is off, everyone else sees the calendar list without the add and create buttons.
+    </p>
+    <p>
+      <b>Renaming a Hub:</b> the organiser can change the Hub's name at any time in <b>Settings</b>. Hubs with no activity for <span class="js-hub-retention-days">40</span> days are deleted automatically; the calendars in them are not deleted with the Hub.
     </p>
     <p>
       Hub URL format: <code>hub.html?g=Ab12Cd34</code>. Use the <a href="go/">Go page</a> to open a calendar or Hub by pasting a code or full link.
@@ -185,6 +188,10 @@
           <td><span class="material-symbols-outlined icon-inline">celebration</span> Reunion</td>
           <td>Reunions, anniversaries, celebrations</td>
         </tr>
+        <tr>
+          <td><span class="material-symbols-outlined icon-inline">calendar_add_on</span> Appointment</td>
+          <td>Appointments, consultations</td>
+        </tr>
       </table>
     </div>
 
@@ -201,13 +208,25 @@
       <ul>
         <li><span class="chip-preview">Morning</span> <span class="chip-preview">Afternoon</span> <span class="chip-preview">Evening</span> - General time periods</li>
         <li><span class="chip-preview">Lunch</span> <span class="chip-preview">Dinner</span> - Meal times</li>
-        <li><span class="chip-preview">All Day</span> - Single full-day slot</li>
+        <li><span class="chip-preview">Day</span> <span class="chip-preview">Night</span> <span class="chip-preview">After work</span> - Broader parts of the day</li>
+        <li><span class="chip-preview">9 am</span> <span class="chip-preview">12 noon</span> <span class="chip-preview">6 pm</span> - Set times</li>
       </ul>
       
       <h4>Custom Slots</h4>
       <p>
         Add custom slots with specific times or descriptions (e.g., "9am-10am", "After work", "Session 1").
-        You can have <b>1 to 6 slots</b> per day.
+        You can have <b>1 to <span class="js-max-slots">6</span> slots</b> per day.
+      </p>
+
+      <h4>People per Slot (booking)</h4>
+      <p>
+        Leave <b>People per slot</b> on <b>No limit</b> for a normal availability poll. Choose <b>1</b>, <b>2</b> or <b>More</b> (up to 20) to turn the calendar into a booking form:
+        each slot can then be taken by that many people, first come, first served. <b>Bookings per person</b> appears below it: how many slots each person can book (default 1), counted <b>Per day</b> (default) or <b>In total</b> across the whole calendar.
+      </p>
+      <p>
+        Under that you can rename the <b>Booking label</b> (default "Booked") and pick its colour, and do the same for <b>Full</b> slots and, when a slot holds 2 or more people, <b>Partly booked</b> slots. The Options section is hidden while booking.
+        People tap a free slot to book it (tap again to un-book), and it saves like any calendar; you can remove bookings and <b>Close bookings</b> from the Bookings card.
+        Booking settings cannot be changed later. Blind privacy is not available for booking calendars, because you need to see who booked.
       </p>
       
       <div class="tip-box">
@@ -273,7 +292,7 @@
       <h4>Default Option</h4>
       <p>
         Each option row ends in a checkbox. Tick one to make it the <b>default option</b>: everyone's slots start on that option
-        until they change them, so nobody starts from a blank slot. Only one option can be the default, and ticking it hides the
+        until they change them, so nobody starts from a blank slot. Best Match only counts a slot once the person has actually answered it. Only one option can be the default, and ticking it hides the
         <b>No option</b> row below the options.
       </p>
 
@@ -286,7 +305,7 @@
       </p>
 
       <div class="tip-box">
-        <b>Tip:</b> You can have <b>1 to 5 status options</b>. The order matters -- put your "best" response first.
+        <b>Tip:</b> You can have <b>1 to <span class="js-max-options">5</span> status options</b>. The order matters -- put your "best" response first.
       </div>
     </div>
 
@@ -301,9 +320,9 @@
       <h4>Quick Presets</h4>
       <p>Click a preset to automatically set dates from today:</p>
       <ul>
-        <li><span class="chip-preview">1 day</span> - Single day (e.g., for voting)</li>
+        <li><span class="chip-preview">1 day</span> <span class="chip-preview">2 days</span> <span class="chip-preview">3 days</span> <span class="chip-preview">5 days</span> - Votes and short events</li>
         <li><span class="chip-preview">1 week</span> <span class="chip-preview">2 weeks</span> - Short-term planning</li>
-        <li><span class="chip-preview">1 month</span> - Longer-term coordination</li>
+        <li><span class="chip-preview">1 month</span> or longer - Longer-term coordination</li>
       </ul>
       
       <h4>Exclude Weekends</h4>
@@ -333,7 +352,7 @@
       </table>
       
       <div class="tip-box">
-        <b>Note:</b> Maximum range is 1 year. Dates must be between 2026 and 2030.
+        <b>Note:</b> The longest range is <span class="js-max-days">360</span> days. Dates must be between 2026 and 2030.
       </div>
     </div>
 
@@ -351,14 +370,6 @@
       </p>
       <p>
         The account that creates the calendar is its organiser &mdash; no PIN needed. Organiser-only features (Share, Settings, Reset All, removing people, Choose) appear whenever you open the calendar signed in to that account.
-      </p>
-
-      <h4>People per Slot (booking)</h4>
-      <p>
-        Leave <b>People per slot</b> on <b>No limit</b> for a normal availability poll. Choose <b>1</b>, <b>2</b> or <b>More</b> (up to 20) to turn the calendar into a booking form:
-        each slot can then be taken by that many people, first come, first served. <b>Bookings per person</b> appears below it: how many slots each person can book (default 1), counted <b>Per day</b> (default) or <b>In total</b> across the whole calendar.
-        Under that you can rename the <b>Booking label</b> (default "Booked") and pick its colour; the Options section is hidden while booking. People tap a free slot to book it (tap again to un-book), and it saves like any calendar; you can remove bookings and <b>Close bookings</b> from the Bookings card.
-        Booking settings cannot be changed later. Blind privacy is not available for booking calendars, because you need to see who booked.
       </p>
 
       <h4>Joining</h4>
@@ -415,7 +426,7 @@
     <!-- AFTER CREATION -->
     <h2><span class="material-symbols-outlined">hourglass_bottom</span> After Creating Your Calendar</h2>
     
-    <p>Once you click <b>"Create New Calendar"</b>, you'll be redirected to your new calendar. Here's what to do:</p>
+    <p>Once you create the calendar, a <b>Save your calendar link now</b> panel opens. Copy, download, share or email the link, or print a poster, then tick <b>I have saved my calendar link</b> and tap <b>Continue to calendar</b>. Here's what to do next:</p>
     
     <ol>
       <li>
@@ -457,7 +468,7 @@
     <ol>
       <li>Sign in (Google, Facebook or passkey) and open the calendar link</li>
       <li>Tap <b>Join</b> (or any slot). Your profile name is filled in; change it for this calendar if you like</li>
-      <li>Click on time slots to cycle through status options (e.g., Yes -&gt; Maybe -&gt; No -&gt; blank)</li>
+      <li>Click on time slots to cycle through status options (e.g., Yes -&gt; Maybe -&gt; No -&gt; blank). If the organiser set a default option, slots start on it and never go blank</li>
       <li>Your changes auto-save after a few seconds, or click <span class="material-symbols-outlined icon-inline">check</span> to save immediately</li>
     </ol>
     
@@ -506,7 +517,7 @@
     <h3>Changing your responses</h3>
     <p>
       Simply click any slot to cycle through the options again. To clear a slot entirely, 
-      keep clicking until it returns to the default grey (no selection).
+      keep clicking until it returns to the default grey (no selection). Calendars with a default option have no blank step.
     </p>
     
     <h3>Resetting your availability</h3>
@@ -537,9 +548,9 @@
         <td>Change your display name: open <b>People</b> and tap the edit icon on your line (doesn't affect your saved availability)</td>
       </tr>
       <tr>
-        <td><b>Delete User</b></td>
-        <td><span class="material-symbols-outlined icon-inline">delete</span></td>
-        <td>Remove a participant and all their data. Click the trash icon next to their name in the user list. You cannot delete yourself.</td>
+        <td><b>Manage person</b></td>
+        <td><span class="material-symbols-outlined icon-inline">more_vert</span></td>
+        <td>Open <b>People</b> and tap the <b>more</b> (three dots) button beside a name to block or unblock someone, delete them and all their answers, or report them to the WhenRUFree admin. You cannot delete yourself.</td>
       </tr>
       <tr>
         <td><b>Reset Mine</b></td>
@@ -569,7 +580,7 @@
       <tr>
         <td><b>Add to Hub</b></td>
         <td><span class="material-symbols-outlined icon-inline">hub</span></td>
-        <td>Attach this calendar to a Hub (enter Hub code or link). Only the calendar organiser can add or remove. Calendars not yet in a Hub show an Add button in the Hub bar.</td>
+        <td>Attach this calendar to a Hub (enter Hub code or link) from the Hub bar on the calendar page. The calendar's organiser can add or remove it; the Hub's organiser can also remove it from the Hub.</td>
       </tr>
       <tr>
         <td><b>Choose / Finalise</b></td>
@@ -632,6 +643,12 @@
       Slots with the highest combined scores appear at the top. Click "View" on any ranking to see 
       who responded and their individual statuses.
     </p>
+    <ul>
+      <li><b>At least two people:</b> a time only appears once two or more people have given it an answer that scores above zero, so a new calendar starts with an empty list.</li>
+      <li><b>Hidden calendars:</b> everyone sees the ranking and the totals, but only the organiser gets <b>View</b>, with the names and the Add, Download and Share buttons.</li>
+      <li><b>Blind calendars:</b> everyone sees the ranking and the totals. The organiser can tap <b>View</b> to choose a time, but no names are shown to anyone.</li>
+      <li><b>Booking calendars:</b> a <b>Bookings</b> card replaces Best Match. It lists booked and free slots in date order.</li>
+    </ul>
     
     <h3>Sorting Options</h3>
     <p>Everyone who has joined can change how rankings are displayed using the toggle at the top of the rankings section:</p>
@@ -656,6 +673,7 @@
 
     <p>
       Once enough people have responded, the organiser can lock in a final decision directly from the rankings panel.
+      This works on Open, Hidden and Blind calendars. Booking calendars use <b>Close bookings</b> instead.
     </p>
 
     <ol>
@@ -711,10 +729,12 @@
       <li>Date range</li>
       <li>Weekend exclusion setting</li>
       <li>Date display mode (All dates / Only chosen / All except)</li>
-      <li>Privacy mode</li>
+      <li>Privacy mode, and on Hidden calendars whether everyone can see who has joined</li>
+      <li>Booking settings (people per slot, bookings per person, labels and colours)</li>
     </ul>
     <p>
-      If you need different settings, you'll need to create a new calendar.
+      If you need different settings, you'll need to create a new calendar. You can still change the access emoji, your coloured edge, your message,
+      which dates are shown (in "Only chosen" or "All except" mode), and which Hub the calendar is in.
     </p>
 
     <!-- TROUBLESHOOTING / FAQ -->
@@ -770,7 +790,7 @@
         <span class="material-symbols-outlined faq-icon">expand_more</span>
       </div>
       <div class="faq-answer">
-        <p>Open your <a href="account.html">profile page</a>, scroll to <b>Delete account</b>, type your username and confirm. This removes your account, your names on calendars, and every calendar and Hub you organise. See the <a href="privacy.html#delete-account">Privacy Policy</a> for details.</p>
+        <p>Open your <a href="account.html">profile page</a>, scroll to <b>Delete account</b>, type your username and confirm. This removes your account, your names on calendars, and every calendar and Hub you organise. Other people's calendars in your Hubs stay. See the <a href="privacy.html#delete-account">Privacy Policy</a> for details.</p>
       </div>
     </div>
 
@@ -792,8 +812,8 @@
       </div>
       <div class="faq-answer">
         <p>An optional extra lock on top of the secret link. The organiser picks one of 35 emoji, and anyone opening the calendar or Hub must pick the same one first.
-        The emoji is written next to the link when the organiser copies, shares, emails or prints it. Your browser remembers it for 30 days.</p>
-        <p>A calendar in a Hub uses the Hub's emoji unless it has its own. Three wrong picks lock that device out for 5 minutes, then longer.</p>
+        The emoji is written next to the link when the organiser copies, shares, emails or prints it. Your account remembers your pick on every device, until the organiser changes or removes the emoji. People who have already joined are never asked.</p>
+        <p>A calendar in a Hub uses the Hub's emoji unless it has its own. Three wrong picks lock that internet connection out for 5 minutes, then longer.</p>
       </div>
     </div>
 
@@ -836,8 +856,8 @@
         <span class="material-symbols-outlined faq-icon">expand_more</span>
       </div>
       <div class="faq-answer">
-        <p>Currently, calendar settings (title, dates, slots, status options) cannot be changed 
-        after creation. Create a new calendar if you need different settings.</p>
+        <p>Mostly no. The title, dates, slots, options and privacy mode are fixed, so create a new calendar if you need different ones. 
+        The organiser can still change the access emoji, their coloured edge, their message, which dates are shown and which Hub it is in.</p>
       </div>
     </div>
     
@@ -958,12 +978,12 @@
       <div class="faq-answer">
         <p>Organisers can remove any participant (except themselves) from the calendar:</p>
         <ol>
-          <li>Click the <span class="material-symbols-outlined icon-inline">person</span> person icon to open the user list</li>
-          <li>Find the participant you want to remove</li>
-          <li>Click the <span class="material-symbols-outlined icon-inline">delete</span> trash icon next to their name</li>
-          <li>Confirm the deletion when prompted</li>
+          <li>Tap the <span class="material-symbols-outlined icon-inline">group</span> <b>People</b> button</li>
+          <li>Tap the <b>more</b> (three dots) button beside their name to open <b>Manage person</b></li>
+          <li>Choose <b>Delete this person</b></li>
+          <li>Check the review step and confirm</li>
         </ol>
-        <p><b>Warning:</b> This permanently deletes the participant and all their availability data. This action cannot be undone.</p>
+        <p><b>Warning:</b> This permanently deletes the participant and all their availability data. This action cannot be undone. To keep their answers, choose <b>Block</b> instead.</p>
       </div>
     </div>
     
@@ -1013,15 +1033,6 @@
     </div>
 
     <!-- CONTACT -->
-    <h2><span class="material-symbols-outlined">build</span> Maintenance</h2>
-    <p>
-      Inactive calendars are removed automatically by <code>cleanup.php</code>. Schedule it via cron on your server (daily at low-traffic hours is recommended):
-    </p>
-    <pre style="background:#f5f5f5;padding:12px;border-radius:8px;overflow-x:auto;font-size:.9rem;">0 3 * * * /usr/bin/php /path/to/cleanup.php &gt;&gt; /var/log/grape_cleanup.log 2&gt;&amp;1</pre>
-    <p class="muted">
-      Replace <code>/path/to/cleanup.php</code> with the absolute path on your host. The script should run from CLI only (not via the web). It prunes expired sessions, old rate-limit rows, and calendars past the auto-delete threshold set in WhenRUFree Admin &rarr; Setup.
-    </p>
-
     <h2><span class="material-symbols-outlined">live_help</span> Need More Help?</h2>
     <p>
       For questions or issues, contact: <b>admin@whenrufree.net</b>
@@ -1046,6 +1057,6 @@
       <a class="btn btn-ghost btn-small js-back" href="index.html" style="text-decoration:none;">&lt;- Back</a>
     </div>
   </div>
-  <script src="page-ui.js?v=20261227a"></script>
+  <script src="page-ui.js?v=20261228a"></script>
 </body>
 </html>
