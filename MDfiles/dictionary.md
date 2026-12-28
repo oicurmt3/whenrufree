@@ -111,6 +111,25 @@ Hubs an account has opened (listed on its profile page).
 
 ---
 
+## Table: account_app_links
+
+One-time codes that hand a browser sign-in to the Android app. `includes/app_link.php` creates the table on first use; `migrations/018_app_link.sql` documents the same schema.
+
+| Column | Type | Default | Description |
+|--------|------|---------|-------------|
+| id | BIGINT UNSIGNED | AUTO_INCREMENT | Primary key |
+| account_id | BIGINT UNSIGNED | - | FK to accounts.id (CASCADE DELETE) |
+| code_hash | BINARY(32) | - | SHA-256 of the code. The raw code is never stored |
+| created_at | DATETIME | - | Created |
+| expires_at | DATETIME | - | 5 minutes after it was created |
+| used_at | DATETIME | NULL | When the app redeemed it (single use) |
+
+**Indexes:** PRIMARY KEY (`id`), UNIQUE `uq_account_app_links_hash` (`code_hash`), INDEX `idx_account_app_links_account` (`account_id`)
+
+**Business rules:** creating a code deletes that account's used and expired ones.
+
+---
+
 ## Table: calendars
 
 Core configuration for each scheduling calendar.
@@ -187,7 +206,7 @@ Names on a calendar. Each belongs to an account, except old names from before ac
 | role | VARCHAR(10) | 'member' | "admin" (the database value for a calendar organiser) or "member" |
 | account_id | BIGINT UNSIGNED | NULL | FK to accounts.id (CASCADE DELETE). NULL = old name not claimed yet. Migration 007 |
 | name_custom | TINYINT(1) | 0 | 0 = follows the account's profile name; 1 = a name just for this calendar. Migration 007 |
-| pin_hash | VARCHAR(255) | NULL | Old names only: bcrypt hash of the 4-digit PIN, set to NULL when claimed (and for all rows by migration 008) |
+| pin_hash | VARCHAR(255) | NULL | Old names only: bcrypt hash of the 4-digit PIN, set to NULL when claimed |
 | created_at | DATETIME | CURRENT_TIMESTAMP | Creation timestamp |
 | updated_at | DATETIME | NULL | Last update (currently unused) |
 | failed_attempts | TINYINT UNSIGNED | 0 | Consecutive wrong PINs when claiming |
@@ -250,7 +269,7 @@ Individual status selections per user, date, and slot.
 
 ## Table: user_sessions (legacy)
 
-Old PIN login tokens. No longer written; cleanup.php deletes expired rows, and `migrations/008_drop_pins.sql` drops the table.
+Old PIN login tokens. No longer written; cleanup.php deletes expired rows. No migration drops the table (the 008 draft was removed).
 
 | Column | Type | Default | Description |
 |--------|------|---------|-------------|
@@ -288,7 +307,7 @@ Hub (group calendar folder) - one private URL lists multiple calendars.
 | title | VARCHAR(80) | '' | Hub display name. Changed by the Hub organiser in Hub settings (`set_group_title`) |
 | organiser_name | VARCHAR(40) | - | Organiser name shown on the Hub (profile name unless one was typed) |
 | organiser_account_id | BIGINT UNSIGNED | NULL | FK to accounts.id (ON DELETE SET NULL). NULL = old Hub not claimed yet. Migration 007 |
-| organiser_pin_hash | VARCHAR(255) | NULL | Old Hubs only: bcrypt hash of the organiser PIN, set to NULL when claimed (and for all rows by migration 008) |
+| organiser_pin_hash | VARCHAR(255) | NULL | Old Hubs only: bcrypt hash of the organiser PIN, set to NULL when claimed |
 | failed_attempts | TINYINT UNSIGNED | 0 | Wrong PINs when claiming |
 | locked_until | DATETIME | NULL | Claim lockout expiry |
 | lockout_level | TINYINT UNSIGNED | 0 | Escalation level, same rules as `users.lockout_level`. Migration 002 |
@@ -307,7 +326,7 @@ Hub (group calendar folder) - one private URL lists multiple calendars.
 
 ## Table: group_sessions (legacy)
 
-Old Hub organiser PIN sessions. No longer written; dropped by migration 008.
+Old Hub organiser PIN sessions. No longer written. No migration drops the table (the 008 draft was removed).
 
 | Column | Type | Default | Description |
 |--------|------|---------|-------------|
@@ -321,7 +340,7 @@ Old Hub organiser PIN sessions. No longer written; dropped by migration 008.
 
 ## Table: user_passkeys (legacy)
 
-Old per-calendar passkeys, from `migrations/001_passkeys.sql`. No longer read (passkeys now belong to accounts, see `account_passkeys`); rows are deleted when a name is claimed, and migration 008 drops the table.
+Old per-calendar passkeys, from `migrations/001_passkeys.sql`. No longer read (passkeys now belong to accounts, see `account_passkeys`); rows are deleted when a name is claimed. No migration drops the table (the 008 draft was removed).
 
 | Column | Type | Default | Description |
 |--------|------|---------|-------------|

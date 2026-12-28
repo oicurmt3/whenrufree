@@ -19,6 +19,10 @@ Everyone signs in with an account (Google, Facebook or a passkey) before they ca
 | `X-Access-Grant` | Calendars / Hubs with an access emoji, when the account has no stored pick | Up to 3 comma-separated 64-char hex grants from `access_check` (see Access Emoji) |
 | `Content-Type` | POST requests | `application/json` |
 
+### Response headers
+
+Every reply is JSON with `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, a Permissions-Policy, a Content-Security-Policy and (on HTTPS) HSTS. `.htaccess` sets the same security headers on every page.
+
 ### Account gate
 
 Before every action, `accountGate()` (`includes/accounts.php`) requires a signed-in account that has chosen a username and profile name. Exempt: `csrf_token`, `diag`, `get_site_config`, every `account_*` and `oauth_*` action, and every `admin_*` action (WhenRUFree admin has its own session).
@@ -81,7 +85,7 @@ Names and Hubs created before accounts still have a PIN hash until someone claim
 - The 5th wrong PIN returns HTTP 429 with code `ACCOUNT_LOCKED`, `message` (e.g. "Too many wrong PINs. This name is locked for 15 minutes.") and `retry_after` (seconds). While locked, every attempt returns the same code with "Try again in 2 hours." style wording.
 - The escalation level (`lockout_level`) survives the lock expiring. It resets on a successful claim, an Unlock by the WhenRUFree admin, or after 30 days without a lockout (`cleanup.php`).
 - Config (optional, `config.php`): `'pin_lockout' => ['max_attempts' => 5, 'schedule_minutes' => [5, 15, 120, 2880], 'reset_after_days' => 30]`. The last step repeats.
-- `migrations/008_drop_pins.sql` (run about 90 days after accounts go live) deletes every remaining PIN hash; after that nothing can be claimed.
+- Unclaimed PIN hashes stay until they are claimed. The draft `migrations/008_drop_pins.sql` that deleted them was removed from the repo on 2026-12-05 and has not been replaced.
 
 Admin login uses the same pattern per IP: after 5 failed password attempts (default), the IP is locked for 15 minutes. Configurable via `admin.max_attempts` and `admin.lockout_minutes` in `config.php`.
 
@@ -219,7 +223,9 @@ CSRF. Body: `type`, `id`. The last method can never be removed (409 `LAST_METHOD
 
 ### GET account_memberships
 
-**Response:** `{ status, calendars: [{ token, title, start_date, end_date, role, display_name, name_custom, hub: {token, title}|null, blocked }], hubs: [{ token, title, is_organiser, calendar_count }] }` - calendars the account has a name on, and Hubs it organises or has opened. `blocked` is `true` when the organiser has blocked the account on that calendar.
+**Response:** `{ status, calendars: [{ token, title, start_date, end_date, role, display_name, name_custom, hub: {token, title}|null, blocked, created_at*, booking*, access_emoji*, access_hub* }], hubs: [{ token, title, is_organiser, allow_member_calendars, calendar_count }] }` - calendars the account has a name on, and Hubs it organises or has opened. `blocked` is `true` when the organiser has blocked the account on that calendar.
+
+\* Only on calendars the account organises (`role` = `admin`), for the profile page's poster, copy and share buttons: `created_at`, `booking` (has a people-per-slot limit), `access_emoji` (0-34 or null) and `access_hub` (no emoji of its own, but its Hub has one). Other people's rows leave these out, so nobody is told an emoji they have not picked.
 
 ### GET account_delete_preview
 
@@ -236,6 +242,14 @@ CSRF + `c`. Any account with a name on that calendar. Removes that person's name
 ### POST account_delete_calendar
 
 CSRF + `c`. The calendar's organiser only (403 otherwise). Deletes the calendar for everyone: names, answers, sessions and access grants, and organiser-audience reports. Reports for the WhenRUFree admin about that organiser are kept. **Response:** `{ status }`.
+
+### POST account_app_link_mint
+
+CSRF. Signed-in account. Makes a one-time code that hands this browser's sign-in to the Android app (`app-link.html` calls it, then opens `whenrufree://auth?code=...`). Limited to 20 an hour per IP. **Response:** `{ status, code, expires_in }`: 32 hex characters, single use, valid for 300 seconds, stored only as a SHA-256 hash.
+
+### POST account_app_link_exchange
+
+Called by the app while signed out. No CSRF. Body: `code`. Limited to 60 an hour per IP. **Response:** `{ status, token }`, a new 30-day session token the app sends as the `wruf_account` cookie. Unknown, used or expired codes: 400 `APP_LINK_INVALID`.
 
 ### Passkeys (POST + CSRF)
 
@@ -738,6 +752,8 @@ All security-relevant actions are logged to `grape_private/logs/security_YYYY-MM
 | REPORT_ESCALATED | Calendar organiser hands a report to the WhenRUFree admin |
 | CALENDAR_LEFT | A member leaves a calendar from their profile page |
 | CALENDAR_DELETED | Organiser deletes a calendar from their profile page |
+| APP_LINK_MINTED | One-time app sign-in code created (`account_id`) |
+| APP_LINK_REDEEMED | One-time app sign-in code used |
 | CHOOSE_SLOT | Organiser locks in a date+slot |
 | UNCHOOSE_SLOT | Organiser reopens the calendar |
 | BOOKINGS_CLOSED | Organiser closes bookings on a booking calendar |

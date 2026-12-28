@@ -4,6 +4,41 @@ All notable changes to When RU Free, in reverse chronological order.
 
 ---
 
+## 2026-12-28 - Poster, copy and share from the profile page
+
+### Added
+- **Poster, Copy link and Share on the profile page:** every calendar you organise now has the same three actions as the save panel shown when it was created, including the access emoji and the booking wording. The poster shows the date the calendar was really created
+
+### Changed
+- **Icon-only row buttons:** on the profile page the organiser's buttons (Poster, Copy, Share, Hub, Delete) are icons at every width, 44x44, with a tooltip and a screen-reader label. **Leave calendar** keeps its text
+- **Hub toolbar:** the Copy link, Copy Hub code, Poster and Download buttons switch to icons at 800px instead of 640px
+- The line above the calendars on a Hub page now reads "Manage your calendars on your account page."
+- The calendar save kit moved from `index.js` to the new `save-kit.js`, shared by the create page and the profile page
+
+### Fixed
+- The calendar poster could say "Allow pop-ups to open poster" even though it had opened
+
+### API
+- `account_memberships` adds `created_at`, `booking`, `access_emoji` and `access_hub`, only on calendars the account organises. No migration needed
+
+---
+
+## 2026-12-27 - Security headers
+
+### Security
+- **Headers on every response:** `.htaccess` now sends a Content-Security-Policy (`script-src 'self'`), HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options`, `Referrer-Policy: no-referrer` and a Permissions-Policy on every page, and redirects HTTP to HTTPS. `api.php` sends the same policy with its replies
+- **No inline scripts:** page code moved into `page-ui.js` (FAQ toggles, Back links, retention days), `ideas.js`, `go/go.js`, `app-link.js` and `poster.js` (the poster's Copy and Print buttons). `share.php` shows a plain link instead of a script redirect
+- Pages and API replies are `no-store`, so shared computers do not keep calendar data
+
+---
+
+## 2026-12-05 - Old PIN migration withdrawn
+
+### Removed
+- The draft `migrations/008_drop_pins.sql` was deleted from the repo. Old PIN names and Hubs can still be claimed, and the unused session and passkey tables stay
+
+---
+
 ## 2026-12-05 - Rename a Hub from its settings
 
 ### Added
@@ -14,6 +49,16 @@ All notable changes to When RU Free, in reverse chronological order.
 
 ### API
 - New `set_group_title` (Hub organiser) renames the Hub (`title` 1-80 characters), touches Hub activity and logs `HUB_RENAMED`; it joins the sensitive POST list, so it fails closed without the rate limiter. No migration needed
+
+---
+
+## 2026-11-24 - App sign-in hand-off
+
+### Added
+- **Sign in to the Android app from the browser:** Google does not allow its sign-in inside an app's web view, so the app opens `app-link.html` in a normal browser tab. Once signed in there, the page hands the app a one-time code that works once, for 5 minutes
+
+### API
+- New `account_app_link_mint` (signed-in account) and `account_app_link_exchange` (the app, signed out); new table `account_app_links` (`migrations/018_app_link.sql`, also created on first use)
 
 ---
 

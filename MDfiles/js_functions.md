@@ -278,7 +278,7 @@ Active when `calendar_meta` has `slot_capacity` (`state.booking = {capacity, per
 
 ---
 
-## index.js (~2,100 lines)
+## index.js (~2,050 lines)
 
 ### Category UI
 
@@ -291,64 +291,65 @@ Active when `calendar_meta` has `slot_capacity` (`state.booking = {capacity, per
 
 | Function | Line | Description |
 |----------|------|-------------|
-| `getRelativeLuminance(hexColor)` | 531 | Same as calendar-core.js -- keep in sync. |
-| `getContrastTextColor(bgColor)` | 560 | Same as calendar-core.js -- keep in sync. |
-| `applyColorPreview(colorPicker, labelInput)` | 579 | Applies colour picker value as background to status label input. |
+| `getRelativeLuminance(hexColor)` | 219 | Same as calendar-core.js -- keep in sync. |
+| `getContrastTextColor(bgColor)` | 248 | Same as calendar-core.js -- keep in sync. |
+| `applyColorPreview(colorPicker, labelInput)` | 269 | Applies colour picker value as background to status label input. |
 
 ### Helpers
 
 | Function | Line | Description |
 |----------|------|-------------|
-| `ensureCsrfToken()` | 591 | Fetches and caches CSRF token. |
-| `normaliseTitle(t)` | 606 | Strips tags, trims, max 80 chars. |
-| `normaliseSlotLabel(s)` | 613 | Strips NBSP, trims, max 20 chars. |
-| `formatDateDisplay(dateStr)` | 838 | Formats YYYY-MM-DD to "Mar 15, 2026". |
-| `daysBetween(start, end)` | 843 | Returns integer day count between two date strings. |
-| `getTodayClamped()` | 848 | Returns today's date clamped to MIN_DATE/MAX_DATE. |
-| `addDays(dateStr, days)` | 856 | Adds days to a date string, clamped to range. |
+| `ensureCsrfToken()` | 282 | Fetches and caches CSRF token. |
+| `normaliseTitle(t)` | 297 | Strips tags, trims, max 80 chars. |
+| `normaliseSlotLabel(s)` | 304 | Strips NBSP, trims, max 20 chars. |
+| `formatDateDisplay(dateStr)` | 530 | Formats YYYY-MM-DD to "Mar 15, 2026". |
+| `daysBetween(start, end)` | 535 | Returns integer day count between two date strings. |
+| `getTodayClamped()` | 540 | Returns today's date clamped to MIN_DATE/MAX_DATE. |
+| `addDays(dateStr, days)` | 548 | Adds days to a date string, clamped to range. |
 
 ### Options UI
 
 | Function | Line | Description |
 |----------|------|-------------|
-| `makeStatusRow(initialLabel, initialWeight, initialColor)` | 1161 | One option row: colour picker, label, weight (Weights mode), default checkbox and move up / delete. |
-| `addStatus(label)` | 1347 | Adds an option row (max 5) and keeps the **No option** row last. |
-| `setStatuses(items)` | 1320 | Replaces every option row (templates and presets). |
-| `getDefaultStatus()` | 1289 | 1-based index of the option whose default checkbox is ticked, or 0 (no default). |
-| `paintStatusDefaults()` | 1299 | Keeps one default: ticking a box clears the others; hides `#statusNullRow` while a default is set (no slot starts un-answered). |
-| `keepNullRowLast()` | 1315 | Re-appends `#statusNullRow` after the last option row on add / reorder. |
-| `initNullColorPicker()` | 1380 | **No option** colour picker (`#nullColorPick` / `#nullColorPop`): five fixed greys, paints the chip and the `#statusNullLabel` background. |
-| `validateStatusesUI()` | 1456 | Label, weight and colour checks for every option row. |
+| `makeStatusRow(initialLabel, initialWeight, initialColor)` | 838 | One option row: colour picker, label, weight (Weights mode), default checkbox and move up / delete. |
+| `addStatus(label)` | 1051 | Adds an option row (max 5) and keeps the **No option** row last. |
+| `setStatuses(items)` | 1024 | Replaces every option row (templates and presets). |
+| `getDefaultStatus()` | 966 | 1-based index of the option whose default checkbox is ticked, or 0 (no default). |
+| `paintStatusDefaults()` | 977 | Keeps one default: ticking a box clears the others; hides `#statusNullRow` while a default is set (no slot starts un-answered). |
+| `keepNullRowLast()` | 1016 | Re-appends `#statusNullRow` after the last option row on add / reorder. |
+| `initNullColorPicker()` | 1084 | **No option** colour picker (`#nullColorPick` / `#nullColorPop`): five fixed greys, paints the chip and the `#statusNullLabel` background. |
+| `validateStatusesUI()` | 1160 | Label, weight and colour checks for every option row. |
 
 ### Slots UI
 
 | Function | Line | Description |
 |----------|------|-------------|
-| `makeSlotRow(initial)` | 886 | Creates a slot input row with delete button and error span. |
-| `readSlotsFromUI()` | 933 | Reads all slot input values into an array. |
-| `setSlots(slots)` | 937 | Replaces slot rows with given labels. |
-| `addSlot(label)` | 943 | Adds a slot row (max 6). |
-| `validateSlotsUI()` | 961 | Validates all slots, shows inline errors. |
+| `makeSlotRow(initial)` | 563 | Creates a slot input row with delete button and error span. |
+| `readSlotsFromUI()` | 625 | Reads all slot input values into an array. |
+| `setSlots(slots)` | 629 | Replaces slot rows with given labels. |
+| `addSlot(label)` | 635 | Adds a slot row (max 6). |
+| `validateSlotsUI()` | 653 | Validates all slots, shows inline errors. |
 
 ### Calendar Creation
 
 | Function | Line | Description |
 |----------|------|-------------|
-| `adminNameValue()` | 1390 | Trimmed optional organiser name (blank = profile name). |
-| `validateAdmin()` | 1394 | Organiser name check; passes when blank. |
-| `validateAll()` | 1688 | Validates all form fields and enables/disables create button. |
-| `createCalendar()` | 1940 | Validates form, sends `create_calendar` (with `admin_name` only when typed, plus `default_status` or `null_color`), hands account errors to `Account.handleApiError()`, shows the save panel, then goes to the calendar. |
+| `adminNameValue()` | 1267 | Trimmed optional organiser name (blank = profile name). |
+| `validateAdmin()` | 1271 | Organiser name check; passes when blank. |
+| `validateAll()` | 1585 | Validates all form fields and enables/disables create button. |
+| `showSaveCalendarPanel(meta)` | 156 | Post-create modal, wired to `calendarSaveKit` (`save-kit.js`): copy, download, share, email, poster, ack checkbox. |
+| `createCalendar()` | 1644 | Validates form, sends `create_calendar` (with `admin_name` only when typed, plus `default_status` or `null_color`), hands account errors to `Account.handleApiError()`, shows the save panel, then goes to the calendar. |
 
-| `guardFormUntilSignedIn(me)` | 2108 | Signed out: capture-phase `click` and `focusin` listeners on `.card` stop any form control and open the closable sign-in panel (`Account.showSignIn(me, {dismissible: true})`). Links and the badge still work; scrolling doesn't trigger it. |
+| `guardFormUntilSignedIn(me)` | 1959 | Signed out: capture-phase `click` and `focusin` listeners on `.card` stop any form control and open the closable sign-in panel (`Account.showSignIn(me, {dismissible: true})`). Links and the badge still work; scrolling doesn't trigger it. |
 
-`initPage()` (line 2129) reads `Account.me()`. Signed in, it renders the badge in `#accountBadge` and uses the profile name as the organiser name placeholder. Signed out, the form stays visible with a **Sign in** button (`Account.renderSignInBadge()`) and `guardFormUntilSignedIn()`. Hub links (`?g=`) and unfinished set-up use `await Account.require()` instead.
+`initPage()` reads `Account.me()`. Signed in, it renders the badge in `#accountBadge` and uses the profile name as the organiser name placeholder. Signed out, the form stays visible with a **Sign in** button (`Account.renderSignInBadge()`) and `guardFormUntilSignedIn()`. Hub links (`?g=`) and unfinished set-up use `await Account.require()` instead.
 
 ### Template System
 
 | Function | Line | Description |
 |----------|------|-------------|
-| `parseTemplateParams()` | 2044 | Reads URL params (title, category, slots, statuses, weights, mode, range, weekends, datefilter, `privacy` (open / hidden / blind), `names=hidden` / `names=visible`, and booking `cap` / `per` / `total`) and prefills the form. `privacy` is applied before `cap`, so a booking template drops Blind to Hidden; `names` needs migrations/009. With `cap`, the first status label becomes the booking label. |
-| `showTemplateBanner()` | 2161 | Shows blue "Template loaded!" notification banner. |
+| `parseTemplateParams()` | 1748 | Reads URL params (title, category, slots, statuses, weights, mode, range, weekends, datefilter, `privacy` (open / hidden / blind), `names=hidden` / `names=visible`, and booking `cap` / `per` / `total`) and prefills the form. `privacy` is applied before `cap`, so a booking template drops Blind to Hidden; `names` needs migrations/009. With `cap`, the first status label becomes the booking label. |
+| `showTemplateBanner()` | 1932 | Shows blue "Template loaded!" notification banner. |
 | `initHubContext()` | 125 | Reads `?g=` token, fetches `group_meta`, shows the Hub banner and sets `hubContext` for `create_calendar`, so the new calendar joins the Hub. |
 | `getHubTokenFromUrl()` | 44 | Returns Hub token from `?g=` query param. |
 
@@ -366,28 +367,47 @@ Active when `calendar_meta` has `slot_capacity` (`state.booking = {capacity, per
 | Function | Line | Description |
 |----------|------|-------------|
 | `initHideNamesField(features)` | 119 | Enables the **Show everyone who has joined (but not their choices)** row once `get_site_config` reports `features.hide_names` (migration 009). |
-| `updateHideNamesRow()` / `hideNamesValue()` | 1614 / 1625 | **Show everyone who has joined** checkbox (`#hideNamesRow`, hint `#hideNamesHint`), shown only for Hidden privacy. Unticked (the default) keeps names private, so `hideNamesValue()` returns `hide_names: 1`. Template param `names=hidden` / `names=visible`. |
+| `updateHideNamesRow()` / `hideNamesValue()` | 1318 / 1329 | **Show everyone who has joined** checkbox (`#hideNamesRow`, hint `#hideNamesHint`), shown only for Hidden privacy. Unticked (the default) keeps names private, so `hideNamesValue()` returns `hide_names: 1`. Template param `names=hidden` / `names=visible`. |
 
 `setPrivacyMode('hidden')` re-ticks the box to the default (unticked), so names are private again. `createCalendar()` sends `hide_names`. There is no join setting to send: the link is the invite, so the save panel, details text and poster carry no join line.
-| `calendarSaveKit.emojiLine(meta)` / `buildCopyText(meta)` | 182 | Emoji line added to the copied link, share, email, poster and `.txt`. |
 
 ### Booking mode (create page)
 
 | Function | Line | Description |
 |----------|------|-------------|
-| `updatePrivacyHint()` / `setPrivacyMode(mode)` | 1432 | Privacy hint (booking wording when a limit is set) and programmatic mode change. |
-| `makeLimitControl({...})` | 1516 | No limit / 1 / 2 / More segmented control with a 3-20 stepper for More. Used for **People per slot** (`capacityControl`) and **Bookings per person** (`perUserControl`, default 1). |
-| `renderPerUserScope()` / `setPerUserTotal(on)` | 1593 | **Per day / In total** toggle (`#perUserScope`) under Bookings per person. Shown only when `features.booking_total` is true and a limit is set; updates the hint and sends `per_user_total: 1` on create. |
-| `isBookingMode()` | 1613 | True when People per slot has a limit. |
-| `initBookingField(features)` | 1621 | Shows People per slot when `get_site_config` reports `features.booking`; enables the Per day / In total toggle when `features.booking_total`. |
-| `applyBookingMode()` | 1632 | Shows Bookings per person (`#perUserField`, Slots section, which also holds the booking label + colour in `#bookingPanel`), hides the Options section (`#optionsSection`) and Blind (switches to Hidden if needed), revalidates. |
-| `validateBookingLabel()` | 1661 | Booking label check (same rules as status labels). |
+| `updatePrivacyHint()` / `setPrivacyMode(mode)` | 1307 / 1333 | Privacy hint (booking wording when a limit is set) and programmatic mode change. |
+| `makeLimitControl({...})` | 1413 | No limit / 1 / 2 / More segmented control with a 3-20 stepper for More. Used for **People per slot** (`capacityControl`) and **Bookings per person** (`perUserControl`, default 1). |
+| `renderPerUserScope()` / `setPerUserTotal(on)` | 1490 / 1499 | **Per day / In total** toggle (`#perUserScope`) under Bookings per person. Shown only when `features.booking_total` is true and a limit is set; updates the hint and sends `per_user_total: 1` on create. |
+| `isBookingMode()` | 1510 | True when People per slot has a limit. |
+| `initBookingField(features)` | 1518 | Shows People per slot when `get_site_config` reports `features.booking`; enables the Per day / In total toggle when `features.booking_total`. |
+| `applyBookingMode()` | 1529 | Shows Bookings per person (`#perUserField`, Slots section, which also holds the booking label + colour in `#bookingPanel`), hides the Options section (`#optionsSection`) and Blind (switches to Hidden if needed), revalidates. |
+| `validateBookingLabel()` | 1558 | Booking label check (same rules as status labels). |
 
-`getValidStatuses()` returns the single booking status (weight 1) in booking mode; `createCalendar()` adds `slot_capacity` / `max_per_user` and passes `booking` to the save panel, where `calendarSaveKit` uses "book a slot" wording in the share text, email, poster tagline and `.txt`. Booking calendars never send `default_status` or `null_color`: their slots are free until somebody books them.
+`getValidStatuses()` returns the single booking status (weight 1) in booking mode; `createCalendar()` adds `slot_capacity` / `max_per_user` and passes `booking` to the save panel, where `calendarSaveKit` (`save-kit.js`) uses "book a slot" wording in the share text, email, poster tagline and `.txt`. Booking calendars never send `default_status` or `null_color`: their slots are free until somebody books them.
 
 ---
 
-## hub.js (~1,200 lines)
+## save-kit.js (~325 lines)
+
+Everything a calendar link can be turned into. Loaded by `index.html` (after creating a calendar) and `account.html` (calendars you organise), after `emoji.js` and before the page's own script, which must define `showToast(message)`.
+
+`meta` = `{token, title, url?, hub_title?, access_emoji?, access_hub?, booking?, created_at?}`. `access_hub` means the calendar uses its Hub's emoji.
+
+| Function | Line | Description |
+|----------|------|-------------|
+| `toPlainAscii(str)` | 9 | Strips smart punctuation. `hub.js` has its own copy. |
+| `buildCalendarUrl(token)` / `buildGoCalendarUrl(token)` | 24 / 28 | Full calendar link and Go page link, resolved from the current page. |
+| `formatDateForFile(created)` | 38 | "5 October 2026" from `created_at`, or today when there is none. |
+| `emojiLine(meta)` / `buildCopyText(meta)` | 47 / 52 | Emoji line, and the link with that line under it. |
+| `buildCalendarDetailsText(meta)` / `downloadCalendarDetailsTxt(meta)` | 58 / 95 | Text file with the link, code, emoji and instructions. |
+| `copyCalendarUrl(url)` | 107 | Clipboard copy with a toast; returns false when the browser refuses. |
+| `buildEmailContent(meta)` / `emailCalendarLink(meta)` | 117 / 145 | Subject and body, opened with `mailto:`. |
+| `shareCalendarLink(meta)` | 150 | Web Share API, or a clipboard copy when it is missing or cancelled. |
+| `buildCalendarPosterHtml(meta, options)` / `openCalendarPosterPopup(meta)` | 169 / 310 | Printable poster in a pop-up (Blob URL). Its buttons come from `poster.js`. |
+
+---
+
+## hub.js (~1,260 lines)
 
 Hub create/view page. Uses `hubSaveKit` object for copy, share, email, download, and poster output. Organiser status comes from `group_meta.is_organiser` (the signed-in account); there are no Hub PINs except to claim an old Hub.
 
@@ -406,53 +426,53 @@ Hub create/view page. Uses `hubSaveKit` object for copy, share, email, download,
 | Method | Line | Description |
 |--------|------|-------------|
 | `buildHubUrl(token)` | 35 | Full Hub URL for sharing. |
-| `emojiLine(meta)` / `buildCopyText(meta)` | 57 | Emoji line (`AccessEmoji.shareLine`) added to the copied link, share, email, poster and `.txt` when the Hub has an emoji. |
+| `emojiLine(meta)` / `buildCopyText(meta)` | 57 / 62 | Emoji line (`AccessEmoji.shareLine`) added to the copied link, share, email, poster and `.txt` when the Hub has an emoji. |
 | `buildHubDetailsText(meta)` | 68 | Plain-text block for clipboard and `.txt` download. |
 | `copyHubUrl(url)` | 107 | Copies Hub link to clipboard. |
 | `copyHubCode(token)` | 117 | Copies Hub code only. |
 | `emailHubLink(meta)` | 151 | Opens mailto with Hub details. |
 | `shareHubLink(meta)` | 156 | Web Share API or clipboard fallback. |
-| `openHubPosterPopup(meta)` | 386 | Opens printable poster in new window (Blob URL). |
+| `openHubPosterPopup(meta)` | 377 | Opens printable poster in new window (Blob URL). |
 
 ### API and organiser
 
 | Function | Line | Description |
 |----------|------|-------------|
-| `accessFetch(url, opts)` | 456 | Adds `X-Access-Grant`; on 403 `ACCESS_REQUIRED` shows the emoji popup and retries (max 3 tries); account errors go to `Account.handleApiError()`. |
-| `apiGet(action, params)` | 472 | GET helper with `?g=`. |
-| `hubPost(action, body)` | 481 | POST helper: adds `?g=` and CSRF. |
-| `removeCalendarFromHub(calToken, btn)` | 953 | POST `remove_calendar_from_group` (Hub organiser, or the organiser of that calendar). |
-| `showPinModal()` / `hidePinModal()` / `setPinVisible(visible)` | 909 | "Claim this Hub" window (`#pinModal`) for an old Hub. |
-| `confirmClaimHub()` | 928 | POST `claim_hub` with the old organiser PIN; on success the account becomes organiser and `loadHubView()` / `loadHubEmoji()` refresh the page. |
+| `accessFetch(url, opts)` | 447 | Adds `X-Access-Grant`; on 403 `ACCESS_REQUIRED` shows the emoji popup and retries (max 3 tries); account errors go to `Account.handleApiError()`. |
+| `apiGet(action, params)` | 463 | GET helper with `?g=`. |
+| `hubPost(action, body)` | 473 | POST helper: adds `?g=` and CSRF. |
+| `removeCalendarFromHub(calToken, btn)` | 1011 | POST `remove_calendar_from_group` (Hub organiser, or the organiser of that calendar). |
+| `showPinModal()` / `hidePinModal()` / `setPinVisible(visible)` | 967 / 975 / 979 | "Claim this Hub" window (`#pinModal`) for an old Hub. |
+| `confirmClaimHub()` | 986 | POST `claim_hub` with the old organiser PIN; on success the account becomes organiser and `loadHubView()` / `loadHubEmoji()` refresh the page. |
 
 ### Add policy and access emoji (Hub)
 
 | Function | Line | Description |
 |----------|------|-------------|
-| `requireHubAccess()` | 427 | Blocking emoji popup; posts `access_check` with `?g=` and saves the Hub grant. |
-| `getHubMeta()` | 679 | Current Hub meta for the toolbar buttons (includes `access_emoji` for the organiser). |
-| `loadHubEmoji()` | 689 | GET `access_settings` when you are the organiser. |
-| `renderAddPolicySwitch(container)` | 768 | Organiser switch for **Let other people add their own calendars**; POST `set_group_add_policy`, then repaints the public panel. |
-| `renderNameField(container)` | 821 | Organiser **Hub name** field; POST `set_group_title`, then repaints the heading, tab title and public panel. Save stays disabled until the name changes. |
-| `openHubSettings()` | 890 | Organiser **Settings** window: name field, then add policy switch, then the emoji. Shows only the parts the server supports. |
-| `initCreateAddPolicy(features)` | 1151 | Shows the add policy switch on the create form when `features.hub_add_policy`; off by default. |
-| `initCreateAccessField(features)` | 1172 | Shows the emoji switch on the create form. |
+| `requireHubAccess()` | 418 | Blocking emoji popup; posts `access_check` with `?g=` and saves the Hub grant. |
+| `getHubMeta()` | 671 | Current Hub meta for the toolbar buttons (includes `access_emoji` for the organiser). |
+| `loadHubEmoji()` | 681 | GET `access_settings` when you are the organiser. |
+| `renderAddPolicySwitch(container)` | 759 | Organiser switch for **Let other people add their own calendars**; POST `set_group_add_policy`, then repaints the public panel. |
+| `renderNameField(container)` | 812 | Organiser **Hub name** field; POST `set_group_title`, then repaints the heading, tab title and public panel. Save stays disabled until the name changes. |
+| `openHubSettings()` | 881 | Organiser **Settings** window: name field, then add policy switch, then the emoji. Shows only the parts the server supports. |
+| `initCreateAddPolicy(features)` | 1209 | Shows the add policy switch on the create form when `features.hub_add_policy`; off by default. |
+| `initCreateAccessField(features)` | 1230 | Shows the emoji switch on the create form. |
 
 ### UI
 
 | Function | Line | Description |
 |----------|------|-------------|
-| `showSaveHubPanel(meta)` | 519 | Post-create modal: copy, download, share, email, poster, ack checkbox. |
-| `createHub()` | 573 | POST `create_group` (optional `organiser_name`, `access_emoji`, `allow_member_calendars`), then show the save panel. |
-| `renderCalendarGrid()` | 634 | Lists child calendars with links to `calendar.html?c=`; **Remove** only when `can_remove`. |
-| `updateHubPublicUI()` | 700 | Link bar, copy handlers, Create new calendar link, and hides the add/create row for non-organisers when adds are closed. |
-| `updateOrganiserUI()` | 739 | "Organiser: X (you)" badge, organiser-only Share/Email/Poster/Download/Settings/Remove, and the **Claim this Hub** button for old Hubs. |
-| `loadHubView()` | 877 | GET `group_meta`, sets `organiserName`, `auth` (from `is_organiser`), `claimable`, `allowMemberCalendars` and `addPolicyAvailable`, then renders the calendar grid. |
-| `openAddCalModal()` / `addCalendarToHub(cal, btn)` | 1029 / 1076 | **Add one of my calendars** picker: lists calendars you organise outside a Hub, then POST `add_calendar_to_group`. |
-| `initViewMode()` | 1097 | `Account.require()`, account badge, then `loadHubView()`. |
-| `initCreateMode()` | 1128 | `Account.require()`, profile name as the organiser name placeholder, then `initCreateFeatures()`. |
-| `initCreateFeatures()` | 1137 | One `get_site_config` call, then shows the add policy and emoji switches. |
-| `init()` | 1184 | Picks create or view mode on `DOMContentLoaded`. |
+| `showSaveHubPanel(meta)` | 511 | Post-create modal: copy, download, share, email, poster, ack checkbox. |
+| `createHub()` | 565 | POST `create_group` (optional `organiser_name`, `access_emoji`, `allow_member_calendars`), then show the save panel. |
+| `renderCalendarGrid()` | 626 | Lists child calendars with links to `calendar.html?c=`; **Remove** only when `can_remove`. |
+| `updateHubPublicUI()` | 692 | Link bar, copy handlers, Create new calendar link, and hides the add/create row for non-organisers when adds are closed. |
+| `updateOrganiserUI()` | 731 | "Organiser: X (you)" badge, organiser-only Share/Email/Poster/Download/Settings/Remove, and the **Claim this Hub** button for old Hubs. |
+| `loadHubView()` | 934 | GET `group_meta`, sets `organiserName`, `auth` (from `is_organiser`), `claimable`, `allowMemberCalendars` and `addPolicyAvailable`, then renders the calendar grid. |
+| `openAddCalModal()` / `addCalendarToHub(cal, btn)` | 1087 / 1134 | **Add one of my calendars** picker: lists calendars you organise outside a Hub, then POST `add_calendar_to_group`. |
+| `initViewMode()` | 1155 | `Account.require()`, account badge, then `loadHubView()`. |
+| `initCreateMode()` | 1186 | `Account.require()`, profile name as the organiser name placeholder, then `initCreateFeatures()`. |
+| `initCreateFeatures()` | 1195 | One `get_site_config` call, then shows the add policy and emoji switches. |
+| `init()` | 1242 | Picks create or view mode on `DOMContentLoaded`. |
 
 ---
 
@@ -481,7 +501,7 @@ Loaded on every page after `passkey.js`. Exposes `window.Account`. Builds everyt
 | `renderSignInBadge(parent, onClick)` | 385 | Signed-out **Sign in** button in the badge spot (`acct-badge acct-badge-signin`, `login` icon). Calls `fitBadgeToHead()`. |
 | `logout()` | 396 | POST `account_logout`. |
 
-## account.js (~600 lines)
+## account.js (~620 lines)
 
 Profile page (`account.html`).
 
@@ -493,18 +513,36 @@ Profile page (`account.html`).
 | `saveProfile(form, errorEl, body)` | 89 | POST `account_update`; reports `renamed` / `conflicts`. |
 | `initSetup()` | 105 | First-time setup form: username + profile name, then back to the page the person came from. |
 | `initProfile()` | 122 | Profile form (name and private username). |
-| `calendarActions(c)` | 153 | Row buttons: **Hub** (`.acct-btn-ghost`, organisers; icon-only below 600px) opening the Move to a Hub window, **Delete calendar** (`.acct-btn-danger`) for organisers, **Leave calendar** (`.acct-btn-ghost`) for everyone else. |
-| `openHubPicker(c)` / `closeHubPicker()` | 215 / 205 | **Move to a Hub** window: one row per Hub with an add icon (add or move there) or a red delete icon on the Hub it is in now (take it out). Hubs you do not organise with adds closed show a lock and are disabled. |
-| `linkCalendarToHub(c, h, btn)` / `unlinkCalendarFromHub(c, btn)` | 286 / 323 | POST `add_calendar_to_group` / `remove_calendar_from_group` from the picker, reloading the memberships. |
-| `leaveCalendar(c, title, btn)` | 344 | Confirms, POSTs `account_leave_calendar`, reloads the list and reports into `#calendarStatus`. The calendar stays for everyone else; opening the link again joins with a blank calendar. |
-| `deleteCalendar(c, title, btn)` | 362 | Confirms, POSTs `account_delete_calendar`, reloads the list. Deletes the calendar for everyone; cannot be undone. |
-| `loadMemberships()` | 381 | GET `account_memberships`: calendars (role, name, Hub, "Blocked" tag, row actions) and Hubs (organiser or opened). |
-| `renderMethods(methods)` / `loadMethods()` | 420 / 442 | **Ways to sign in** list with Remove (disabled when only one is left), then redraws the Add buttons. |
-| `removeMethod(m, btn)` | 448 | POST `account_remove_method`. |
-| `addPasskey()` | 463 | `account_passkey_add_begin` -> create -> `account_passkey_add_finish`; "already has a passkey" when the device refuses a duplicate. |
-| `renderAddButtons(linked)` | 481 | **Add sign-in with Google** / **Add sign-in with Facebook** (`oauth_start` with `mode=link`), each hidden when already in `linked`; **Add a passkey on this device** always. |
-| `initSignOutAndDelete()` | 505 | Sign out; delete account (GET `account_delete_preview`, type the username, POST `account_delete`). |
-| `init()` | 558 | Handles `?signin=`, then setup or profile. |
+| `showToast(message)` | 149 | `Account.toast()`, for `save-kit.js`. |
+| `saveKitMeta(c)` | 154 | A calendar row from `account_memberships` as the `meta` object `save-kit.js` expects. |
+| `copyCalendarLink(c)` | 166 | Copies the link (and emoji line); shows it in a prompt when the clipboard is refused. |
+| `iconButton(iconName, colourClass, label, onClick)` | 172 | 44x44 icon-only row button (`.acct-btn-icon`); `label` is the tooltip and `aria-label`. |
+| `calendarActions(c)` | 188 | Row buttons. Organisers: Poster, Copy, Share, Hub (opens the Move to a Hub window) and Delete, all icon-only. Everyone else: **Leave calendar** (`.acct-btn-ghost`). |
+| `openHubPicker(c)` / `closeHubPicker()` | 236 / 226 | **Move to a Hub** window: one row per Hub with an add icon (add or move there) or a red delete icon on the Hub it is in now (take it out). Hubs you do not organise with adds closed show a lock and are disabled. |
+| `linkCalendarToHub(c, h, btn)` / `unlinkCalendarFromHub(c, btn)` | 307 / 344 | POST `add_calendar_to_group` / `remove_calendar_from_group` from the picker, reloading the memberships. |
+| `leaveCalendar(c, title, btn)` | 365 | Confirms, POSTs `account_leave_calendar`, reloads the list and reports into `#calendarStatus`. The calendar stays for everyone else; opening the link again joins with a blank calendar. |
+| `deleteCalendar(c, title, btn)` | 383 | Confirms, POSTs `account_delete_calendar`, reloads the list. Deletes the calendar for everyone; cannot be undone. |
+| `loadMemberships()` | 402 | GET `account_memberships`: calendars (role, name, Hub, "Blocked" tag, row actions) and Hubs (organiser or opened). |
+| `renderMethods(methods)` / `loadMethods()` | 441 / 463 | **Ways to sign in** list with Remove (disabled when only one is left), then redraws the Add buttons. |
+| `removeMethod(m, btn)` | 469 | POST `account_remove_method`. |
+| `addPasskey()` | 484 | `account_passkey_add_begin` -> create -> `account_passkey_add_finish`; "already has a passkey" when the device refuses a duplicate. |
+| `renderAddButtons(linked)` | 502 | **Add sign-in with Google** / **Add sign-in with Facebook** (`oauth_start` with `mode=link`), each hidden when already in `linked`; **Add a passkey on this device** always. |
+| `initSignOutAndDelete()` | 526 | Sign out; delete account (GET `account_delete_preview`, type the username, POST `account_delete`). |
+| `init()` | 579 | Handles `?signin=`, then setup or profile. |
+
+---
+
+## Small page scripts
+
+One file per page or job, because the Content-Security-Policy blocks inline scripts.
+
+| File | Loaded by | Does |
+|------|-----------|------|
+| `page-ui.js` | Help and legal pages | FAQ toggles (`.faq-question`), Back links (`.js-back`) and the live retention period (`.js-retention-days`, from `get_site_config`) |
+| `poster.js` | Calendar and Hub posters | Copy code, Copy link and Print, from `data-copy-link` / `data-copy-code` on `<body>` |
+| `ideas.js` | `ideas.html` | Reads each template card, then adds **Use This Template** and the **Example** buttons set in Admin > Setup |
+| `go/go.js` | `go/index.html` | `extractCalendarToken()` / `extractHubToken()` read a pasted code or link; `go()` opens it |
+| `app-link.js` | `app-link.html` | Signed in: POST `account_app_link_mint`, then opens `whenrufree://auth?code=...`; signed out: offers the sign-in methods |
 
 ---
 
@@ -526,7 +564,7 @@ Browser helper loaded by every page before `account-core.js`. Exposes `window.Pa
 
 ## emoji.js (~420 lines)
 
-Shared access emoji helper loaded by `index.html`, `calendar.html`, `hub.html` and `admin.html`. Exposes `window.AccessEmoji`. The 35 emoji are `\u{...}` escapes (files stay ASCII); the saved value is the list position, so **never reorder the list**.
+Shared access emoji helper loaded by `index.html`, `calendar.html`, `hub.html`, `account.html` and `admin.html`. Exposes `window.AccessEmoji`. The 35 emoji are `\u{...}` escapes (files stay ASCII); the saved value is the list position, so **never reorder the list**.
 
 | Member | Description |
 |--------|-------------|

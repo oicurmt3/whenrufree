@@ -14,7 +14,7 @@ An organiser signs in, creates a calendar with custom time slots, date ranges, a
 
 - Sign in with Google (openid only), Facebook (user ID only) or a passkey (fingerprint, face or screen lock). Only a keyed hash of the provider's ID is stored - never an email, name or photo
 - Private unique username; a profile name used on calendars by default, with a per-calendar override
-- Profile page: edit your name, manage sign-in methods, see all your calendars and Hubs, sign out, delete your account; organisers can delete a calendar and members can leave one (their name and choices are removed)
+- Profile page: edit your name, manage sign-in methods, see all your calendars and Hubs, sign out, delete your account; organisers can print a poster, copy or share the link, move a calendar to a Hub or delete it, and members can leave one (their name and choices are removed)
 - No PINs: the unique link is the invite, and who you are comes from your account. Names and Hubs from before accounts can be claimed once with their old PIN
 - Optional access emoji: the organiser picks 1 of 35 emoji for a calendar or Hub as an invite confirmation; each account picks it once (calendars in a Hub use the Hub's emoji unless they have their own)
 - Anyone signed in with the link can open and join a calendar or Hub; the link is the only access control, so share it only with people you trust
@@ -58,6 +58,8 @@ hub.css          - Hub styles
 go/index.html    - Go to calendar or Hub by code or URL
 index.html       - Calendar creation page
 index.js         - Creation page logic
+save-kit.js      - Calendar link kit: copy, share, email, download, poster (create page and profile page)
+poster.js        - Buttons inside the poster pop-up (Copy code, Copy link, Print)
 index.css        - Creation page styles
 calendar.html    - Calendar view/interaction page
 calendar-*.js    - Calendar logic, 6 files loaded in order: core, users, grid, rank, booking, main
@@ -69,7 +71,7 @@ account.css      - Sign-in panel, badge and profile page styles
 passkey.js       - Passkey browser helper (window.Passkey)
 emoji.js         - Access emoji list, picker, gate popup and grant storage (window.AccessEmoji)
 emoji.css        - Access emoji picker / gate styles
-includes/        - Server-only PHP helpers for api.php (http, data, security, sessions, hubs, accounts, oauth, webauthn, lockout, access, booking, members, reports); blocked by .htaccess
+includes/        - Server-only PHP helpers for api.php (http, data, security, sessions, hubs, accounts, oauth, webauthn, lockout, access, booking, members, reports, app_link); blocked by .htaccess
 migrations/      - SQL migrations (blocked from the web)
 admin.html       - WhenRUFree admin panel
 admin-*.js       - Admin panel logic, 5 files loaded in order: core, calendars, hubs, accounts, setup
@@ -80,6 +82,10 @@ _htaccess        - Apache security rules
 guide.html       - User help page
 faq.html         - FAQ page
 ideas.html       - Template gallery
+ideas.js         - Template gallery buttons
+page-ui.js       - FAQ toggles, Back links and retention days on the help and legal pages
+go/go.js         - Go page logic
+app-link.html/js - Hands a browser sign-in to the Android app with a one-time code
 terms.html       - Terms of service
 privacy.html     - Privacy policy
 robots.txt       - Search engine directives
@@ -93,6 +99,7 @@ robots.txt       - Search engine directives
 - `account_sessions` - Hashed 30-day sign-in sessions
 - `account_access` - Access emoji already picked by an account
 - `account_hubs` - Hubs an account has opened (profile page list)
+- `account_app_links` - Hashed one-time codes that hand a browser sign-in to the Android app
 - `calendars` - Calendar configuration and metadata (`group_id` FK when in a Hub; `hide_names`, `show_organiser_marks`)
 - `groups` - Hub metadata, organiser account (`organiser_account_id`), who may add calendars (`allow_member_calendars`) and, until claimed, the old organiser PIN hash
 - `users` - Names per calendar (`account_id`, `name_custom`, role, `blocked`; old unclaimed names still have a PIN hash)
@@ -102,7 +109,7 @@ robots.txt       - Search engine directives
 - `reports` - Someone reported on a calendar: a snapshot of their name, the reason and details, the reporter's name, and the audience (`organiser` or `super`) that decides it
 - `api_rate_limit` - Per-IP request throttling
 
-The old `user_sessions`, `group_sessions`, `user_passkeys` and `group_passkeys` tables are dropped by `migrations/008_drop_pins.sql` about 90 days after accounts go live.
+The old `user_sessions`, `group_sessions`, `user_passkeys` and `group_passkeys` tables are no longer used. The draft migration that dropped them (008) was removed from the repo on 2026-12-05, so they stay until a new one is written.
 
 ## Security Model
 
@@ -117,6 +124,7 @@ The old `user_sessions`, `group_sessions`, `user_passkeys` and `group_passkeys` 
 - Access emoji: checked server-side before every calendar/Hub request; 3 wrong picks lock that IP for 5 min, then 15 min, 2 hours, 2 days; max 20 wrong picks and 30 unknown codes per IP per hour; grants stored as SHA-256 hashes; the emoji is never sent to visitors
 - Calendar tokens: 8-char URL-safe (new) or 48-char (legacy)
 - All dynamic HTML output escaped
+- Security headers on every response from `.htaccess` (and again in `api.php`): Content-Security-Policy with `script-src 'self'` (no inline scripts), HSTS, `X-Frame-Options: DENY`, `nosniff`, `no-referrer` and Permissions-Policy; HTTP redirects to HTTPS; pages and API replies are `no-store`
 - Prepared statements for all database queries
 - Security event logging to private directory
 - .htaccess blocks direct access to sensitive files

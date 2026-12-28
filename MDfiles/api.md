@@ -24,11 +24,13 @@ Role column: "joined" = the account has a name on the calendar; "organiser" = th
 | `account_logout` | POST | CSRF | - | Sign out on this device |
 | `account_methods` | GET | Account | - | List Google / Facebook / passkey methods |
 | `account_remove_method` | POST | Account | - | Remove one method (`type`, `id`); never the last |
-| `account_memberships` | GET | Account | - | Calendars and Hubs for the profile page |
+| `account_memberships` | GET | Account | - | Calendars and Hubs for the profile page; organiser rows add `created_at`, `booking`, `access_emoji`, `access_hub` |
 | `account_delete_preview` | GET | Account | - | What deleting the account would remove |
 | `account_delete` | POST | Account | - | Delete account and everything it owns (`confirm` = username) |
 | `account_leave_calendar` | POST | Account | joined | Remove your own name and choices from `c`; the calendar stays |
 | `account_delete_calendar` | POST | Account | organiser | Delete `c` for everyone (organiser-audience reports go too; reports about you stay) |
+| `account_app_link_mint` | POST | Account | - | One-time code that hands this sign-in to the Android app (5 minutes) |
+| `account_app_link_exchange` | POST | - | - | App trades `code` for a session token; no CSRF |
 | `account_passkey_signup_begin` / `_finish` | POST | CSRF | - | Create an account with a passkey |
 | `account_passkey_add_begin` / `_finish` | POST | Account | - | Add a passkey to the account |
 | `account_passkey_login_begin` / `_finish` | POST | CSRF | - | Sign in with a passkey (usernameless) |

@@ -27,7 +27,8 @@ Tap your name in the top corner of any page to open your profile (`account.html`
 - Manage **Ways to sign in**: add Google, Facebook or a passkey for this device, or remove one (you always keep at least one). The Google and Facebook buttons disappear once linked; you can add a passkey on each device you use.
 - Your **private username** is fixed at sign-up and only you can see it; it is never shown on calendars. Usernames are 3-20 lowercase letters, numbers or `_`. A few, such as `admin` and `whenrufree`, are reserved.
 - See all your **calendars** and **Hubs** - handy if you lose a link. A calendar where the organiser blocked you shows "Blocked".
-- Leave a calendar you have joined with **Leave calendar** (beside the name): it removes your name and every choice you made, and the calendar stays for everyone else. Organisers see **Delete calendar** on their own calendars instead, which removes it for everyone and stops the link working. Both ask you to confirm first.
+- For each calendar **you organise**, use the icon buttons beside its name: **Poster** (a printable page with the code, link and access emoji), **Copy link**, **Share**, **Hub** (add it to a Hub, move it or take it out) and the red **Delete**, which removes the calendar for everyone and stops the link working. Hold the pointer over an icon to see what it does.
+- Leave a calendar you have joined with **Leave calendar** (beside the name): it removes your name and every choice you made, and the calendar stays for everyone else. Leaving and deleting both ask you to confirm first.
 - **Sign out** of this device.
 - **Delete your account**: shows what will be removed (the calendars and Hubs you organise, and your names on other calendars), then asks you to type your username.
 
@@ -59,11 +60,12 @@ If you used When RU Free with a PIN before accounts, you can claim your old name
    - **Privacy mode**: Open (everyone sees all choices), Hidden (only you see individual choices), or Blind (nobody sees individual choices, and names are private). With Hidden you can also tick **Show everyone who has joined (but not their choices)**, otherwise participants see only themselves, you and how many have joined.
 3. **Organiser name** (optional): leave blank to use your profile name, or type a name just for this calendar. You manage the calendar from this account.
 4. Tap **Create Calendar**.
-5. Save the link from the save panel (copy, download, Share or Email), then continue to your new calendar. It is also listed on your profile page, so you can always find it again. Organiser tools appear whenever you open it signed in to this account, on any device.
+5. Save the link from the save panel (copy, download, Share, Email or Poster), then continue to your new calendar. It is also listed on your profile page, so you can always find it again. Organiser tools appear whenever you open it signed in to this account, on any device.
 
 ### Sharing Your Calendar
 
 - Tap the **Share** icon in the header to copy or share the calendar link.
+- Or open your profile page: every calendar you organise has **Poster**, **Copy link** and **Share** buttons, the same as when you created it.
 - The link looks like: `whenrufree.net/calendar.html?c=3PNpKJTs`
 - The link is the invite: anyone signed in who has it can view the calendar and join.
 - If you set an access emoji, it is added to the copied, shared, emailed and printed link so people know which one to pick.

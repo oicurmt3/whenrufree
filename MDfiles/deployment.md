@@ -1,4 +1,4 @@
-﻿# Deployment Guide
+# Deployment Guide
 
 ## Requirements
 
@@ -17,7 +17,7 @@ Create a MariaDB database and import the schema. The SQL dump is in `perthrel_gr
 -- See dictionary.md for full schema
 -- Tables: calendars, groups, group_sessions, users, availability, user_sessions, api_rate_limit
 -- (migrations add access_grants, access_attempts and the account_* tables;
---  008 later drops group_sessions, user_sessions, user_passkeys, group_passkeys)
+--  group_sessions, user_sessions, user_passkeys and group_passkeys are no longer used)
 ```
 
 After importing, run migrations in order:
@@ -32,7 +32,7 @@ ALTER TABLE calendars
 
 2. **Calendar Hubs** - run `migrations/add_groups.sql` (creates `groups`, `group_sessions`, adds `calendars.group_id`).
 
-3. **Old per-calendar passkeys** - `migrations/001_passkeys.sql` (creates `user_passkeys`, `group_passkeys`). Not needed on a new install; the accounts code no longer uses these tables and migration 008 drops them.
+3. **Old per-calendar passkeys** - `migrations/001_passkeys.sql` (creates `user_passkeys`, `group_passkeys`). Not needed on a new install; the accounts code no longer uses these tables.
 
 4. **Escalating PIN lockout** - run `migrations/002_escalating_lockout.sql` (adds `lockout_level`, `last_locked_at` to `users` and `groups`). Safe to re-run (`ADD COLUMN IF NOT EXISTS`, MariaDB). It is now used only when claiming old PIN names and Hubs.
 
@@ -42,7 +42,7 @@ ALTER TABLE calendars
 
 7. **Accounts** - run `migrations/007_accounts.sql` **before** uploading the accounts code (creates `accounts`, `account_identities`, `account_passkeys`, `account_sessions`, `account_access`, `account_hubs`; adds `users.account_id`, `users.name_custom`, `groups.organiser_account_id`; makes the PIN hashes nullable). Safe to re-run. Until it runs, every page shows "Sign-in is not set up on this server yet".
 
-8. **Drop old PINs** - `migrations/008_drop_pins.sql` is a draft: run it about 90 days after accounts go live, once Admin > Accounts shows few unclaimed names and Hubs. It deletes all remaining PIN hashes (they can no longer be claimed) and drops the old session and passkey tables.
+8. **Drop old PINs** - nothing to run. The draft `migrations/008_drop_pins.sql` was removed from the repo on 2026-12-05. Unclaimed PIN hashes can still be claimed, and the old session and passkey tables stay unused, until a new migration is written.
 
 9. **Hide names and Block** - run `migrations/009_invite_only.sql` (adds `calendars.hide_names`, `users.blocked`). Safe to re-run. Until it runs, the **Show everyone who has joined (but not their choices)** row is hidden on the create page (Hidden calendars keep names private) and nobody can be blocked. Migration 009 also added the Invite only feature (`calendars.invite_only`, `groups.invite_only`, `access_requests`); `migrations/014_drop_invite_only.sql` removes those again.
 
@@ -60,6 +60,7 @@ ALTER TABLE calendars
 
 16. **Reports for everyone** - run `migrations/016_report_audience.sql` (adds `reports.audience`, `target_role`, `reporter_user_id`, `reporter_name`, `calendar_title`, `outcome` and an index). Safe to re-run. Until it runs, member reporting and the organiser **Reports** inbox are hidden and the organiser's **Manage person** menu no longer offers Report; blocking, deleting and the existing WhenRUFree admin reports keep working.
 17. **Hub add policy** - run `migrations/017_hub_add_policy.sql` (adds `groups.allow_member_calendars`, default 0). Safe to re-run. Until it runs, every Hub only accepts calendars from its organiser and the **Let other people add their own calendars** switch is hidden on the create form and in Hub settings.
+18. **App sign-in codes** - `migrations/018_app_link.sql` (creates `account_app_links`). Optional: `includes/app_link.php` creates the same table the first time a code is made, as long as the database user may create tables.
 
 And fix the known column width issue:
 
@@ -173,7 +174,7 @@ After signing in on the site, find your account's ID in **Admin > Accounts** and
 
 Upload all project files to the web-accessible directory (e.g. `/home/perthrel/public_html/grape/` or equivalent subfolder on sandgroper.net).
 
-Include the whole `includes/` folder (`http.php`, `data.php`, `security.php`, `sessions.php`, `hubs.php`, `accounts.php`, `oauth.php`, `webauthn.php`, `lockout.php`, `access.php`, `booking.php`, `.htaccess`); `api.php` stops with a fatal error if any is missing. Every page needs `passkey.js`, `account-core.js` and `account.css`; the profile page is `account.html` + `account.js`. The calendar page needs all six `calendar-*.js` files and the admin panel all five `admin-*.js` files.
+Include the whole `includes/` folder (`http.php`, `data.php`, `security.php`, `sessions.php`, `hubs.php`, `accounts.php`, `oauth.php`, `webauthn.php`, `lockout.php`, `access.php`, `booking.php`, `members.php`, `reports.php`, `app_link.php`, `.htaccess`); `api.php` stops with a fatal error if any is missing. Every page needs `passkey.js`, `account-core.js` and `account.css`; the profile page is `account.html` + `account.js`, and it shares `emoji.js` and `save-kit.js` with the create page. Posters load `poster.js`; the help and legal pages load `page-ui.js`; Templates, Go and the app hand-off page load `ideas.js`, `go/go.js` and `app-link.js`. The calendar page needs all six `calendar-*.js` files and the admin panel all five `admin-*.js` files.
 
 Rename `_htaccess` to `.htaccess`.
 
@@ -189,13 +190,15 @@ Set up the cleanup script to run daily:
 0 3 * * * /usr/bin/php /home/perthrel/public_html/grape/cleanup.php >> /home/perthrel/grape_private/logs/cleanup.log 2>&1
 ```
 
-This handles: inactive calendar and Hub deletion, rate limit table pruning, claim lockout resets, resetting the lockout escalation after 30 days without a lockout, deleting expired access emoji grants and old wrong-pick counters, and (step 10) expired account sessions, abandoned passkey sign-ups, emoji picks for deleted calendars/Hubs, and accounts unused for `accounts.inactive_days` that have no calendars or Hubs, and (step 11) closed reports kept for `accounts.reports_keep_days` (default 180) as an audit trail. Open reports are never touched. Steps 3 and 6 (old PIN sessions) are skipped once migration 008 has run.
+This handles: inactive calendar and Hub deletion, rate limit table pruning, claim lockout resets, resetting the lockout escalation after 30 days without a lockout, deleting expired access emoji grants and old wrong-pick counters, and (step 10) expired account sessions, abandoned passkey sign-ups, emoji picks for deleted calendars/Hubs, and accounts unused for `accounts.inactive_days` that have no calendars or Hubs, and (step 11) closed reports kept for `accounts.reports_keep_days` (default 180) as an audit trail. Open reports are never touched. Steps 3 and 6 (old PIN sessions) are skipped if those tables no longer exist.
 
 ## Security Checklist
 
 - [ ] Config file is outside webroot (`/home/perthrel/grape_private/config.php`)
 - [ ] `.htaccess` blocks `cleanup.php`, `config.php`, `error_log`, `*.sql`
 - [ ] `includes/.htaccess` (`Require all denied`) is uploaded
+- [ ] `.htaccess` security headers are active: `curl -sD - -o NUL https://whenrufree.net/index.html` shows `Content-Security-Policy`, `X-Frame-Options`, `Referrer-Policy` and `Cache-Control: no-store`, and `http://` redirects to `https://` (needs mod_headers and mod_rewrite)
+- [ ] No page has inline scripts or `onclick=` attributes: the policy is `script-src 'self'`, so the browser blocks them
 - [ ] HTTPS is enabled and HSTS header is active (browsers only allow passkeys over HTTPS, and the account cookie is Secure)
 - [ ] PHP `openssl` extension is enabled (needed to verify passkey signatures) and `curl` is enabled (Google / Facebook)
 - [ ] `accounts.pepper` is set to 64+ random hex characters and backed up with the config
@@ -222,12 +225,14 @@ All files must use plain ASCII only. No em dashes, curly quotes, or Unicode char
 3. Clear browser cache if CSS/JS changed (or use versioned query strings)
 4. No build step required
 5. When files are renamed or split, delete the old ones from the server too. The 2026-09-27 split replaced `calendar.js` with `calendar-core.js`, `calendar-users.js`, `calendar-grid.js`, `calendar-rank.js`, `calendar-booking.js`, `calendar-main.js`, and `admin.js` with `admin-core.js`, `admin-calendars.js`, `admin-hubs.js`, `admin-setup.js`; `api.php` now needs `includes/http.php`, `data.php`, `security.php`, `sessions.php` and `hubs.php`. Upload `api.php` together with the new includes, and the HTML pages together with their new scripts.
-6. **Accounts release:** run migration 007, add the `accounts` block to `config.php`, then upload `api.php`, all of `includes/` (new `accounts.php`, `oauth.php`), `cleanup.php`, every HTML page, `account.html`, `account.js`, `account-core.js`, `account.css`, `passkey.js`, the `calendar-*.js`, `admin-*.js` (new `admin-accounts.js`), `hub.js`, `index.js` and the CSS files. Existing PIN names and Hubs keep working as "claimable" until migration 008.
+6. **Accounts release:** run migration 007, add the `accounts` block to `config.php`, then upload `api.php`, all of `includes/` (new `accounts.php`, `oauth.php`), `cleanup.php`, every HTML page, `account.html`, `account.js`, `account-core.js`, `account.css`, `passkey.js`, the `calendar-*.js`, `admin-*.js` (new `admin-accounts.js`), `hub.js`, `index.js` and the CSS files. Existing PIN names and Hubs keep working as "claimable".
 7. **Invite only release:** run migration 009, then upload `api.php`, `cleanup.php`, `includes/` (new `members.php`; changed `access.php`, `accounts.php`, `data.php`, `security.php`), every HTML page (new `?v=` cache-busters), `account-core.js`, `account.js`, `emoji.js`, `calendar-core.js`, `calendar-users.js`, `hub.js`, `index.js`, `admin-core.js`, `admin-calendars.js`, `admin-hubs.js` and the CSS files (`account.css`, `calendar.css`, `hub.css`, `index.css`, `admin.css`). No config changes.
 8. **2026-10-09 release** (signed-out home page, People view with eye toggle, rename in People, organiser marks, compact account badge, template privacy / join): run migration 010, then upload `api.php`, `includes/data.php`, `includes/security.php`, `index.html`, `hub.html`, `calendar.html`, `account.html`, `admin.html`, `go/index.html`, `faq.html`, `guide.html`, `ideas.html`, `privacy.html`, `account-core.js`, `account.css`, `index.js`, `hub.js`, `admin-setup.js`, `calendar-core.js`, `calendar-users.js`, `calendar-grid.js`, `calendar-main.js` and `calendar.css`. No config changes.
 9. **2026-10-10 release** (Manage person menu, reports, private usernames): run migration 011, then upload `api.php`, `includes/data.php`, `includes/members.php`, `includes/reports.php`, `includes/security.php`, `cleanup.php`, `calendar.html`, `calendar.css`, `calendar-core.js`, `calendar-users.js`, `calendar-main.js`, `account.html`, `account-core.js`, `account.js`, `hub.html`, `hub.js`, `admin.html`, `admin-reports.js`, `admin-core.js`, `admin.css`, `index.html`, `go/index.html`, `faq.html`, `guide.html`, `privacy.html` and `ideas.html`. No config changes.
 10. **Invite only removal** (the link is the only access control): run migration 014, then upload `api.php`, `cleanup.php`, `includes/access.php`, `includes/accounts.php`, `includes/members.php`, `includes/security.php`, `index.html`, `index.js`, `index.css`, `calendar.html`, `calendar-core.js`, `calendar-users.js`, `calendar.css`, `hub.html`, `hub.js`, `hub.css`, `account.html`, `account-core.js`, `account.js`, `account.css`, `admin-core.js`, `admin-calendars.js`, `admin-hubs.js`, `admin.css`, `faq.html`, `guide.html`, `ideas.html` and `privacy.html`. No config changes.
 11. **2026-10-17 release** (reports for everyone, profile leave / delete, test users in the WhenRUFree admin panel, template examples in Setup, Hub add policy, organiser / admin wording): run migrations 015, 016 and 017, then upload `api.php`, `cleanup.php`, `includes/accounts.php`, `includes/data.php`, `includes/hubs.php`, `includes/reports.php`, `includes/security.php`, `calendar.html`, `calendar.css`, `calendar-core.js`, `calendar-users.js`, `calendar-grid.js`, `calendar-booking.js`, `calendar-main.js`, `account.html`, `account.css`, `account-core.js`, `account.js`, `hub.html`, `hub.css`, `hub.js`, `admin.html`, `admin.css`, `admin-accounts.js`, `admin-hubs.js`, `admin-reports.js`, `admin-setup.js`, `index.html`, `index.js`, `index.css`, `page.css`, `go/index.html`, `ideas.html`, `faq.html`, `guide.html`, `privacy.html` and `terms.html`. No config changes.
+12. **2026-12-27 release** (security headers, scripts moved out of the HTML): upload the new `page-ui.js`, `poster.js`, `ideas.js`, `app-link.js` and `go/go.js` first, then `index.js`, `hub.js`, `admin.css`, `api.php`, `share.php`, `app-link.html`, `color-palette.html`, `faq.html`, `go/index.html`, `guide.html`, `hub.html`, `ideas.html`, `index.html`, `privacy.html`, `terms.html` and `admin.html`, and `.htaccess` last, because its policy blocks the old inline scripts. No migration or config changes.
+13. **2026-12-28 release** (poster, copy and share on the profile page, Hub toolbar at 800px): upload `includes/accounts.php`, the new `save-kit.js`, `account.css`, `account.js`, `hub.css`, `index.js`, then `account.html`, `hub.html` and `index.html`. No migration or config changes.
 
 ## Monitoring
 

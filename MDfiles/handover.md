@@ -12,7 +12,7 @@ This is a no-framework, no-build-step web application. Core pages: index (create
 Browser                     Server
 ------                      ------
 index.html  ----POST----->  api.php?action=create_calendar
-  index.js                    |
+  index.js, save-kit.js       |
   index.css                   v
                            MariaDB (accounts, account_*, calendars,
 calendar.html <--GET----    users, availability, api_rate_limit)
@@ -20,7 +20,7 @@ calendar.html <--GET----    users, availability, api_rate_limit)
   calendar.css                |
                            cleanup.php (cron, daily)
 account.html
-  account.js               Google / Facebook (oauth_start -> provider
+  account.js, save-kit.js  Google / Facebook (oauth_start -> provider
 every page:                  -> oauth_google / oauth_facebook)
   passkey.js, account-core.js, account.css
 admin.html
@@ -36,7 +36,7 @@ Everyone signs in (Google, Facebook or a passkey) before they can open, join or 
 
 - **Data kept:** private username, profile name, HMAC-SHA-256 (with `accounts.pepper`) of each Google `sub` / Facebook app-scoped `id`, passkey public keys, memberships. Never an email, real name or photo. Google is asked only for `openid`; Facebook only for `public_profile` (its minimum), and only the `id` is read.
 - **Names:** `users.name_custom = 0` means the name follows the profile name (updated by `accountUpdateProfile()` when the profile name changes); 1 means a per-calendar override. One name per account per calendar (`ux_users_cal_account`).
-- **Claiming:** names and Hubs from before accounts keep their PIN hash (`account_id` / `organiser_account_id` NULL) until someone claims them once with `claim_name` / `claim_hub`; the PIN hash is then set to NULL. `migrations/008_drop_pins.sql` (about 90 days after launch) removes the rest.
+- **Claiming:** names and Hubs from before accounts keep their PIN hash (`account_id` / `organiser_account_id` NULL) until someone claims them once with `claim_name` / `claim_hub`; the PIN hash is then set to NULL. Unclaimed hashes stay: the draft `migrations/008_drop_pins.sql` was removed on 2026-12-05 and has not been replaced, although `privacy.html` says unclaimed PINs are deleted after a transition period.
 - **Sessions:** 64-hex cookie, SHA-256 in `account_sessions`, 30 days, renewed at most once a day (`accountCurrent()`), SameSite=Lax so the provider redirect back keeps it.
 - **OAuth:** `includes/oauth.php`. `oauth_start` sets the signed `wruf_oauth` cookie (10 minutes: state, OIDC nonce, PKCE verifier, mode, return path) and redirects; `oauth_google` / `oauth_facebook` verify it, exchange the code with cURL, and sign in or link. Results come back as `?signin=` (see `Account.SIGNIN_MESSAGES`).
 - **Passkeys:** discoverable credentials in `account_passkeys` (`residentKey: 'required'`, user handle `webauthnAccountUserHandle()`), so sign-in needs no username (`webauthnDiscoverOptions()` / `webauthnDiscoverFinish()`). Adding one sends the account's existing passkeys as `excludeCredentials`, so a device that already has one refuses (`Passkey.isDuplicate()`); that's why the profile page always shows **Add a passkey on this device** but hides **Add sign-in with Google / Facebook** once linked.
@@ -50,6 +50,10 @@ The calendar page and the admin panel are split into several classic `<script>` 
 - Never declare the same top-level name (`function`, `let`, `const`) in two files of the same page. A duplicate is a SyntaxError that stops that whole file.
 
 When adding a file, add its `<script>` tag in the right place with a `?v=` cache-buster, and list it in `js_functions.md`.
+
+### No inline scripts (Content-Security-Policy)
+
+`.htaccess` sends `script-src 'self'` on every page, and `api.php` repeats it on JSON replies. The browser therefore blocks inline `<script>` blocks, `onclick=` attributes and scripts from other sites: put code in a `.js` file and wire it with `addEventListener`. Inline styles are still allowed. Posters are Blob pages that inherit the policy, so they load `/poster.js` and read their text from `data-copy-link` / `data-copy-code` on `<body>`. Anything loaded from another host (an image, a font, a `fetch`) needs a change to the policy in both places. Browsers keep CSS and JS for 7 days, so bump `?v=` on every changed file; HTML and PHP are `no-store`.
 
 ## Key Design Decisions
 
@@ -93,6 +97,7 @@ When an organiser locks in a date+slot, the calendar enters a "frozen" state. Th
 | `includes/oauth.php` | Google / Facebook sign-in: provider config, signed state cookie, authorize URL, code exchange, callback |
 | `includes/webauthn.php`, `lockout.php`, `access.php`, `booking.php` | Account passkeys, escalating claim lockout, access emoji, booking rules (see below) |
 | `includes/members.php` | Block and private names: `membersGate()`, `membersCalendarBlocked()`, `membersNamesHidden()` (see below) |
+| `includes/app_link.php` | One-time codes that hand a browser sign-in to the Android app: `appLinkMint()`, `appLinkExchange()` (see `app-link.html`) |
 | `includes/reports.php` | Reports: `reportReasons()`, `reportAudienceFor()` (who decides), `reportCreate()`, `reportList()` (WhenRUFree admin), `reportListForOrganiser()`, `reportsOpenCount*()`, `reportRecentId()` (dedupe + cooldown), `reportClose()`, `reportEscalate()`, `reportsDeleteForCalendar()` (see below) |
 
 Each include declares `strict_types=1`, like `api.php`. `logSecurityEvent()` writes to `grape_private/logs/` next to the webroot (the path is relative to `includes/`, so it uses `dirname(__DIR__)`).
@@ -129,7 +134,7 @@ Loaded by `admin.html` in this order: `admin-core.js` (password or account login
 
 ### account-core.js, account.js (~620 lines)
 
-`account-core.js` (`window.Account`) loads on every page after `passkey.js`: `require()` (resolves with `account_me` once signed in and set up, otherwise shows the sign-in panel or goes to `account.html`), `handleApiError()` (for `ACCOUNT_REQUIRED` / `ACCOUNT_SETUP` from any call), `renderBadge()` (name link to the profile page), `renderSignInBadge()` (signed-out **Sign in** button, home page); beside a title in `.acct-page-head` both shrink to an icon-only badge (`fitBadgeToHead()`, class `acct-head-compact`) instead of wrapping under the `h1`, `showSignIn(info, opts)` (`opts.dismissible` adds a close button, Escape and backdrop close), `toast()`, `logout()`. `account.js` runs `account.html`: first-time setup (username + profile name), profile edit, calendars and Hubs lists, sign-in methods (add / remove), sign out, delete account. `checkExistingSession()` runs on `DOMContentLoaded` so every tab file is loaded first.
+`account-core.js` (`window.Account`) loads on every page after `passkey.js`: `require()` (resolves with `account_me` once signed in and set up, otherwise shows the sign-in panel or goes to `account.html`), `handleApiError()` (for `ACCOUNT_REQUIRED` / `ACCOUNT_SETUP` from any call), `renderBadge()` (name link to the profile page), `renderSignInBadge()` (signed-out **Sign in** button, home page); beside a title in `.acct-page-head` both shrink to an icon-only badge (`fitBadgeToHead()`, class `acct-head-compact`) instead of wrapping under the `h1`, `showSignIn(info, opts)` (`opts.dismissible` adds a close button, Escape and backdrop close), `toast()`, `logout()`. `account.js` runs `account.html`: first-time setup (username + profile name), profile edit, calendars and Hubs lists (icon-only Poster, Copy, Share, Hub and Delete buttons on calendars you organise, **Leave calendar** on the rest), sign-in methods (add / remove), sign out, delete account. `checkExistingSession()` runs on `DOMContentLoaded` so every tab file is loaded first.
 
 ### calendar.css (~1,650 lines)
 
@@ -142,23 +147,29 @@ Organised in sections:
 - Chosen/frozen state
 - Responsive breakpoint at 700px
 
-### index.js (~2,100 lines)
+### index.js (~2,050 lines)
 
 Calendar creation form logic. Manages slots repeater, status repeater, date range picker, category toggles, and template URL parsing. Signed in, it shows the account badge and the optional organiser name defaults to the profile name; signed out, the form is a preview and `guardFormUntilSignedIn()` opens the closable sign-in panel on any tap (Hub links and unfinished set-up use `Account.require()`). Sends `create_calendar` and redirects to calendar.html. When opened with `?g=TOKEN`, loads Hub context via `group_meta` and passes `group_token` on create (no Hub organiser needed).
 
-### hub.js (~960 lines)
+### save-kit.js (~325 lines)
 
-Hub create and view page. Post-create save panel (copy, download, share, email, poster). Public link bar; organiser-only Share/Email (icon-only), Poster, Download, Settings and Remove, shown when `group_meta` says `is_organiser`. Old Hubs show **Claim this Hub** (`claim_hub`). See `js_functions.md` for function catalogue.
+`calendarSaveKit`: the copy, share, email, `.txt` and poster output for a calendar link. Used by the save panel on the create page (`index.js`) and by the organiser buttons on the profile page (`account.js`), so the two always match. Load it after `emoji.js` and before the page's own script, which must define `showToast(message)`. The profile page passes the `created_at` from `account_memberships`, so an older calendar's poster shows its real created date; a new calendar uses today. The Hub has its own copy of this logic (`hubSaveKit` in `hub.js`).
+
+`openCalendarPosterPopup()` must not pass `noopener` to `window.open()`: that always returns `null`, which reads as a blocked pop-up. It sets `w.opener = null` afterwards instead. `hubSaveKit.openHubPosterPopup()` still passes it, so the Hub can say "Allow pop-ups" when the poster did open.
+
+### hub.js (~1,260 lines)
+
+Hub create and view page. Post-create save panel (copy, download, share, email, poster). Public link bar; organiser-only Share/Email (icon-only), Poster, Download, Settings and Remove, shown when `group_meta` says `is_organiser`. At 800px and below every button in that bar is icon-only (`.hub-link-btn-row` in `hub.css`). Old Hubs show **Claim this Hub** (`claim_hub`). See `js_functions.md` for function catalogue.
 
 ### cleanup.php (~490 lines)
 
 CLI-only cron script. Operations include:
 1. Delete calendars inactive for N days (Admin Setup or config; default 40). Respects `never_expires`.
 2. Delete Hubs inactive for M days (separate `hub_inactive_days`; default follows calendar setting). Respects Hub `never_expires`; detaches child calendars.
-3. Delete expired old PIN user sessions (skipped once migration 008 drops the table)
+3. Delete expired old PIN user sessions (skipped if the table is gone)
 4. Prune old rate limit entries
 5. Reset expired claim lockouts (old names); keeps `lockout_level`
-6. Delete expired old Hub organiser sessions (skipped once migration 008 drops the table)
+6. Delete expired old Hub organiser sessions (skipped if the table is gone)
 7. Reset expired claim lockouts (old Hubs)
 8. Reset `lockout_level` after `pin_lockout.reset_after_days` (default 30) without a lockout; skipped until migration 002 is applied
 9. Delete expired / orphaned `access_grants` and `access_attempts` rows unlocked and idle for `access_emoji.attempts_keep_days` (default 30); skipped until migration 003 is applied
@@ -257,7 +268,7 @@ See the "Adding a Category" Word document. Two files: `CATEGORY_META` in calenda
 - Challenges live in the PHP session (`$_SESSION['wruf_webauthn']`), 5-minute TTL, single-use.
 - Passkeys are domain-bound: whenrufree.net and sandgroper.net passkeys are separate. Leave `webauthn.rp_id` unset unless you want to pin one domain.
 - Browser: `passkey.js` (`window.Passkey`: `create`, `get`, `deviceLabel`, `isCancel`, `isDuplicate`, `signalRemoved`), used by `account-core.js` and `account.js`.
-- The old per-calendar tables `user_passkeys` / `group_passkeys` are no longer read and are dropped by migration 008.
+- The old per-calendar tables `user_passkeys` / `group_passkeys` are no longer read; no migration drops them.
 - Local test: there is no automated test suite in the repo. Verification was done with a throwaway PHP script that emulates an authenticator. On Windows PHP, `openssl_pkey_new()` needs `OPENSSL_CONF` pointing at `extras/ssl/openssl.cnf`.
 
 ## Built: Access Emoji
