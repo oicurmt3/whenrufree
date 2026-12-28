@@ -13,6 +13,7 @@
   --acct-primary: #3f51b5;
   --acct-primary-dark: #303f9f;
   --acct-danger: #b00020;
+  --acct-success: #2e7d32;
   --acct-radius: 10px;
 }
 
@@ -165,6 +166,7 @@ body.acct-locked {
 .acct-btn-secondary { background: #e8eaf6; color: var(--acct-primary-dark); border-color: #c5cae9; }
 .acct-btn-ghost { background: #fff; color: var(--acct-text); border-color: var(--acct-border); }
 .acct-btn-danger { background: var(--acct-danger); color: #fff; }
+.acct-btn-hub { background: var(--acct-success); color: #fff; }
 .acct-btn-facebook {
   gap: 10px;
   padding: 0 12px;

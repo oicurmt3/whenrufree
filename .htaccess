@@ -1,5 +1,8 @@
 SetEnv GRAPE_CONFIG_PATH /home/perthrel/grape_private/config.php
 
+# Never list the files in a folder that has no index page
+Options -Indexes
+
 # -------------------------------------------------------------------------
 # HTTPS, then the browser security headers for every response.
 # api.php also sets the same headers, so a missing module cannot drop them

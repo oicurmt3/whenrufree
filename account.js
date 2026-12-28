@@ -198,7 +198,7 @@ function calendarActions(c) {
         () => copyCalendarLink(c)),
       iconButton('share', 'acct-btn-secondary', `Share ${title}`,
         () => calendarSaveKit.shareCalendarLink(saveKitMeta(c))),
-      iconButton('hub', 'acct-btn-secondary', c.hub ? `Move ${title} to another Hub` : `Add ${title} to a Hub`,
+      iconButton('hub', 'acct-btn-hub', c.hub ? `Move ${title} to another Hub` : `Add ${title} to a Hub`,
         () => openHubPicker(c)),
       iconButton('delete', 'acct-btn-danger', `Delete ${title} for everyone`,
         (btn) => deleteCalendar(c, title, btn))
