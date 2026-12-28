@@ -538,7 +538,7 @@
             <h2><span class="material-symbols-outlined">delete_history</span> Auto-delete</h2>
           </div>
           <p class="setup-hint">
-            Calendars with no Submit/Save activity (i.e. no <code>last_activity</code> update) for this many days will be automatically deleted by the daily cleanup job.
+            Calendars are deleted by the cleanup job once their last date passed more than this many days ago and there has been no Submit/Save activity (<code>last_activity</code>) for this many days.
             <strong>Permanent calendars are always protected</strong> regardless of this setting &mdash; toggle the <em>Permanent</em> switch on the <strong>Calendars</strong> tab to keep a specific calendar forever.
           </p>
 
@@ -549,7 +549,7 @@
           </div>
 
           <p class="setup-hint" style="margin-top:16px;">
-            Hubs with no activity for this many days are automatically deleted by the same cleanup job.
+            Hubs with no activity for this many days are automatically deleted by the same cleanup job, unless a calendar in them still has dates to come.
             Activity includes Submit/Save on linked calendars, Hub management actions,
             and opening a calendar from the Hub list.
             Child calendars are <strong>detached</strong>, not deleted.

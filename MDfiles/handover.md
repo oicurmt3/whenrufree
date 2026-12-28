@@ -164,8 +164,8 @@ Hub create and view page. Post-create save panel (copy, download, share, email, 
 ### cleanup.php (~490 lines)
 
 CLI-only cron script. Operations include:
-1. Delete calendars inactive for N days (Admin Setup or config; default 40). Respects `never_expires`.
-2. Delete Hubs inactive for M days (separate `hub_inactive_days`; default follows calendar setting). Respects Hub `never_expires`; detaches child calendars.
+1. Delete calendars inactive for N days (Admin Setup or config; default 40) whose `end_date` also passed more than N days ago, so nothing is deleted before its event. Rows without an `end_date` go by activity only. Respects `never_expires`.
+2. Delete Hubs inactive for M days (separate `hub_inactive_days`; default follows calendar setting), unless a calendar in the Hub still has dates to come. Respects Hub `never_expires`; detaches child calendars.
 3. Delete expired old PIN user sessions (skipped if the table is gone)
 4. Prune old rate limit entries
 5. Reset expired claim lockouts (old names); keeps `lockout_level`

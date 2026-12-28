@@ -7,7 +7,8 @@
  *   0 3 * * * /usr/bin/php /path/to/cleanup.php >> /var/log/grape_cleanup.log 2>&1
  *
  * Responsibilities:
- *  1) Delete calendars inactive for N days (based on last_activity/created_at).
+ *  1) Delete calendars inactive for N days (based on last_activity/created_at) whose last date
+ *     also passed more than N days ago, so nothing goes before its event.
  *     The retention threshold is read from the site_config table first
  *     (Admin -> Setup Page -> Auto-delete), then falls back to
  *     $config['retention']['inactive_days'] in config.php, then 40 days.
@@ -15,7 +16,7 @@
  *  2) Delete Hubs inactive for M days (separate threshold: hub_inactive_days).
  *     Hub last_activity is updated by Hub management actions, by Submit/Save
  *     on linked calendars, and when a calendar is opened from the Hub page. Child calendars are detached, not deleted.
- *     Hubs with never_expires = 1 are always protected.
+ *     Hubs with never_expires = 1, or with a calendar that still has dates to come, are kept.
  *  3) Delete expired user sessions
  *  4) Delete old API rate limit entries (auto-prune to prevent table bloat)
  *  5) Reset expired PIN lockouts (cleanup failed_attempts/locked_until)
@@ -219,7 +220,8 @@ echo "Config: calendar_retention={$retentionDays} days (source: {$retentionSourc
 // Calendars are deleted if:
 //   - never_expires is FALSE (0), AND
 //   - last_activity is NULL AND created_at is older than retention period, OR
-//   - last_activity is older than retention period
+//   - last_activity is older than retention period,
+//   - AND the last date passed at least as long ago (rows without a last date go by activity only)
 // Foreign key cascades will automatically delete associated users, sessions, and availability.
 // Note: Calendars with never_expires = 1 are protected from automatic deletion.
 try {
@@ -232,11 +234,12 @@ try {
                 OR
                 (last_activity IS NOT NULL AND last_activity < (NOW() - INTERVAL :days DAY))
             )
+            AND (end_date IS NULL OR end_date < (CURDATE() - INTERVAL :days DAY))
     ";
     $stmt = $pdo->prepare($sqlCalendars);
     $stmt->execute([':days' => $retentionDays]);
     $stats['calendars_deleted'] = $stmt->rowCount();
-    echo "[1] Calendars deleted (inactive >{$retentionDays} days): {$stats['calendars_deleted']}\n";
+    echo "[1] Calendars deleted (inactive and finished >{$retentionDays} days): {$stats['calendars_deleted']}\n";
 
     // Count permanent calendars for reference
     $stmtPerm = $pdo->query("SELECT COUNT(*) AS cnt FROM calendars WHERE never_expires = 1");
@@ -252,7 +255,8 @@ try {
 // Hubs are deleted if:
 //   - never_expires is FALSE (0), AND
 //   - last_activity is NULL AND created_at is older than hub retention period, OR
-//   - last_activity is older than hub retention period
+//   - last_activity is older than hub retention period,
+//   - AND no calendar in the Hub still has dates to come
 // Child calendars are detached (group_id set NULL) via FK ON DELETE SET NULL.
 // Hubs with never_expires = 1 are protected from automatic deletion.
 try {
@@ -264,6 +268,9 @@ try {
                 (last_activity IS NULL AND created_at < (NOW() - INTERVAL :days DAY))
                 OR
                 (last_activity IS NOT NULL AND last_activity < (NOW() - INTERVAL :days DAY))
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM calendars c WHERE c.group_id = `groups`.id AND c.end_date >= CURDATE()
             )
     ";
     $stmt = $pdo->prepare($sqlGroups);

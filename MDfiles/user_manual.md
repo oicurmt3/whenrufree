@@ -255,7 +255,7 @@ The privacy mode is shown by an icon next to the calendar title (eye, hidden eye
 ## Tips
 
 - Sign out on shared computers (profile page > **Sign out**).
-- Calendars are deleted automatically after a period with no saves by anyone, and Hubs after a period with no activity (40 days each unless changed in Admin > Setup; the Guide and FAQ show the current numbers). Calendars in a deleted Hub stay. The organiser can ask the WhenRUFree admin to make either permanent.
+- Calendars are deleted automatically once their last date and their last save are both more than a set number of days ago, so never before the event. Hubs are deleted after a period with no activity, but not while a calendar in them still has dates to come (40 days each unless changed in Admin > Setup; the Guide and FAQ show the current numbers). Calendars in a deleted Hub stay. The organiser can ask the WhenRUFree admin to make either permanent.
 - Accounts with no calendars or Hubs are deleted after 2 years without use.
 - Slot and option names support letters, numbers, spaces, apostrophes, and hyphens. Max 20 characters.
 - Names support letters, numbers, spaces, apostrophes, and hyphens. Max 32 characters.

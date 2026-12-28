@@ -376,10 +376,10 @@
         <span class="material-symbols-outlined faq-icon">expand_more</span>
       </div>
       <div class="faq-answer">
-        <p>Calendars with no activity (saves) are automatically deleted after <span class="js-retention-days" data-default="40">40</span> days 
-        to reduce data storage. Make sure someone saves their availability periodically to keep 
-        the calendar active, or export your results before the calendar expires.</p>
-        <p>Hubs with no activity for <span class="js-hub-retention-days">40</span> days are deleted too. The calendars in them are not deleted with the Hub.</p>
+        <p>A calendar is deleted automatically once its last date was more than <span class="js-retention-days" data-default="40">40</span> days ago
+        and nobody has saved for <span class="js-retention-days" data-default="40">40</span> days. It is never deleted automatically before its last date.
+        Export any results you want to keep before then.</p>
+        <p>Hubs with no activity for <span class="js-hub-retention-days">40</span> days are deleted too, but not while a calendar in them still has dates to come. The calendars in a deleted Hub are not deleted with it.</p>
       </div>
     </div>
     
@@ -539,7 +539,7 @@
       <li><b>Check the organiser indicator</b> - The coloured left border on slots shows which times the organiser prefers</li>
       <li><b>See more results</b> - Use the <b>2 / 10 / All</b> buttons to show more ranked times</li>
       <li><b>Use date filtering</b> - Organisers can narrow the visible dates using "Only chosen" or "All except" modes</li>
-      <li><b>Export early</b> - Calendars may be deleted after inactivity, so save important outcomes</li>
+      <li><b>Export early</b> - Calendars are deleted some time after their last date, so save important outcomes</li>
     </ul>
 
     <!-- CONTACT -->

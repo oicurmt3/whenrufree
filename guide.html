@@ -88,7 +88,7 @@
       <b>Who can add calendars:</b> Hubs are closed by default, so only the organiser adds calendars. Switch on <b>Let other people add their own calendars</b> when creating the Hub, or change it any time in <b>Settings</b> on the Hub page. When it is off, everyone else sees the calendar list without the add and create buttons.
     </p>
     <p>
-      <b>Renaming a Hub:</b> the organiser can change the Hub's name at any time in <b>Settings</b>. Hubs with no activity for <span class="js-hub-retention-days">40</span> days are deleted automatically; the calendars in them are not deleted with the Hub.
+      <b>Renaming a Hub:</b> the organiser can change the Hub's name at any time in <b>Settings</b>. Hubs with no activity for <span class="js-hub-retention-days">40</span> days are deleted automatically, but not while a calendar in them still has dates to come. The calendars in a deleted Hub are not deleted with it.
     </p>
     <p>
       Hub URL format: <code>hub.html?g=Ab12Cd34</code>. Use the <a href="go/">Go page</a> to open a calendar or Hub by pasting a code or full link.
@@ -713,7 +713,7 @@
       <li><b>Check the rankings</b> - the "Best Match" section automatically finds optimal times</li>
       <li><b>Export results</b> - use the Google Calendar or .ics download to save the final decision</li>
       <li><b>Lock it in</b> - once everyone has responded, use the Choose button to finalise and freeze the calendar</li>
-      <li><b>Stay active</b> - calendars with no saves for <span class="js-retention-days" data-default="40">40</span> days are automatically deleted</li>
+      <li><b>Keep what you need</b> - a calendar is never deleted automatically before its last date, but it can go once <span class="js-retention-days" data-default="40">40</span> days have passed since then with no saves</li>
     </ul>
 
     <!-- LIMITATIONS -->
@@ -844,9 +844,9 @@
         <span class="material-symbols-outlined faq-icon">expand_more</span>
       </div>
       <div class="faq-answer">
-        <p>Calendars with no activity (saves) are automatically deleted after <span class="js-retention-days" data-default="40">40</span> days
-        to reduce data storage. Make sure someone saves their availability periodically to keep
-        the calendar active, or export your results before the calendar expires.</p>
+        <p>A calendar is deleted automatically once its last date was more than <span class="js-retention-days" data-default="40">40</span> days ago
+        and nobody has saved for <span class="js-retention-days" data-default="40">40</span> days. It is never deleted automatically before its last date.
+        Export any results you want to keep before then.</p>
       </div>
     </div>
     

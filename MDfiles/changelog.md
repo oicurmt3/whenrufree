@@ -4,6 +4,16 @@ All notable changes to When RU Free, in reverse chronological order.
 
 ---
 
+## 2026-12-28 - Calendars are kept until after their event
+
+### Fixed
+- **Clean-up:** `cleanup.php` went by the last save only, so a quiet calendar could be deleted before its event. A calendar now goes only when its last date and its last save are both older than the auto-delete setting. A Hub is kept while any calendar in it still has dates to come
+
+### Changed
+- The create page, Guide, FAQ, Terms, Privacy and Admin > Setup describe the new rule
+
+---
+
 ## 2026-12-28 - Option limit, Choose on Blind calendars, help pages
 
 ### Fixed

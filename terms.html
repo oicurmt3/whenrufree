@@ -81,7 +81,7 @@
     <div class="section">
       <h2>4. Data retention and deletion</h2>
       <p>
-        Calendars are automatically deleted after <span class="js-retention-days" data-default="40">40</span> days with no Submit/Save activity, and Hubs after <span class="js-hub-retention-days">40</span> days with no activity, unless the WhenRUFree admin has made them permanent.
+        Calendars are automatically deleted once their last date was more than <span class="js-retention-days" data-default="40">40</span> days ago and there has been no Submit/Save activity for <span class="js-retention-days" data-default="40">40</span> days. Hubs are deleted after <span class="js-hub-retention-days">40</span> days with no activity, but not while a calendar in them still has dates to come. Neither applies if the WhenRUFree admin has made them permanent.
         This is intended to reduce data retention and storage.
       </p>
       <p>
