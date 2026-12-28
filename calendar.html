@@ -34,7 +34,7 @@
     }
   </style>
   <!-- App styles -->
-  <link rel="stylesheet" href="calendar.css?v=20261017g">
+  <link rel="stylesheet" href="calendar.css?v=20261228d">
   <link rel="stylesheet" href="emoji.css?v=20260926b">
   <link rel="stylesheet" href="account.css?v=20261012a">
 </head>
@@ -95,7 +95,7 @@
       <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
         <p style="margin:0; color:#555; line-height:1.4; flex:1; min-width:220px;">
           <b>Step 1:</b> Tap <b>Join</b> to add your name, then tap time-slots and press <b>Submit</b>.
-          You must <b>Submit/Save</b> to protect the calendar from cleanup.
+          Your answers only count once you <b>Submit/Save</b>.
         </p>
         <button id="bannerAddBtn" class="btn btn-submit is-submit icon-btn" type="button" title="Join" aria-label="Join this calendar">
           <span class="material-symbols-outlined" aria-hidden="true">person_add</span>
@@ -288,6 +288,16 @@
 <div class="modal-overlay" id="settingsModal">
   <div class="modal">
     <h2><span class="material-symbols-outlined settings-title-icon" aria-hidden="true">settings</span> Calendar settings</h2>
+    <div class="settings-details">
+      <label for="settingsTitleInput">Title</label>
+      <input id="settingsTitleInput" type="text" maxlength="80" autocomplete="off">
+      <div id="settingsEndField">
+        <label for="settingsEndInput">Last date</label>
+        <input id="settingsEndInput" type="date" aria-describedby="settingsEndHint">
+        <p id="settingsEndHint" class="settings-hint"></p>
+      </div>
+      <button id="settingsDetailsSave" class="btn btn-confirm" type="button" disabled>Save changes</button>
+    </div>
     <!-- Open calendars (migrations/010): the organiser's answers as a coloured slot edge -->
     <div id="settingsMarksField" class="settings-marks" hidden>
       <label class="settings-check" for="organiserMarksInput">
@@ -401,11 +411,11 @@
 <script src="passkey.js?v=20260927a"></script>
 <script src="account-core.js?v=20261228a"></script>
 <script src="emoji.js?v=20261008b"></script>
-<script src="calendar-core.js?v=20261017d"></script>
-<script src="calendar-users.js?v=20261017b"></script>
+<script src="calendar-core.js?v=20261228d"></script>
+<script src="calendar-users.js?v=20261228d"></script>
 <script src="calendar-grid.js?v=20261017d"></script>
 <script src="calendar-rank.js?v=20261228a"></script>
-<script src="calendar-booking.js?v=20260927b"></script>
-<script src="calendar-main.js?v=20261017b"></script>
+<script src="calendar-booking.js?v=20261228d"></script>
+<script src="calendar-main.js?v=20261228d"></script>
 </body>
 </html>

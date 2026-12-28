@@ -1456,6 +1456,12 @@ main{
 .settings-title-icon{vertical-align:-4px;font-size:26px;}
 #settingsModal .modal{max-height:90vh;overflow-y:auto;}
 #settingsModal .error:not(:empty){display:block;}
+.settings-details{margin:0 0 16px;padding-bottom:16px;border-bottom:1px solid #e0e0e0;}
+.settings-details label{display:block;font-weight:600;}
+.settings-details input{min-height:44px;margin-bottom:12px;}
+#settingsModal .settings-details p.settings-hint{margin:-4px 0 12px;}
+.settings-details .btn{min-height:44px;}
+.settings-details .btn:disabled{opacity:.5;cursor:default;}
 .settings-marks{margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid #e0e0e0;}
 .settings-marks[hidden]{display:none;}
 .settings-check{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer;}

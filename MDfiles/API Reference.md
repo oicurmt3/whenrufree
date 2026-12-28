@@ -50,7 +50,7 @@ All requests are rate-limited per IP address. Default: 120 requests per minute. 
 
 Client IP is taken from `REMOTE_ADDR` by default. `X-Forwarded-For` is honoured only when the direct connection comes from an IP listed in `config.php` `trusted_proxies` (empty by default).
 
-If the rate-limit table is unavailable, read-only GET traffic continues; sensitive POST actions (`admin_login`, `admin_login_account`, `claim_name`, `claim_hub`, `create_calendar`, `create_group`, `save`, `join_calendar`, `account_update`, `account_remove_method`, `account_delete`, the six `account_passkey_*` actions, `access_check`, `set_access_emoji`, `set_group_access_emoji`, `set_group_add_policy`, `set_group_title`, `set_bookings_closed`, `manage_calendar_user`, `admin_report_decide` and `set_organiser_marks`) return HTTP 503 instead of running unthrottled.
+If the rate-limit table is unavailable, read-only GET traffic continues; sensitive POST actions (`admin_login`, `admin_login_account`, `claim_name`, `claim_hub`, `create_calendar`, `create_group`, `save`, `join_calendar`, `account_update`, `account_remove_method`, `account_delete`, the six `account_passkey_*` actions, `access_check`, `set_access_emoji`, `set_group_access_emoji`, `set_group_add_policy`, `set_group_title`, `set_bookings_closed`, `manage_calendar_user`, `admin_report_decide`, `set_organiser_marks` and `update_calendar_details`) return HTTP 503 instead of running unthrottled.
 
 Exceeding the limit returns HTTP 429:
 ```json
@@ -322,6 +322,7 @@ Returns full calendar configuration and metadata.
 | rank_sort_order | string | "score" or "date" |
 | organiser_message | string | Organiser's note (max 250 chars) |
 | organiser_message_max | int | Server-defined char limit |
+| max_end_date | string/null | Latest `end_date` the organiser can move the calendar to (`update_calendar_details`), `null` when it has no dates |
 | chosen_date | string/null | Locked-in date (YYYY-MM-DD) or null |
 | chosen_slot | string/null | Locked-in slot ID or null |
 | group | object/null | `{token, title}` when calendar belongs to a Hub |
@@ -607,6 +608,16 @@ Shows or hides the organiser's own answers as a coloured left edge on everyone's
 **Organiser only.** Body: `on` (1 = show, 0 = hide). Returns 503 before migration 010, 403 for anyone but the organiser.
 
 **Response:** `{ status: "success", organiser_marks: true|false }`
+
+### POST update_calendar_details
+
+Changes the title and/or moves the last date later. Answers are not touched. Sensitive POST; needs CSRF and `c`.
+
+**Organiser only.** Body: `title` (1-80 characters) and/or `end_date` (YYYY-MM-DD); fields left out stay as they are. `end_date` must not be earlier than the current one or later than `max_end_date`: start + Max range from Admin > Setup, never past 360 days in total or 2030-12-31.
+
+**Errors:** 400 blank title or a date outside those limits, 403 for anyone but the organiser, 404 unknown calendar, 409 `CALENDAR_DECIDED` when adding dates to a decided calendar (reopen it first; the title can still change).
+
+**Response:** `{ status: "success", title, end_date }`
 
 ---
 

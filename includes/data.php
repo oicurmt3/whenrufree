@@ -127,6 +127,30 @@ function dateRangeOk(string $start, string $end): array {
     return [true, ''];
 }
 
+/** Max range from Admin > Setup (1..DATE_RANGE_MAX_DAYS), or the app's own limit when none is saved. */
+function siteMaxRangeDays(PDO $pdo): int {
+    try {
+        $row = $pdo->query('SELECT config_json FROM site_config WHERE id = 1 LIMIT 1')->fetch();
+    } catch (PDOException $e) {
+        return DATE_RANGE_MAX_DAYS;
+    }
+    $cfg = $row ? json_decode((string)$row['config_json'], true) : null;
+    $days = is_array($cfg) ? (int)($cfg['dates']['max_range_days'] ?? 0) : 0;
+    return $days >= 1 ? min(DATE_RANGE_MAX_DAYS, $days) : DATE_RANGE_MAX_DAYS;
+}
+
+/**
+ * The latest last date a calendar can be moved to, or null when it has no dates. Same limits as
+ * creating one: start + Max range (index.js validateRangeUI) and dateRangeOk(). Never earlier than
+ * the current last date, so a calendar made under a higher limit keeps what it has.
+ */
+function calendarMaxEndDate(PDO $pdo, ?string $start, ?string $end): ?string {
+    if (!$start || !$end) return null;
+    $days = min(siteMaxRangeDays($pdo), DATE_RANGE_MAX_DAYS - 1);
+    $max = gmdate('Y-m-d', strtotime($start . 'T00:00:00Z') + $days * 86400);
+    return max($end, min($max, '2030-12-31'));
+}
+
 // Max length for organiser message (single source of truth; sent to frontend via calendar_meta)
 const MESSAGE_MAX_LEN = 250;
 

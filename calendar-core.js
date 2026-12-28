@@ -782,6 +782,7 @@ const state = {
   dateFilterDirty:false, // True when filter dates have unsaved changes
   privacyMode:'open', // 'open', 'hidden', or 'blind'
   namesPrivate:false, // Blind, or Hidden unless the organiser showed who has joined
+  maxEndDate:null, // Latest last date the organiser can move the calendar to (Calendar settings)
   organiserMarks:true, // Organiser's answers as a coloured slot edge (Open calendars; organiser can turn off)
   organiserMarksAvailable:false, // Server has calendars.show_organiser_marks (migration 010)
   nullColor:null, // Colour of un-answered Slots (migration 012); null = the default light grey

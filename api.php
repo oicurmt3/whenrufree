@@ -872,6 +872,63 @@ if ($action === 'set_organiser_marks' && $_SERVER['REQUEST_METHOD'] === 'POST') 
     respond(200, ['status' => 'success', 'organiser_marks' => $on === 1]);
 }
 
+/**
+ * Change a calendar's title and/or move its last date later (calendar organiser). Only the fields
+ * sent are changed. The last date never moves earlier, because that could hide answers people have
+ * already given, and a decided calendar must be reopened before dates are added.
+ */
+if ($action === 'update_calendar_details' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireCsrf();
+    $stmtC = $pdo->prepare("SELECT id, title, start_date, end_date, chosen_date, chosen_slot FROM calendars WHERE token = :t");
+    $stmtC->execute([':t' => requireToken()]);
+    $cal = $stmtC->fetch();
+    if (!$cal) respond(404, ['status' => 'error', 'message' => 'Calendar not found']);
+    $calId = (int)$cal['id'];
+    $session = requireSession($pdo, $calId);
+    if ($session['role'] !== 'admin') {
+        respond(403, ['status' => 'error', 'message' => 'Only the organiser can change settings']);
+    }
+
+    $title = (string)$cal['title'];
+    if (array_key_exists('title', $_POST)) {
+        $title = is_string($_POST['title']) ? normaliseTitle($_POST['title']) : null;
+        if ($title === null) respond(400, ['status' => 'error', 'message' => 'Enter a title for this calendar']);
+    }
+
+    $endDate = $cal['end_date'];
+    $maxEnd = calendarMaxEndDate($pdo, $cal['start_date'], $cal['end_date']);
+    if (array_key_exists('end_date', $_POST) && $_POST['end_date'] !== $endDate) {
+        $newEnd = is_string($_POST['end_date']) ? $_POST['end_date'] : '';
+        if ($maxEnd === null) respond(400, ['status' => 'error', 'message' => 'This calendar has no dates to change']);
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $newEnd, $m) || !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) {
+            respond(400, ['status' => 'error', 'message' => 'Choose a valid last date']);
+        }
+        if ($newEnd < $endDate) respond(400, ['status' => 'error', 'message' => 'The last date can only move later']);
+        if ($newEnd > $maxEnd) respond(400, ['status' => 'error', 'message' => 'That is longer than a calendar can be']);
+        if (!empty($cal['chosen_date']) && !empty($cal['chosen_slot'])) {
+            respond(409, ['status' => 'error', 'code' => 'CALENDAR_DECIDED', 'message' => 'Reopen the calendar before adding dates']);
+        }
+        $endDate = $newEnd;
+    }
+
+    $pdo->prepare(
+        "UPDATE calendars SET title = :t, end_date = :ed, end_month = :em, last_activity = NOW() WHERE id = :id"
+    )->execute([
+        ':t' => $title,
+        ':ed' => $endDate,
+        ':em' => $endDate !== null ? substr((string)$endDate, 0, 7) : null,
+        ':id' => $calId,
+    ]);
+    touchGroupForCalendar($pdo, $calId);
+    logSecurityEvent('CALENDAR_DETAILS_CHANGED', [
+        'calendar_id' => $calId,
+        'title_changed' => $title !== (string)$cal['title'],
+        'end_date' => $endDate,
+    ]);
+
+    respond(200, ['status' => 'success', 'title' => $title, 'end_date' => $endDate]);
+}
+
 // -------------------------
 // Actions
 // -------------------------
@@ -1392,6 +1449,8 @@ if ($action === 'calendar_meta' && $_SERVER['REQUEST_METHOD'] === 'GET') {
     $cal['statuses'] = $statuses;
     $cal['exclude_weekends'] = (int)($cal['exclude_weekends'] ?? 0);
     $cal['is_private'] = (int)($cal['is_private'] ?? 0);
+    // How far the organiser can move the last date (update_calendar_details)
+    $cal['max_end_date'] = calendarMaxEndDate($pdo, $cal['start_date'], $cal['end_date']);
 
     // Date filter: mode and selected dates
     $cal['date_filter_mode'] = (string)($cal['date_filter_mode'] ?? 'all');

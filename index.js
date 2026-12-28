@@ -38,6 +38,12 @@ catGrid.addEventListener('click', (e) => {
 // CSRF token cached for this browser session (fetched from api.php?action=csrf_token)
 let csrfToken = null;
 
+/** Calendar to copy the settings from (?copy=TOKEN, from the profile page), or null. */
+function getCopyTokenFromUrl() {
+  const c = new URL(window.location.href).searchParams.get('copy');
+  return c && /^[A-Za-z0-9_-]{8,64}$/.test(c) ? c : null;
+}
+
 /** Hub context when creating calendar inside a Hub (?g=TOKEN) */
 let hubContext = { token: null, title: null, accessEnabled: false };
 
@@ -708,20 +714,23 @@ if (rankingToggleEl) {
     const btn = e.target.closest('.tog-btn');
     if (!btn || btn.dataset.mode === rankingMode) return;
     
-    // Update active state
-    document.querySelectorAll('#rankingToggle .tog-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    
-    // Update mode and hint
-    rankingMode = btn.dataset.mode;
-    const hintEl = document.getElementById('rankingHint');
-    if (hintEl) {
-      hintEl.textContent = rankingMode === 'rank' ? 'Position = score (top is best)' : 'Enter score 0-5 for each';
-    }
+    setRankingMode(btn.dataset.mode);
     
     // Toggle visibility of controls
     applyRankingMode();
   });
+}
+
+/** Sets the scoring mode, its toggle and its hint; applyRankingMode() then updates the rows. */
+function setRankingMode(mode){
+  rankingMode = mode;
+  document.querySelectorAll('#rankingToggle .tog-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === mode);
+  });
+  const hintEl = document.getElementById('rankingHint');
+  if (hintEl) {
+    hintEl.textContent = mode === 'rank' ? 'Position = score (top is best)' : 'Enter score 0-5 for each';
+  }
 }
 
 /** Show/hide move-up buttons and weight inputs based on mode */
@@ -799,6 +808,7 @@ function getStrengthPalette(n){
 /**
  * Applies default colors to status rows based on position.
  * Only sets color if the color picker hasn't been manually changed (still has default palette color).
+ * Colours copied from another calendar (data-keep-color) always stay.
  * Also updates the label input preview styling.
  */
 function applyDefaultColors(){
@@ -813,7 +823,7 @@ function applyDefaultColors(){
     const currentColor = colorPicker.value.toUpperCase();
     const isDefaultColor = Object.values(STRENGTH_COLORS).some(c => c.toUpperCase() === currentColor);
     
-    if (isDefaultColor || !colorPicker.dataset.userSet) {
+    if (!colorPicker.dataset.keepColor && (isDefaultColor || !colorPicker.dataset.userSet)) {
       const newColor = palette[Math.min(idx, palette.length-1)];
       colorPicker.value = newColor;
     }
@@ -1039,7 +1049,12 @@ function setStatuses(items){
     const color = typeof item === 'object' && item.color 
       ? item.color 
       : palette[idx]; // Default: position-based color
-    statusWrap.appendChild(makeStatusRow(label, weight, color));
+    const row = makeStatusRow(label, weight, color);
+    // A copied colour that isn't this position's usual one must not be repainted
+    if (item.keepColor && String(color).toLowerCase() !== palette[idx]) {
+      row.querySelector('.color-pick').dataset.keepColor = 'true';
+    }
+    statusWrap.appendChild(row);
   });
   keepNullRowLast();
   refreshStatusReorderUI();
@@ -1368,17 +1383,18 @@ if (dateFilterToggleEl) {
   dateFilterToggleEl.addEventListener('click', (e) => {
     const btn = e.target.closest('.dfilt-btn');
     if (!btn || btn.dataset.mode === dateFilterMode) return;
-
-    // Update active state
-    document.querySelectorAll('#dateFilterToggle .dfilt-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-
-    // Update mode and hint
-    dateFilterMode = btn.dataset.mode;
-    if (dateFilterHintEl) {
-      dateFilterHintEl.textContent = DATE_FILTER_HINTS[dateFilterMode] || DATE_FILTER_HINTS.all;
-    }
+    setDateFilterMode(btn.dataset.mode);
   });
+}
+
+function setDateFilterMode(mode) {
+  dateFilterMode = mode;
+  document.querySelectorAll('#dateFilterToggle .dfilt-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === mode);
+  });
+  if (dateFilterHintEl) {
+    dateFilterHintEl.textContent = DATE_FILTER_HINTS[mode] || DATE_FILTER_HINTS.all;
+  }
 }
 
 /**
@@ -1795,15 +1811,7 @@ function parseTemplateParams() {
   if (params.has('mode')) {
     const mode = params.get('mode');
     if (mode === 'weights' || mode === 'rank') {
-      rankingMode = mode;
-      // Update toggle UI
-      document.querySelectorAll('#rankingToggle .tog-btn').forEach(b => {
-        b.classList.toggle('active', b.dataset.mode === mode);
-      });
-      const hintEl = document.getElementById('rankingHint');
-      if (hintEl) {
-        hintEl.textContent = mode === 'rank' ? 'Position = score (top is best)' : 'Enter score 0-5 for each';
-      }
+      setRankingMode(mode);
       applied = true;
     }
   }
@@ -1876,13 +1884,7 @@ function parseTemplateParams() {
   if (params.has('datefilter')) {
     const df = params.get('datefilter');
     if (['all', 'only', 'except'].includes(df)) {
-      dateFilterMode = df;
-      document.querySelectorAll('#dateFilterToggle .dfilt-btn').forEach(b => {
-        b.classList.toggle('active', b.dataset.mode === df);
-      });
-      if (dateFilterHintEl) {
-        dateFilterHintEl.textContent = DATE_FILTER_HINTS[df] || DATE_FILTER_HINTS.all;
-      }
+      setDateFilterMode(df);
       applied = true;
     }
   }
@@ -1928,10 +1930,111 @@ function parseTemplateParams() {
   return applied;
 }
 
+/************** COPY A CALENDAR **************/
 /**
- * Shows a notification banner when template is applied
+ * Fills the form from a calendar this account organises (?copy=TOKEN). Dates, people, answers,
+ * the organiser message and the access emoji are not copied.
+ * @returns {Promise<boolean>} false when it could not be read or is not theirs to copy
  */
-function showTemplateBanner() {
+async function copyCalendarSettings(token) {
+  try {
+    const resp = await fetch(`api.php?action=calendar_meta&c=${encodeURIComponent(token)}`);
+    const data = await resp.json();
+    if (data.status !== 'success' || !data.calendar) return false;
+    if (data.account?.me?.role !== 'admin') return false;
+    applyCalendarCopy(data.calendar);
+    return true;
+  } catch (e) {
+    console.warn('Copy calendar failed', e);
+    return false;
+  }
+}
+
+/** Category values from a saved calendar: a JSON list, or one plain value on older calendars. */
+function categoriesFromSaved(raw) {
+  const text = String(raw || '');
+  if (!text.startsWith('[')) return text ? [text] : [];
+  try {
+    const list = JSON.parse(text);
+    return Array.isArray(list) ? list.map(String) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+/** True when the saved scores are what the option order gives anyway (Rank, or a Yes / No pair). */
+function weightsFollowPosition(statuses) {
+  const n = statuses.length;
+  if (n <= 1 || statuses.some(s => s.weight === undefined || s.weight === null)) return true;
+  if (n === 2 && Number(statuses[0].weight) === 2 && Number(statuses[1].weight) === 0) return true;
+  return statuses.every((s, idx) => Number(s.weight) === n - 1 - idx);
+}
+
+function applyCalendarCopy(cal) {
+  titleInput.value = normaliseTitle(cal.title);
+
+  const cats = categoriesFromSaved(cal.category).slice(0, CAT_MAX);
+  catGrid.querySelectorAll('.cat-tog').forEach(b => b.classList.toggle('active', cats.includes(b.dataset.value)));
+  updateCatUI();
+
+  const defs = getConfigDefaults();
+  setSlots(Array.isArray(cal.slots) && cal.slots.length ? cal.slots.map(String) : defs.slots);
+
+  const saved = Array.isArray(cal.statuses) ? cal.statuses : [];
+  const booking = bookingSupported && Number(cal.slot_capacity) >= 1;
+  if (booking || !saved.length) {
+    setStatuses(defs.statuses);
+  } else {
+    setRankingMode(weightsFollowPosition(saved) ? 'rank' : 'weights');
+    setStatuses(saved.map(s => ({
+      label: s.label,
+      color: s.color,
+      weight: s.weight === null ? undefined : s.weight,
+      keepColor: true
+    })));
+    const rows = statusWrap.querySelectorAll('.status-row');
+    defaultRowEl = rows[Number(cal.default_status) - 1] || null;
+    paintStatusDefaults();
+    if (NULL_COLOR_CHOICES.includes(cal.null_color)) nullColorChoice = cal.null_color;
+  }
+
+  excludeWeekendsEl.checked = Number(cal.exclude_weekends) === 1;
+  setDateFilterMode(['only', 'except'].includes(cal.date_filter_mode) ? cal.date_filter_mode : 'all');
+
+  setPrivacyMode(['open', 'hidden', 'blind'][Number(cal.is_private)] || 'open');
+  if (privacyMode === 'hidden') {
+    document.getElementById('hideNames').checked = cal.hide_names !== true;
+    updateHideNamesRow();
+  }
+
+  // Booking last, as on a template: it hides the Options and drops Blind
+  if (booking) {
+    if (saved[0]) {
+      bookingLabelEl.value = saved[0].label || bookingLabelEl.value;
+      bookingColorEl.value = saved[0].color || bookingColorEl.value;
+    }
+    bookingPartialLabelEl.value = cal.partial_label || bookingPartialLabelEl.value;
+    bookingPartialColorEl.value = cal.partial_color || bookingPartialColorEl.value;
+    bookingFullLabelEl.value = cal.full_label || bookingFullLabelEl.value;
+    bookingFullColorEl.value = cal.full_color || bookingFullColorEl.value;
+    applyColorPreview(bookingColorEl, bookingLabelEl);
+    applyColorPreview(bookingPartialColorEl, bookingPartialLabelEl);
+    applyColorPreview(bookingFullColorEl, bookingFullLabelEl);
+    perUserControl.set(cal.max_per_user);
+    setPerUserTotal(cal.per_user_total === true || Number(cal.per_user_total) === 1);
+    capacityControl.set(cal.slot_capacity);
+  }
+
+  // New dates are the point of a copy, so they start blank and Create waits for them
+  setDateRange('', '');
+}
+
+/**
+ * Shows a notification banner when a template or a copied calendar fills the form
+ * @param {string} heading
+ * @param {string} text
+ */
+function showTemplateBanner(heading, text) {
   // Check if banner already exists
   if (document.getElementById('templateBanner')) return;
   
@@ -1940,9 +2043,11 @@ function showTemplateBanner() {
   banner.className = 'warn';
   banner.style.cssText = 'background:#e3f2fd; border-color:#90caf9; color:#1565c0; display:flex; justify-content:space-between; align-items:center; gap:10px;';
   banner.innerHTML = `
-    <span><strong>Template loaded!</strong> Review the settings below, and edit as needed.</span>
+    <span><strong></strong> <span></span></span>
     <button type="button" class="template-banner-close" style="background:none; border:none; cursor:pointer; padding:4px; font-size:1.2rem; line-height:1; color:#1565c0;">&times;</button>
   `;
+  banner.querySelector('strong').textContent = heading;
+  banner.querySelector('span > span').textContent = text;
   const closeBtn = banner.querySelector('.template-banner-close');
   if (closeBtn) closeBtn.addEventListener('click', function () { banner.remove(); });
   
@@ -1983,9 +2088,11 @@ function guardFormUntilSignedIn(me) {
   'use strict';
 
   // 0. Signed-out visitors can look at the form; using it asks them to sign in.
-  //    Creating inside a Hub (?g=) reads the Hub first, which needs an account.
+  //    Creating inside a Hub (?g=) or copying a calendar (?copy=) reads it first, which needs
+  //    an account.
   const me = await Account.me();
-  if ((me.signed_in && me.needs_setup) || (!me.signed_in && getHubTokenFromUrl())) {
+  const copyToken = getCopyTokenFromUrl();
+  if ((me.signed_in && me.needs_setup) || (!me.signed_in && (getHubTokenFromUrl() || copyToken))) {
     await Account.require();
     return;
   }
@@ -2030,9 +2137,10 @@ function guardFormUntilSignedIn(me) {
     });
   }
 
-  // 3. Apply template params or use config/hardcoded defaults
+  // 3. Apply a copied calendar, template params or config/hardcoded defaults
   const today = getTodayClamped();
-  const templateApplied = parseTemplateParams();
+  const copied = copyToken ? await copyCalendarSettings(copyToken) : false;
+  const templateApplied = copied || parseTemplateParams();
 
   initNullColorPicker();
 
@@ -2041,8 +2149,10 @@ function guardFormUntilSignedIn(me) {
     setSlots(defs.slots);
     setStatuses(defs.statuses);
     setDateRange(today, addDays(today, 6));
+    if (copyToken) showTemplateBanner('Could not copy that calendar.', 'You can still set up a new one below.');
   } else {
-    showTemplateBanner();
+    if (copied) showTemplateBanner('Settings copied.', 'Choose new dates, then check the rest before you create it.');
+    else showTemplateBanner('Template loaded!', 'Review the settings below, and edit as needed.');
     window.scrollTo(0, 0);
   }
 

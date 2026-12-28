@@ -189,13 +189,13 @@ The calendar page is split into six classic scripts that share global scope (no 
 | `closeUserView()` | calendar-users.js:187 | Back to your own calendar: clears `state.viewUserId`, hides the bar, redraws. Wired to the bar's X and Escape (when no modal is open) in calendar-main.js. |
 | `openUserSelectModal()` | calendar-users.js:353 | Shows the People modal after `populateUserSelectModal()`. |
 | `closeUserSelectModal()` | calendar-users.js:556 | Hides the People modal. |
-| `canReportUser(u, isOrganiser)` | calendar-users.js:584 | Whether a row gets the flag button: reporting is available (migration 016), the row is not you, not an unclaimed old name, and you are not the organiser (they use Manage instead). Organisers are reportable by members, because that report goes to the WhenRUFree admin. |
-| `openReportModal(u)` / `closeReportModal()` | calendar-users.js:609 / 629 | Report modal (`#reportUserModal`): fills the reasons from `state.reportReasons`, and sets the wording from the target's role - "Tell the organiser about ... The organiser decides what happens" for a member, "Tell the WhenRUFree admin about the organiser of this calendar. The organiser does not see this report." for the organiser. |
-| `submitReport()` | calendar-users.js:634 | POST `report_user` with `user_id`, `reason` and optional `details`; toasts the audience the server chose, or shows the 409 `ALREADY_REPORTED` message. |
-| `updateReportsButton()` | calendar-users.js:669 | Shows `#reportsBtn` for the organiser once reporting exists, and sets its count badge from `state.openReports` (99+ cap). Called from `loadCalendarMeta()` and `updateUserUI()`. |
-| `openReportsModal()` / `closeReportsModal()` | calendar-users.js:681 / 688 | Organiser inbox (`#reportsModal`); opening loads the list. |
-| `loadCalendarReports()` / `renderCalendarReports()` | calendar-users.js:692 / 729 | GET `calendar_reports`, then one `.report-item` per report: "REPORTER reported TARGET", when, reason, optional details, and the four actions. |
-| `decideCalendarReport(reportId, decision, btn)` | calendar-users.js:785 | Confirms in plain words, POSTs `decide_calendar_report` (`dismiss` / `block` / `remove` / `escalate`), updates the badge, reloads the list and, for block / remove, `refreshPeopleAndViews()`. |
+| `canReportUser(u, isOrganiser)` | calendar-users.js:585 | Whether a row gets the flag button: reporting is available (migration 016), the row is not you, not an unclaimed old name, and you are not the organiser (they use Manage instead). Organisers are reportable by members, because that report goes to the WhenRUFree admin. |
+| `openReportModal(u)` / `closeReportModal()` | calendar-users.js:610 / 630 | Report modal (`#reportUserModal`): fills the reasons from `state.reportReasons`, and sets the wording from the target's role - "Tell the organiser about ... The organiser decides what happens" for a member, "Tell the WhenRUFree admin about the organiser of this calendar. The organiser does not see this report." for the organiser. |
+| `submitReport()` | calendar-users.js:635 | POST `report_user` with `user_id`, `reason` and optional `details`; toasts the audience the server chose, or shows the 409 `ALREADY_REPORTED` message. |
+| `updateReportsButton()` | calendar-users.js:670 | Shows `#reportsBtn` for the organiser once reporting exists, and sets its count badge from `state.openReports` (99+ cap). Called from `loadCalendarMeta()` and `updateUserUI()`. |
+| `openReportsModal()` / `closeReportsModal()` | calendar-users.js:682 / 689 | Organiser inbox (`#reportsModal`); opening loads the list. |
+| `loadCalendarReports()` / `renderCalendarReports()` | calendar-users.js:693 / 730 | GET `calendar_reports`, then one `.report-item` per report: "REPORTER reported TARGET", when, reason, optional details, and the four actions. |
+| `decideCalendarReport(reportId, decision, btn)` | calendar-users.js:786 | Confirms in plain words, POSTs `decide_calendar_report` (`dismiss` / `block` / `remove` / `escalate`), updates the badge, reloads the list and, for block / remove, `refreshPeopleAndViews()`. |
 | `refreshPeopleAndViews()` | calendar-users.js:359 | Reloads users and availability, then redraws the People list, grid and rankings (after block / unblock / delete / report). |
 | `openManageModal(u)` .. `applyManageChoices()` | calendar-users.js:377 .. 519 | Manage person (organiser): Block/Unblock two-way toggle starting on the person's current status, Delete checkbox, Report dropdown (`state.reportReasons`, from `meta.calendar.report_reasons`) and optional details. `updateManageState()` enables **Confirm choices** once a delete, report or block change is pending; `manageChoiceLines()` builds the review lines, dropping the block line when a delete is chosen and only showing it when access really changes. `applyManageChoices()` POSTs `manage_calendar_user`, toasts the outcome and calls `refreshPeopleAndViews()`. |
 | `onUserSelectItemClick(userId)` | calendar-users.js:561 | Your own name closes the list and `closeUserView()` (back to your own Slots; only the `person_edit` button renames); a claimable old name opens `openClaimModal()`; anyone `canViewUser()` allows calls `toggleUserView()`. |
@@ -221,7 +221,8 @@ The calendar page is split into six classic scripts that share global scope (no 
 | `requireAccess(info)` | calendar-core.js:772 | Shows the blocking emoji popup (`AccessEmoji.gate`), posts `access_check` and saves the grant. Resolves false if the user leaves. |
 | `accessFetch(url, opts, extraHubToken)` | calendar-core.js:917 | `fetch` wrapper used by `apiGet`, `apiPost` and `postSave`: adds `X-Access-Grant`; on 403 `ACCESS_REQUIRED` clears stale grants, shows the popup and retries (max 3 tries). On 401/403 account errors and `BLOCKED` it hands over to `Account.handleApiError()` and never resolves (the page shows sign-in or the blocked panel). |
 | `applyAccessSettings(data)` / `loadAccessEmoji()` | calendar-users.js:496 | Organiser only: GET `access_settings` into `accessAvailable`, `accessEmoji`, `accessHubEmoji`. |
-| `openSettingsModal()` / `hideSettingsModal()` | calendar-users.js:739 | Organiser **Settings** window (`#settingsModal`, gear `#settingsBtn`, shown when the emoji or the organiser-marks switch is available): **Show my answers on everyone's calendar** (`#settingsMarksField`, when `organiserMarksSettingShown()`), and emoji on/off/change via `AccessEmoji.field`, confirms, then POST `set_access_emoji` and stores the fresh grant. |
+| `openSettingsModal()` / `hideSettingsModal()` | calendar-users.js:739 | Organiser **Settings** window (`#settingsModal`, gear `#settingsBtn`, always shown to organisers): title and last date, **Show my answers on everyone's calendar** (`#settingsMarksField`, when `organiserMarksSettingShown()`), and emoji on/off/change via `AccessEmoji.field`, confirms, then POST `set_access_emoji` and stores the fresh grant. |
+| `renderSettingsDetails()` / `saveSettingsDetails()` | calendar-users.js:1128 | Title and last date in Calendar settings. Sends only what changed (`settingsDetailsChanges()`) to `update_calendar_details`, then redraws the heading and grid; unsaved answers stay in `state.pending`. `settingsEndHintText()` explains the limit. |
 | `saveOrganiserMarks(input)` | calendar-users.js:798 | POST `set_organiser_marks` (`on` 1/0) from the settings tick box; sets `state.organiserMarks` and redraws; undoes the tick on error. |
 
 The header Share button adds `AccessEmoji.shareLine()` under the link when an emoji is set.
@@ -235,22 +236,22 @@ Active when `calendar_meta` has `slot_capacity` (`state.booking = {capacity, per
 | `isBookingMode()` / `isBookingClosed()` | calendar-booking.js:16 | Booking calendar? Bookings closed? |
 | `currentBookingView()` | calendar-booking.js:33 | `'booked'`, `'mine'` or `'free'` list. Organiser: Booked / Free; everyone else: Mine / Free. Always opens on Booked / Mine; only an explicit Free choice sticks, anything else maps to the role's first button. |
 | `setBookingViewButton(btn, mode, icon, label)` | calendar-booking.js:38 | Sets a `#sortToggle` button's mode, icon and label (text only, no HTML). `updateSortToggleUI()` labels the first button Booked (organiser) or "Mine (N)" / "Mine (N of M)" (In total limit) on every render. |
-| `applyBookingChrome()` | calendar-booking.js:57 | Page title, name banner text, "Cancel my bookings" titles; list limit 2. |
-| `applyBookingColors(partial, full)` | calendar-booking.js:76 | Sets `--bk-partial` / `--bk-full` (and `-text` contrast colours via `getContrastTextColor()`) from `calendar_meta`; `null` keeps the CSS defaults (orange / red). |
-| `bookingStateName(name, fallback)` | calendar-booking.js:71 | Organiser's Partly booked / Full name from `calendar_meta`, or the default. |
-| `renderBookingLegend()` | calendar-booking.js:85 | Legend: Free / Yours / (partly booked name when capacity is 2+) / full name (`state.booking.partialLabel` / `fullLabel`). |
-| `bookingInfo(dateStr, slotId)` | calendar-booking.js:104 | `{ids, mine, count, left, full}` for a slot, including your unsaved change. Others are the larger of the known rows and the anonymous summary (minus your saved booking), so it works in Hidden mode too. |
-| `bookingCellText(info)` / `renderBookingCell(el, dateStr, slot)` / `refreshBookingCells()` | calendar-booking.js:126 | Cell sub-line (your booking shows the booking label, e.g. "Booked", on the booking colour / Free / the booking label when taken) and classes `bk-mine`, `bk-partial`, `bk-full`. Slots for 2+ people start the sub-line with a `.bk-count` "N/M" (people booked so far / people per slot), then the label, Free, "booked" or Full. Cells never show names (no room); names are on the Bookings card. |
-| `myBookingCount(dateStr)` / `myTotalBookingCount(withPending)` | calendar-booking.js:171 | Your bookings that count towards Bookings per person, saved plus unsaved: that day's, or all of them when `state.booking.perUserTotal` / all your bookings (saved only for "Cancel my bookings"; `withPending` adds unsaved changes). |
-| `onBookingSlotClick(dateStr, slotId)` / `setPendingBooking(dateStr, slotId, status)` | calendar-booking.js:214 | Tap: closed check, `promptJoin()` if you have not joined, "This slot is taken", the per-person limit message, else toggles Booked / not booked as a pending change (repaints the cell, Submit state, auto-save). Toggling back to the saved state removes the pending entry. |
-| `bookingCardAction(dateStr, slotId)` | calendar-booking.js:251 | Book / Cancel buttons on the Bookings card: the same toggle, saved straight away. |
-| `queueBooking(userId, dateStr, slotId, status)` / `sendBooking(...)` | calendar-booking.js:274 | Organiser removal of someone else's booking, one at a time (`bk-busy` on the cell), then reloads availability. `NOT_JOINED` (your name was removed) calls `handleExpiredSession()`: toast "Your name is no longer on this calendar." and reload. |
-| `cancelMyBookings(auth)` | calendar-booking.js:324 | "Cancel my bookings": one confirm, then `reset_user`; clears pending changes. |
-| `bookingDates()` | calendar-booking.js:345 | Visible dates in order; past dates follow the Show/Hide past dates button. |
-| `bookingRankCard(...)` / `bookingRoster(...)` | calendar-booking.js:365 | Booking rows built like normal Best Match cards: `.rank-card` header button (date - slot, summary, View/Hide pill) expanding to `.rank-actions` and a `.roster-inline` (name + booking tag, organiser remove x). Your own bookings get `.bk-card-mine`. |
-| `renderBookings()` | calendar-booking.js:489 | Bookings card: "N of M booked", organiser **Close bookings**, then Booked or Mine rows (`buildBookedRow`; Mine = only your own slots, including unsaved: Add / Download / Share (`bookingShareButton()`) / Cancel on your own bookings only, roster) or Free rows (`buildFreeRow`: Free / "N of M left", Book, roster; no Share). Pills use the same `.btn-pill` classes and sizes as Best Match. Respects the 2 / 10 / All limit. |
-| `updateBookingClosedBanner()` / `setBookingsClosed(closed)` | calendar-booking.js:546 | "Bookings closed" banner with organiser Reopen; POST `set_bookings_closed`. |
-| `startBookingRefresh()` / `refreshBookings()` | calendar-booking.js:596 | Every 30 s and on tab focus: re-reads `bookings_closed` from `calendar_meta` and reloads availability (skipped while saving). |
+| `applyBookingChrome()` | calendar-booking.js:62 | Page title, name banner text, "Cancel my bookings" titles; list limit 2. |
+| `applyBookingColors(partial, full)` | calendar-booking.js:81 | Sets `--bk-partial` / `--bk-full` (and `-text` contrast colours via `getContrastTextColor()`) from `calendar_meta`; `null` keeps the CSS defaults (orange / red). |
+| `bookingStateName(name, fallback)` | calendar-booking.js:76 | Organiser's Partly booked / Full name from `calendar_meta`, or the default. |
+| `renderBookingLegend()` | calendar-booking.js:90 | Legend: Free / Yours / (partly booked name when capacity is 2+) / full name (`state.booking.partialLabel` / `fullLabel`). |
+| `bookingInfo(dateStr, slotId)` | calendar-booking.js:109 | `{ids, mine, count, left, full}` for a slot, including your unsaved change. Others are the larger of the known rows and the anonymous summary (minus your saved booking), so it works in Hidden mode too. |
+| `bookingCellText(info)` / `renderBookingCell(el, dateStr, slot)` / `refreshBookingCells()` | calendar-booking.js:131 | Cell sub-line (your booking shows the booking label, e.g. "Booked", on the booking colour / Free / the booking label when taken) and classes `bk-mine`, `bk-partial`, `bk-full`. Slots for 2+ people start the sub-line with a `.bk-count` "N/M" (people booked so far / people per slot), then the label, Free, "booked" or Full. Cells never show names (no room); names are on the Bookings card. |
+| `myBookingCount(dateStr)` / `myTotalBookingCount(withPending)` | calendar-booking.js:176 | Your bookings that count towards Bookings per person, saved plus unsaved: that day's, or all of them when `state.booking.perUserTotal` / all your bookings (saved only for "Cancel my bookings"; `withPending` adds unsaved changes). |
+| `onBookingSlotClick(dateStr, slotId)` / `setPendingBooking(dateStr, slotId, status)` | calendar-booking.js:219 | Tap: closed check, `promptJoin()` if you have not joined, "This slot is taken", the per-person limit message, else toggles Booked / not booked as a pending change (repaints the cell, Submit state, auto-save). Toggling back to the saved state removes the pending entry. |
+| `bookingCardAction(dateStr, slotId)` | calendar-booking.js:256 | Book / Cancel buttons on the Bookings card: the same toggle, saved straight away. |
+| `queueBooking(userId, dateStr, slotId, status)` / `sendBooking(...)` | calendar-booking.js:279 | Organiser removal of someone else's booking, one at a time (`bk-busy` on the cell), then reloads availability. `NOT_JOINED` (your name was removed) calls `handleExpiredSession()`: toast "Your name is no longer on this calendar." and reload. |
+| `cancelMyBookings(auth)` | calendar-booking.js:329 | "Cancel my bookings": one confirm, then `reset_user`; clears pending changes. |
+| `bookingDates()` | calendar-booking.js:350 | Visible dates in order; past dates follow the Show/Hide past dates button. |
+| `bookingRankCard(...)` / `bookingRoster(...)` | calendar-booking.js:370 | Booking rows built like normal Best Match cards: `.rank-card` header button (date - slot, summary, View/Hide pill) expanding to `.rank-actions` and a `.roster-inline` (name + booking tag, organiser remove x). Your own bookings get `.bk-card-mine`. |
+| `renderBookings()` | calendar-booking.js:494 | Bookings card: "N of M booked", organiser **Close bookings**, then Booked or Mine rows (`buildBookedRow`; Mine = only your own slots, including unsaved: Add / Download / Share (`bookingShareButton()`) / Cancel on your own bookings only, roster) or Free rows (`buildFreeRow`: Free / "N of M left", Book, roster; no Share). Pills use the same `.btn-pill` classes and sizes as Best Match. Respects the 2 / 10 / All limit. |
+| `updateBookingClosedBanner()` / `setBookingsClosed(closed)` | calendar-booking.js:551 | "Bookings closed" banner with organiser Reopen; POST `set_bookings_closed`. |
+| `startBookingRefresh()` / `refreshBookings()` | calendar-booking.js:601 | Every 30 s and on tab focus: re-reads `bookings_closed` from `calendar_meta` and reloads availability (skipped while saving). |
 
 ### Hub membership (calendar page)
 
@@ -291,17 +292,17 @@ Active when `calendar_meta` has `slot_capacity` (`state.booking = {capacity, per
 
 | Function | Line | Description |
 |----------|------|-------------|
-| `getRelativeLuminance(hexColor)` | 219 | Same as calendar-core.js -- keep in sync. |
-| `getContrastTextColor(bgColor)` | 248 | Same as calendar-core.js -- keep in sync. |
-| `applyColorPreview(colorPicker, labelInput)` | 269 | Applies colour picker value as background to status label input. |
+| `getRelativeLuminance(hexColor)` | 225 | Same as calendar-core.js -- keep in sync. |
+| `getContrastTextColor(bgColor)` | 254 | Same as calendar-core.js -- keep in sync. |
+| `applyColorPreview(colorPicker, labelInput)` | 275 | Applies colour picker value as background to status label input. |
 
 ### Helpers
 
 | Function | Line | Description |
 |----------|------|-------------|
-| `ensureCsrfToken()` | 282 | Fetches and caches CSRF token. |
-| `normaliseTitle(t)` | 297 | Strips tags, trims, max 80 chars. |
-| `normaliseSlotLabel(s)` | 304 | Strips NBSP, trims, max 20 chars. |
+| `ensureCsrfToken()` | 288 | Fetches and caches CSRF token. |
+| `normaliseTitle(t)` | 303 | Strips tags, trims, max 80 chars. |
+| `normaliseSlotLabel(s)` | 310 | Strips NBSP, trims, max 20 chars. |
 | `formatDateDisplay(dateStr)` | 530 | Formats YYYY-MM-DD to "Mar 15, 2026". |
 | `daysBetween(start, end)` | 535 | Returns integer day count between two date strings. |
 | `getTodayClamped()` | 540 | Returns today's date clamped to MIN_DATE/MAX_DATE. |
@@ -337,36 +338,39 @@ Active when `calendar_meta` has `slot_capacity` (`state.booking = {capacity, per
 | `adminNameValue()` | 1267 | Trimmed optional organiser name (blank = profile name). |
 | `validateAdmin()` | 1271 | Organiser name check; passes when blank. |
 | `validateAll()` | 1585 | Validates all form fields and enables/disables create button. |
-| `showSaveCalendarPanel(meta)` | 156 | Post-create modal, wired to `calendarSaveKit` (`save-kit.js`): copy, download, share, email, poster, ack checkbox. |
+| `showSaveCalendarPanel(meta)` | 162 | Post-create modal, wired to `calendarSaveKit` (`save-kit.js`): copy, download, share, email, poster, ack checkbox. |
 | `createCalendar()` | 1644 | Validates form, sends `create_calendar` (with `admin_name` only when typed, plus `default_status` or `null_color`), hands account errors to `Account.handleApiError()`, shows the save panel, then goes to the calendar. |
 
 | `guardFormUntilSignedIn(me)` | 1959 | Signed out: capture-phase `click` and `focusin` listeners on `.card` stop any form control and open the closable sign-in panel (`Account.showSignIn(me, {dismissible: true})`). Links and the badge still work; scrolling doesn't trigger it. |
 
-`initPage()` reads `Account.me()`. Signed in, it renders the badge in `#accountBadge` and uses the profile name as the organiser name placeholder. Signed out, the form stays visible with a **Sign in** button (`Account.renderSignInBadge()`) and `guardFormUntilSignedIn()`. Hub links (`?g=`) and unfinished set-up use `await Account.require()` instead.
+`initPage()` reads `Account.me()`. Signed in, it renders the badge in `#accountBadge` and uses the profile name as the organiser name placeholder. Signed out, the form stays visible with a **Sign in** button (`Account.renderSignInBadge()`) and `guardFormUntilSignedIn()`. Hub links (`?g=`), copies (`?copy=`) and unfinished set-up use `await Account.require()` instead.
 
 ### Template System
 
 | Function | Line | Description |
 |----------|------|-------------|
 | `parseTemplateParams()` | 1748 | Reads URL params (title, category, slots, statuses, weights, mode, range, weekends, datefilter, `privacy` (open / hidden / blind), `names=hidden` / `names=visible`, and booking `cap` / `per` / `total`) and prefills the form. `privacy` is applied before `cap`, so a booking template drops Blind to Hidden; `names` needs migrations/009. With `cap`, the first status label becomes the booking label. |
-| `showTemplateBanner()` | 1932 | Shows blue "Template loaded!" notification banner. |
-| `initHubContext()` | 125 | Reads `?g=` token, fetches `group_meta`, shows the Hub banner and sets `hubContext` for `create_calendar`, so the new calendar joins the Hub. |
-| `getHubTokenFromUrl()` | 44 | Returns Hub token from `?g=` query param. |
+| `showTemplateBanner(heading, text)` | 2037 | Blue banner when a template or a copied calendar fills the form. |
+| `copyCalendarSettings(token)` / `applyCalendarCopy(cal)` | 1939 | `?copy=TOKEN`: reads `calendar_meta` (organiser only) and fills the form from it, dates left blank. |
+| `setRankingMode(mode)` | 725 | Scoring mode, its toggle and hint. |
+| `setDateFilterMode(mode)` | 1390 | Date display mode, its toggle and hint. |
+| `initHubContext()` | 131 | Reads `?g=` token, fetches `group_meta`, shows the Hub banner and sets `hubContext` for `create_calendar`, so the new calendar joins the Hub. |
+| `getHubTokenFromUrl()` | 50 | Returns Hub token from `?g=` query param. |
 
 ### Access emoji (create page)
 
 | Function | Line | Description |
 |----------|------|-------------|
-| `requireHubAccess()` | 53 | Emoji popup for a guarded Hub when creating inside it (`?g=`); saves the Hub grant. |
-| `accessFetch(url, opts)` | 76 | Adds the Hub grant; on 403 `ACCESS_REQUIRED` shows the popup and retries (max 3 tries); account errors go to `Account.handleApiError()`. Used for `group_meta` and `create_calendar`. |
-| `initAccessField(features)` | 93 | Shows the **Access emoji** switch above Privacy Mode when `get_site_config` reports `features.access_emoji`. |
-| `updateAccessOffHint()` | 106 | Off-state hint: "Uses the Hub's emoji" when the Hub has one. |
+| `requireHubAccess()` | 59 | Emoji popup for a guarded Hub when creating inside it (`?g=`); saves the Hub grant. |
+| `accessFetch(url, opts)` | 82 | Adds the Hub grant; on 403 `ACCESS_REQUIRED` shows the popup and retries (max 3 tries); account errors go to `Account.handleApiError()`. Used for `group_meta` and `create_calendar`. |
+| `initAccessField(features)` | 99 | Shows the **Access emoji** switch above Privacy Mode when `get_site_config` reports `features.access_emoji`. |
+| `updateAccessOffHint()` | 112 | Off-state hint: "Uses the Hub's emoji" when the Hub has one. |
 
 ### Private names (create page)
 
 | Function | Line | Description |
 |----------|------|-------------|
-| `initHideNamesField(features)` | 119 | Enables the **Show everyone who has joined (but not their choices)** row once `get_site_config` reports `features.hide_names` (migration 009). |
+| `initHideNamesField(features)` | 125 | Enables the **Show everyone who has joined (but not their choices)** row once `get_site_config` reports `features.hide_names` (migration 009). |
 | `updateHideNamesRow()` / `hideNamesValue()` | 1318 / 1329 | **Show everyone who has joined** checkbox (`#hideNamesRow`, hint `#hideNamesHint`), shown only for Hidden privacy. Unticked (the default) keeps names private, so `hideNamesValue()` returns `hide_names: 1`. Template param `names=hidden` / `names=visible`. |
 
 `setPrivacyMode('hidden')` re-ticks the box to the default (unticked), so names are private again. `createCalendar()` sends `hide_names`. There is no join setting to send: the link is the invite, so the save panel, details text and poster carry no join line.
@@ -515,20 +519,21 @@ Profile page (`account.html`).
 | `initProfile()` | 122 | Profile form (name and private username). |
 | `showToast(message)` | 149 | `Account.toast()`, for `save-kit.js`. |
 | `saveKitMeta(c)` | 154 | A calendar row from `account_memberships` as the `meta` object `save-kit.js` expects. |
-| `copyCalendarLink(c)` | 166 | Copies the link (and emoji line); shows it in a prompt when the clipboard is refused. |
-| `iconButton(iconName, colourClass, label, onClick)` | 172 | 44x44 icon-only row button (`.acct-btn-icon`); `label` is the tooltip and `aria-label`. |
-| `calendarActions(c)` | 188 | Row buttons. Organisers: Poster, Copy, Share, Hub (opens the Move to a Hub window) and Delete, all icon-only. Everyone else: **Leave calendar** (`.acct-btn-ghost`). |
-| `openHubPicker(c)` / `closeHubPicker()` | 236 / 226 | **Move to a Hub** window: one row per Hub with an add icon (add or move there) or a red delete icon on the Hub it is in now (take it out). Hubs you do not organise with adds closed show a lock and are disabled. |
-| `linkCalendarToHub(c, h, btn)` / `unlinkCalendarFromHub(c, btn)` | 307 / 344 | POST `add_calendar_to_group` / `remove_calendar_from_group` from the picker, reloading the memberships. |
-| `leaveCalendar(c, title, btn)` | 365 | Confirms, POSTs `account_leave_calendar`, reloads the list and reports into `#calendarStatus`. The calendar stays for everyone else; opening the link again joins with a blank calendar. |
-| `deleteCalendar(c, title, btn)` | 383 | Confirms, POSTs `account_delete_calendar`, reloads the list. Deletes the calendar for everyone; cannot be undone. |
-| `loadMemberships()` | 402 | GET `account_memberships`: calendars (role, name, Hub, "Blocked" tag, row actions) and Hubs (organiser or opened). |
-| `renderMethods(methods)` / `loadMethods()` | 441 / 463 | **Ways to sign in** list with Remove (disabled when only one is left), then redraws the Add buttons. |
-| `removeMethod(m, btn)` | 469 | POST `account_remove_method`. |
-| `addPasskey()` | 484 | `account_passkey_add_begin` -> create -> `account_passkey_add_finish`; "already has a passkey" when the device refuses a duplicate. |
-| `renderAddButtons(linked)` | 502 | **Add sign-in with Google** / **Add sign-in with Facebook** (`oauth_start` with `mode=link`), each hidden when already in `linked`; **Add a passkey on this device** always. |
-| `initSignOutAndDelete()` | 526 | Sign out; delete account (GET `account_delete_preview`, type the username, POST `account_delete`). |
-| `init()` | 579 | Handles `?signin=`, then setup or profile. |
+| `copyCalendarLink(c)` | 176 | Copies the link (and emoji line); shows it in a prompt when the clipboard is refused. |
+| `iconButton(iconName, colourClass, label, onClick)` | 182 | 44x44 icon-only row button (`.acct-btn-icon`); `label` is the tooltip and `aria-label`. |
+| `calendarCopyUrl(c)` | 170 | Create page link that copies this calendar's settings (`?copy=`), with its Hub when the account may add to it. |
+| `calendarActions(c)` | 198 | Row buttons. Organisers: Poster, Copy link, Share, Copy calendar, Hub (opens the Move to a Hub window) and Delete, all icon-only. Everyone else: **Leave calendar** (`.acct-btn-ghost`). |
+| `openHubPicker(c)` / `closeHubPicker()` | 248 / 238 | **Move to a Hub** window: one row per Hub with an add icon (add or move there) or a red delete icon on the Hub it is in now (take it out). Hubs you do not organise with adds closed show a lock and are disabled. |
+| `linkCalendarToHub(c, h, btn)` / `unlinkCalendarFromHub(c, btn)` | 319 / 356 | POST `add_calendar_to_group` / `remove_calendar_from_group` from the picker, reloading the memberships. |
+| `leaveCalendar(c, title, btn)` | 377 | Confirms, POSTs `account_leave_calendar`, reloads the list and reports into `#calendarStatus`. The calendar stays for everyone else; opening the link again joins with a blank calendar. |
+| `deleteCalendar(c, title, btn)` | 395 | Confirms, POSTs `account_delete_calendar`, reloads the list. Deletes the calendar for everyone; cannot be undone. |
+| `loadMemberships()` | 414 | GET `account_memberships`: calendars (role, name, Hub, "Blocked" tag, row actions) and Hubs (organiser or opened). |
+| `renderMethods(methods)` / `loadMethods()` | 453 / 475 | **Ways to sign in** list with Remove (disabled when only one is left), then redraws the Add buttons. |
+| `removeMethod(m, btn)` | 481 | POST `account_remove_method`. |
+| `addPasskey()` | 496 | `account_passkey_add_begin` -> create -> `account_passkey_add_finish`; "already has a passkey" when the device refuses a duplicate. |
+| `renderAddButtons(linked)` | 514 | **Add sign-in with Google** / **Add sign-in with Facebook** (`oauth_start` with `mode=link`), each hidden when already in `linked`; **Add a passkey on this device** always. |
+| `initSignOutAndDelete()` | 538 | Sign out; delete account (GET `account_delete_preview`, type the username, POST `account_delete`). |
+| `init()` | 591 | Handles `?signin=`, then setup or profile. |
 
 ---
 

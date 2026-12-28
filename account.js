@@ -163,6 +163,16 @@ function saveKitMeta(c) {
   };
 }
 
+/**
+ * The create page, filled in from this calendar. The copy joins the same Hub only when this
+ * account may add calendars to it, otherwise creating it would be refused.
+ */
+function calendarCopyUrl(c) {
+  const hub = c.hub && ((lastMemberships && lastMemberships.hubs) || []).find((h) => h.token === c.hub.token);
+  const canAdd = !!hub && (hub.is_organiser || hub.allow_member_calendars);
+  return `index.html?copy=${encodeURIComponent(c.token)}${canAdd ? `&g=${encodeURIComponent(hub.token)}` : ''}`;
+}
+
 async function copyCalendarLink(c) {
   const text = calendarSaveKit.buildCopyText(saveKitMeta(c));
   if (!await calendarSaveKit.copyCalendarUrl(text)) prompt('Copy this link:', text);
@@ -182,7 +192,7 @@ function iconButton(iconName, colourClass, label, onClick) {
 
 /**
  * The buttons beside a calendar on the profile page: organisers can print, copy or share its
- * link, put it in a Hub or delete it for everyone; everyone else removes their own name and
+ * link, make a new calendar from it, put it in a Hub or delete it for everyone; everyone else removes their own name and
  * choices. Leaving and deleting confirm first, then reload the list.
  */
 function calendarActions(c) {
@@ -198,6 +208,8 @@ function calendarActions(c) {
         () => copyCalendarLink(c)),
       iconButton('share', 'acct-btn-secondary', `Share ${title}`,
         () => calendarSaveKit.shareCalendarLink(saveKitMeta(c))),
+      iconButton('event_repeat', 'acct-btn-secondary', `Make a new calendar like ${title}`,
+        () => { window.location.href = calendarCopyUrl(c); }),
       iconButton('hub', 'acct-btn-hub', c.hub ? `Move ${title} to another Hub` : `Add ${title} to a Hub`,
         () => openHubPicker(c)),
       iconButton('delete', 'acct-btn-danger', `Delete ${title} for everyone`,

@@ -578,7 +578,7 @@ body.acct-locked {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  flex: 0 0 auto;
+  flex: 0 1 auto; /* may shrink, so the buttons wrap on a phone */
   margin-left: auto;
 }
 

@@ -260,6 +260,9 @@ document.getElementById('hubModalCancel')?.addEventListener('click', hideHubModa
 document.getElementById('hubModalConfirm')?.addEventListener('click', confirmAddToHub);
 els.settingsBtn.addEventListener('click', openSettingsModal);
 document.getElementById('organiserMarksInput').addEventListener('change', (e)=> saveOrganiserMarks(e.target));
+document.getElementById('settingsTitleInput').addEventListener('input', updateSettingsDetailsSave);
+document.getElementById('settingsEndInput').addEventListener('input', updateSettingsDetailsSave);
+document.getElementById('settingsDetailsSave').addEventListener('click', saveSettingsDetails);
 els.settingsClose.addEventListener('click', hideSettingsModal);
 document.addEventListener('DOMContentLoaded', init);
 

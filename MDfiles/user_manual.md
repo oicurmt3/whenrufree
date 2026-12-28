@@ -81,6 +81,8 @@ If you used When RU Free with a PIN before accounts, you can claim your old name
 
 As the organiser, you can:
 
+- **Change the title or add dates**: Open **Settings** (gear), edit the **Title** or pick a later **Last date**, then tap **Save changes**. Everyone's answers are kept. The first date can't change and dates can't be removed. Reopen a decided calendar before adding dates. With "Only chosen" dates, new dates stay hidden until you tap their headers. With a default option, new dates show that option but don't count in Best Match until people answer.
+- **Use a calendar again**: On your profile page, tap the **calendar with an arrow** button beside it. The create page opens with the same settings and blank dates. People, answers, your message and the access emoji are not copied.
 - **Add a message**: Tap the message area below the rankings to leave a note for participants (max 250 characters).
 - **Change sort order**: Toggle between "By Match" (highest score first) and "By Date" (chronological) in the analysis panel. Your choice is saved as the default for all users.
 - **Filter dates**: If you chose "only" or "except" mode, tap date column headers to select/deselect which dates participants can see. Changes auto-save.

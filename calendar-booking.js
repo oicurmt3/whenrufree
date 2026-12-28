@@ -53,9 +53,14 @@ function bookingUserName(uid){
   return u ? u.display_name : 'Someone';
 }
 
+/** Browser tab title on booking calendars (setCalendarHeading() sets the availability one). */
+function setBookingPageTitle(){
+  document.title = state.calendarTitle ? `${state.calendarTitle} - book a slot` : 'When RU Free';
+}
+
 /** Page wording and toggle labels for booking calendars. */
 function applyBookingChrome(){
-  document.title = state.calendarTitle ? `${state.calendarTitle} - book a slot` : 'When RU Free';
+  setBookingPageTitle();
   if(els.analysisTitleText) els.analysisTitleText.textContent = 'Bookings';
   state.rankLimit = 2;
   const bannerText = els.nameBanner ? els.nameBanner.querySelector('p') : null;

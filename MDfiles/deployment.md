@@ -235,6 +235,8 @@ All files must use plain ASCII only. No em dashes, curly quotes, or Unicode char
 13. **2026-12-28 release** (poster, copy and share on the profile page, Hub toolbar at 800px): upload `includes/accounts.php`, the new `save-kit.js`, `account.css`, `account.js`, `hub.css`, `index.js`, then `account.html`, `hub.html` and `index.html`. No migration or config changes.
 14. **2026-12-28 fixes** (option limit, Choose on Blind calendars, templates, help page corrections): upload `includes/data.php` before `api.php`, then `index.js`, `ideas.js`, `calendar-rank.js`, `hub.js`, `admin-setup.js`, `page-ui.js`, then `index.html`, `calendar.html`, `hub.html`, `admin.html`, `ideas.html`, `guide.html`, `faq.html`, `privacy.html`, `terms.html` and `color-palette.html`. No migration or config changes.
 
+15. **2026-12-28 copy and edit calendars:** upload `includes/data.php` and `includes/security.php` before `api.php`, then `account.css`, `account.js`, `index.js`, `calendar.css`, `calendar-core.js`, `calendar-users.js`, `calendar-booking.js`, `calendar-main.js`, then `account.html`, `index.html`, `calendar.html`, `guide.html` and `faq.html`. No migration or config changes.
+
 ## Monitoring
 
 - Security logs: `grape_private/logs/security_YYYY-MM.log`

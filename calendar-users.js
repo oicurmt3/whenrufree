@@ -48,6 +48,7 @@ async function loadCalendarMeta(){
     applyStatusOptions(meta.calendar.statuses ?? null);
     state.startDate = meta.calendar.start_date ?? null;
     state.endDate = meta.calendar.end_date ?? null;
+    state.maxEndDate = meta.calendar.max_end_date ?? null;
 
     // FIX: coerce exclude_weekends correctly (PHP may send "0"/"1" as strings)
     const exw = meta.calendar.exclude_weekends;
@@ -908,8 +909,7 @@ function updateUserUI(){
   
   // Share: organiser only (your own name is changed from your row in the People list)
   els.shareBtn.style.display = isAdmin ? 'inline-flex' : 'none';
-  const hasSettings = (state.accessAvailable && window.AccessEmoji) || organiserMarksSettingShown();
-  els.settingsBtn.style.display = (isAdmin && hasSettings) ? 'inline-flex' : 'none';
+  els.settingsBtn.style.display = isAdmin ? 'inline-flex' : 'none';
   if(isAdmin && state.accessAvailable && !state.accessEmojiLoaded) loadAccessEmoji();
   if(!isAdmin) state.accessEmojiLoaded = false;
   
@@ -1060,6 +1060,7 @@ async function openSettingsModal(){
     return;
   }
   els.settingsError.textContent = '';
+  renderSettingsDetails();
   document.getElementById('settingsMarksField').hidden = !organiserMarksSettingShown();
   document.getElementById('organiserMarksInput').checked = state.organiserMarks;
   els.settingsAccessField.innerHTML = '';
@@ -1109,6 +1110,84 @@ async function openSettingsModal(){
 
 function hideSettingsModal(){
   els.settingsModal.classList.remove('active');
+}
+
+/** Calendar settings: what the date hint says for this calendar, most important reason first. */
+function settingsEndHintText(){
+  if(isCalendarFrozen()) return 'Reopen the calendar to add dates.';
+  if(state.maxEndDate <= state.endDate) return 'This calendar is already as long as it can be.';
+  const {dayNum, monthName} = formatDayHeader(state.maxEndDate);
+  let hint = `You can add dates up to ${dayNum} ${monthName} ${state.maxEndDate.slice(0, 4)}. Dates can't be removed.`;
+  if(state.dateFilterMode === 'only') hint += ' New dates stay hidden until you tap their headers.';
+  const dflt = isBookingMode() ? STATUS_NULL : defaultSlotStatus();
+  if(dflt !== STATUS_NULL) hint += ` New dates show as "${STATUS_OPTIONS[dflt - 1].label}" but don't count in Best Match until people answer.`;
+  return hint;
+}
+
+/** Calendar settings: title and last date, as they are saved now. */
+function renderSettingsDetails(){
+  const endInput = document.getElementById('settingsEndInput');
+  const hasDates = !!(state.startDate && state.endDate && state.maxEndDate);
+  document.getElementById('settingsTitleInput').value = state.calendarTitle;
+  document.getElementById('settingsEndField').hidden = !hasDates;
+  if(hasDates){
+    endInput.min = state.endDate;
+    endInput.max = state.maxEndDate;
+    endInput.value = state.endDate;
+    endInput.disabled = isCalendarFrozen() || state.maxEndDate <= state.endDate;
+    document.getElementById('settingsEndHint').textContent = settingsEndHintText();
+  }
+  updateSettingsDetailsSave();
+}
+
+/** Only the fields that differ from what is saved. */
+function settingsDetailsChanges(){
+  const title = document.getElementById('settingsTitleInput').value.trim().replace(/\s+/g, ' ');
+  const endInput = document.getElementById('settingsEndInput');
+  const changes = {};
+  if(title !== state.calendarTitle) changes.title = title;
+  if(state.endDate && !endInput.disabled && endInput.value !== state.endDate) changes.end_date = endInput.value;
+  return changes;
+}
+
+function updateSettingsDetailsSave(){
+  document.getElementById('settingsDetailsSave').disabled = !Object.keys(settingsDetailsChanges()).length;
+}
+
+/** Saves a new title and/or a later last date, then redraws what changed. Unsaved answers are kept. */
+async function saveSettingsDetails(){
+  const changes = settingsDetailsChanges();
+  els.settingsError.textContent = '';
+  if(changes.title === ''){ els.settingsError.textContent = 'Enter a title for this calendar.'; return; }
+  if('end_date' in changes && !(changes.end_date > state.endDate && changes.end_date <= state.maxEndDate)){
+    els.settingsError.textContent = 'Choose a later last date, within the limit shown.';
+    return;
+  }
+  const btn = document.getElementById('settingsDetailsSave');
+  btn.disabled = true;
+  try{
+    const res = await apiPost('update_calendar_details', changes);
+    if(res.status !== 'success'){
+      els.settingsError.textContent = res.message || 'Could not save that.';
+      return;
+    }
+    state.calendarTitle = res.title;
+    setCalendarHeading(res.title, state.calendarCategories);
+    if(isBookingMode()) setBookingPageTitle();
+    if(res.end_date !== state.endDate){
+      state.endDate = res.end_date;
+      els.monthLabel.textContent = formatDateRange(state.startDate, state.endDate);
+      renderDateRangeSkeleton();
+      await reloadAvailability();
+    }
+    renderSettingsDetails();
+    showToast('Calendar updated');
+  } catch(e){
+    console.error('Error saving calendar details:', e);
+    els.settingsError.textContent = 'Could not save that.';
+  } finally {
+    updateSettingsDetailsSave();
+  }
 }
 
 /** Calendar settings: show or hide your answers as a coloured edge on everyone's slots. */

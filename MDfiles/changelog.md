@@ -4,6 +4,19 @@ All notable changes to When RU Free, in reverse chronological order.
 
 ---
 
+## 2026-12-28 - Copy a calendar, change its title, add dates
+
+### Added
+- **Copy a calendar:** a new button beside each calendar you organise on the profile page opens the create page with the same title, categories, slots, options, default option, weekend and date display settings, privacy and booking settings, in the same Hub when you may add to it. Dates start blank; people, answers, the message and the access emoji are not copied
+- **Change title and last date:** Calendar settings now lets the organiser fix the title and move the last date later, up to the Max range setting. Answers are kept. A decided calendar must be reopened before dates are added (`update_calendar_details`; `calendar_meta` returns `max_end_date`)
+
+### Changed
+- The **Settings** (gear) button always shows for the organiser
+- Profile page buttons wrap onto a second line on phones
+- The Guide and FAQ say what can and can't be changed after creation
+
+---
+
 ## 2026-12-28 - Calendars are kept until after their event
 
 ### Fixed

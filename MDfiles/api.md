@@ -44,7 +44,7 @@ Role column: "joined" = the account has a name on the calendar; "organiser" = th
 | `report_user` | POST | Account | joined | Report someone (`user_id`, `reason`, optional `details`) to the organiser, or to the WhenRUFree admin when the report is about the organiser |
 | `calendar_reports` | GET | Account | organiser | Open member reports for this calendar, with who reported |
 | `decide_calendar_report` | POST | Account | organiser | `report_id` + `decision` dismiss / block / remove / escalate |
-| `calendar_meta` | GET | Account | - | Calendar config + `account: {profile_name, me, claimable}`, `hide_names`, `names_private`, `null_color`, `default_status`, `organiser_marks`, `reports_available`, `open_reports` |
+| `calendar_meta` | GET | Account | - | Calendar config + `account: {profile_name, me, claimable}`, `hide_names`, `names_private`, `null_color`, `default_status`, `organiser_marks`, `max_end_date`, `reports_available`, `open_reports` |
 | `group_meta` | GET | Account | - | Hub listing (`g` param, not `c`) with `organiser_name`, `is_organiser`, `claimable`, `allow_member_calendars`, `add_policy_available` |
 | `create_group` | POST | Account | - | Create Hub (optional `organiser_name`, `access_emoji`, `allow_member_calendars`; adds stay organiser-only unless `allow_member_calendars` is sent) |
 | `set_group_add_policy` | POST | Account | Hub organiser | Who may add calendars: `allow` 1 = anyone with the link, 0 (default) = organiser only |
@@ -67,6 +67,7 @@ Role column: "joined" = the account has a name on the calendar; "organiser" = th
 | `choose_slot` | POST | Account | organiser | Lock in date+slot (freeze) |
 | `unchoose_slot` | POST | Account | organiser | Reopen frozen calendar |
 | `set_bookings_closed` | POST | Account | organiser | Close (`closed` 1) or reopen (0) bookings on a booking calendar |
+| `update_calendar_details` | POST | Account | organiser | Change the title and/or move the last date later (`title`, `end_date`; up to `max_end_date`) |
 | `set_organiser_marks` | POST | Account | organiser | Show (`on` 1) or hide (0) your answers as a coloured slot edge on Open calendars (migration 010) |
 | `admin_login` | POST | CSRF | - | WhenRUFree admin login |
 | `admin_login_account` | POST | CSRF + account | - | WhenRUFree admin session for an account listed in `admin.account_ids` |
