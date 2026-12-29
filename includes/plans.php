@@ -650,18 +650,19 @@ function planPaymentRefReady(PDO $pdo): bool {
 }
 
 /**
- * This account's own purchases, newest first. The Stripe session id stays on the server;
- * ref is the Payment Intent id the buyer can quote, or null for older purchases.
- * @return list<array{product: string, amount_cents: int, currency: string, at: int, ref: ?string}>
+ * This account's own purchases, newest first. ref is the Stripe Payment Intent id the buyer
+ * can quote, or the Checkout Session id for purchases recorded before that was saved.
+ * @return list<array{product: string, amount_cents: int, currency: string, at: int, ref: string}>
  */
 function planPurchases(PDO $pdo, int $accountId): array {
     if (!plansTablesReady($pdo)) return [];
     $stmt = planPaymentRefReady($pdo)
         ? $pdo->prepare(
-            'SELECT product, amount_cents, currency, UNIX_TIMESTAMP(created_at) AS at, payment_ref AS ref FROM purchases
-             WHERE account_id = :aid ORDER BY created_at DESC, id DESC LIMIT 100')
+            "SELECT product, amount_cents, currency, UNIX_TIMESTAMP(created_at) AS at,
+                    COALESCE(NULLIF(payment_ref, ''), stripe_session) AS ref FROM purchases
+             WHERE account_id = :aid ORDER BY created_at DESC, id DESC LIMIT 100")
         : $pdo->prepare(
-            'SELECT product, amount_cents, currency, UNIX_TIMESTAMP(created_at) AS at, NULL AS ref FROM purchases
+            'SELECT product, amount_cents, currency, UNIX_TIMESTAMP(created_at) AS at, stripe_session AS ref FROM purchases
              WHERE account_id = :aid ORDER BY created_at DESC, id DESC LIMIT 100');
     $stmt->execute([':aid' => $accountId]);
     return array_map(static fn (array $r): array => [
@@ -669,7 +670,7 @@ function planPurchases(PDO $pdo, int $accountId): array {
         'amount_cents' => (int)$r['amount_cents'],
         'currency' => strtoupper((string)$r['currency']),
         'at' => (int)$r['at'],
-        'ref' => $r['ref'] !== null && $r['ref'] !== '' ? (string)$r['ref'] : null,
+        'ref' => (string)$r['ref'],
     ], $stmt->fetchAll(PDO::FETCH_ASSOC));
 }
 
@@ -743,6 +744,11 @@ function planRecordCheckout(PDO $pdo, array $config, array $session): string {
         } catch (PDOException $e) {
             if ((string)$e->getCode() !== '23000') throw $e;
             $pdo->rollBack();
+            // A resent notice can fill in the reference of a purchase recorded before it was saved
+            if ($refReady && $paymentRef !== null) {
+                $pdo->prepare('UPDATE purchases SET payment_ref = :ref WHERE stripe_session = :s AND payment_ref IS NULL')
+                    ->execute([':ref' => $paymentRef, ':s' => $sessionId]);
+            }
             return 'repeat';
         }
         if ($refReady && $paymentRef !== null) {
