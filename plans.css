@@ -43,22 +43,11 @@
   font-weight: 400;
 }
 
-.plan-small {
-  margin: 4px 0;
-  color: var(--text-muted);
-  font-size: 0.9rem;
-}
-
 .plan-card ul {
-  margin: 10px 0;
+  margin: 10px 0 14px;
   padding-left: 20px;
   line-height: 1.5;
   overflow-wrap: anywhere;
-}
-
-/* Space above the button when the cards are stacked */
-.plan-card ul + .plan-small {
-  margin-bottom: 14px;
 }
 
 /* Buttons line up along the bottom of the cards */
