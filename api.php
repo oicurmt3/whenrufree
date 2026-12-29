@@ -3390,6 +3390,7 @@ if ($action === 'admin_get_config' && $_SERVER['REQUEST_METHOD'] === 'GET') {
     foreach (PLAN_POINTS as $plan => $defaults) {
         foreach ($defaults as $i => $default) $cfg['paid']['points'][$plan][$i]['default'] = $default;
     }
+    $cfg['paid']['pass_per']['default'] = PLAN_PASS_PER;
     $cfg['server_backup'] = dbBackupSettings($cfg['server_backup'] ?? null);
     respond(200, [
         'status' => 'success',
@@ -3646,6 +3647,7 @@ if ($action === 'admin_save_config' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             'pass_months' => planClampInt($rawPaid['pass_months'] ?? 12, 1, 36, 12),
             'grace_days' => planClampInt($rawPaid['grace_days'] ?? PLAN_GRACE_DAYS, 0, 365, PLAN_GRACE_DAYS),
             'points' => planCleanPoints($rawPaid['points'] ?? ($previous['paid']['points'] ?? null)),
+            'pass_per' => planCleanPassPer($rawPaid['pass_per'] ?? ($previous['paid']['pass_per'] ?? null)),
         ] + planLimitValues($rawPaid, is_array($previous['paid'] ?? null) ? $previous['paid'] : []);
         foreach (['extra' => 'A$5', 'pass' => 'A$29', 'tip' => ''] as $key => $defaultPrice) {
             $row = is_array($rawPaid[$key] ?? null) ? $rawPaid[$key] : [];

@@ -1675,6 +1675,11 @@ function fillPlansPromo(paid){
   setAll('.js-price-extra', extra);
   setAll('.js-price-pass', pass);
   // Bullet points come from Admin > Setup > Payments, with the live numbers already filled in
+  const per = document.querySelector('#plansPromo .plan-per');
+  if (per && planInfo && 'pass_per' in planInfo) {
+    per.hidden = !planInfo.pass_per;
+    if (planInfo.pass_per) per.textContent = planInfo.pass_per;
+  }
   const all = planInfo?.points;
   if (!all) return;
   document.querySelectorAll('#plansPromo ul[data-points]').forEach((list) => {

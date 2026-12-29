@@ -611,6 +611,13 @@
             <input type="text" id="paidPassPriceInput" class="setup-input setup-paid-short" maxlength="20" value="A$29">
           </div>
           <div class="setup-stack">
+            <label for="paidPassPerInput">Text after price <span class="setup-subhint">(untick to hide; <code>{pass_months}</code> fills in the pass length)</span></label>
+            <div class="setup-plan-point">
+              <label class="setup-plan-point-tick"><input type="checkbox" id="paidPassPerShow" aria-label="Show text after price" checked></label>
+              <input type="text" id="paidPassPerInput" class="setup-input" maxlength="60" placeholder="for {pass_months} months">
+            </div>
+          </div>
+          <div class="setup-stack">
             <label for="paidPassLinkInput">Stripe Payment Link</label>
             <input type="url" id="paidPassLinkInput" class="setup-input" maxlength="200" placeholder="https://buy.stripe.com/..." autocomplete="off">
           </div>
@@ -839,6 +846,6 @@
   <script src="admin-hubs.js?v=20261008b"></script>
   <script src="admin-accounts.js?v=20261229n"></script>
   <script src="admin-reports.js?v=20261017a"></script>
-  <script src="admin-setup.js?v=20261229p"></script>
+  <script src="admin-setup.js?v=20261229s"></script>
 </body>
 </html>

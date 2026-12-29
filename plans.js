@@ -70,6 +70,11 @@ function renderPlans(plan, me) {
   setText('.js-pass-hubs', plan.pass_hubs || 10);
   setText('.js-pass-calendars', plan.pass_calendars || 50);
   // Bullet points come from Admin > Setup > Payments, with the live numbers already filled in
+  const per = document.querySelector('.plan-per');
+  if (per && 'pass_per' in plan) {
+    per.hidden = !plan.pass_per;
+    if (plan.pass_per) per.textContent = plan.pass_per;
+  }
   if (plan.points) {
     document.querySelectorAll('.plan-card ul[data-points]').forEach((list) => {
       const points = plan.points[list.dataset.points];

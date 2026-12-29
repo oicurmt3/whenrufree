@@ -48,6 +48,10 @@ const PLAN_POINTS = [
     ],
 ];
 
+const PLAN_PER_MAX = 60;
+/** Wording after the Monthly pass price. Same placeholders as PLAN_POINTS. */
+const PLAN_PASS_PER = 'for {pass_months} months';
+
 /** Earlier default wording. A saved bullet still equal to this follows the new default. */
 const PLAN_POINTS_OLD = [
     'extra' => [2 => ['Only used when you need it, with no expiry']],
@@ -181,6 +185,18 @@ function planCleanPoints(mixed $raw): array {
 }
 
 /**
+ * The saved wording after the Monthly pass price. Blank text falls back to the default.
+ * @return array{text: string, show: bool}
+ */
+function planCleanPassPer(mixed $raw): array {
+    $raw = is_array($raw) ? $raw : [];
+    $text = is_string($raw['text'] ?? null) ? $raw['text'] : '';
+    $text = trim(preg_replace('/[\x00-\x1F\x7F]+/', ' ', $text) ?? '');
+    $text = trim(mb_substr($text, 0, PLAN_PER_MAX));
+    return ['text' => $text !== '' ? $text : PLAN_PASS_PER, 'show' => ($raw['show'] ?? true) !== false];
+}
+
+/**
  * The bullet points people see, with the live numbers filled in.
  * @param array<string, list<array{text: string, show: bool}>> $points
  * @param array<string, int> $numbers
@@ -248,6 +264,7 @@ function plansConfig(array $config, ?PDO $pdo = null): array {
         'pass_months' => planClampInt($saved['pass_months'] ?? 12, 1, 36, 12),
         'grace_days' => planClampInt($saved['grace_days'] ?? PLAN_GRACE_DAYS, 0, 365, PLAN_GRACE_DAYS),
         'points' => planCleanPoints($saved['points'] ?? null),
+        'pass_per' => planCleanPassPer($saved['pass_per'] ?? null),
         'products' => $products,
     ] + planLimitValues($saved);
     $settings['form'] = [
@@ -260,6 +277,7 @@ function plansConfig(array $config, ?PDO $pdo = null): array {
         'pass' => $formProducts['pass'],
         'tip' => $formProducts['tip'],
         'points' => $settings['points'],
+        'pass_per' => $settings['pass_per'],
     ] + planLimitValues($settings);
     return $settings;
 }
@@ -602,6 +620,7 @@ function planPublicInfo(PDO $pdo, array $config, ?array $acct): array {
         $numbers[$name] = (int)$info[$name];
     }
     $info['points'] = planPointsShown($settings['points'], $numbers);
+    $info['pass_per'] = planPointsShown(['per' => [$settings['pass_per']]], $numbers)['per'][0] ?? null;
     if ($acct !== null) {
         $status = planStatus($pdo, (int)$acct['id']);
         $status['hubs'] = planHubCount($pdo, (int)$acct['id']);

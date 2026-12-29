@@ -54,7 +54,7 @@
 .plans-home .plan-card-main{border:2px solid #3f51b5;padding:8px 9px;}
 .plans-home .plan-card h2{margin:0;padding:0;border:0;font-size:0.98rem;}
 .plans-home .plan-price{margin:2px 0 0;font-size:1.25rem;font-weight:700;line-height:1.2;}
-.plans-home .plan-per{font-size:0.8rem;font-weight:400;}
+.plans-home .plan-per{font-size:0.8rem;font-weight:400;overflow-wrap:anywhere;}
 .plans-home .plan-card ul{margin:6px 0 8px;padding-left:16px;line-height:1.35;overflow-wrap:anywhere;}
 .plans-home .plan-card .acct-btn{margin-top:auto;padding:6px 8px;font-size:0.85rem;text-align:center;width:100%;}
 .plans-near-create{margin:0 0 8px;}

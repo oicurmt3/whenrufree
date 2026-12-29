@@ -828,6 +828,11 @@ function renderSetupEditor(cfg) {
     if (paidTipLinkInput) paidTipLinkInput.value = paid.tip?.link || '';
     if (paidTipLinkIdInput) paidTipLinkIdInput.value = paid.tip?.link_id || '';
     renderPaidPoints(paid.points);
+    const per = paid.pass_per || {};
+    const perInput = document.getElementById('paidPassPerInput');
+    if (per.default) perInput.placeholder = per.default;
+    perInput.value = per.text && per.text !== perInput.placeholder ? per.text : '';
+    document.getElementById('paidPassPerShow').checked = per.show !== false;
 }
 
 // -------------------------
@@ -944,7 +949,11 @@ function readEditorConfig() {
             extra: readPaidProduct(paidExtraPriceInput, paidExtraLinkInput, paidExtraLinkIdInput, 'A$5'),
             pass: readPaidProduct(paidPassPriceInput, paidPassLinkInput, paidPassLinkIdInput, 'A$29'),
             tip: readPaidProduct(null, paidTipLinkInput, paidTipLinkIdInput, ''),
-            points: readPaidPoints()
+            points: readPaidPoints(),
+            pass_per: {
+                text: document.getElementById('paidPassPerInput').value.trim() || document.getElementById('paidPassPerInput').placeholder,
+                show: document.getElementById('paidPassPerShow').checked
+            }
         }
     };
 }
