@@ -449,7 +449,7 @@ async function loadPlanStatus() {
   const cardLink = $('planCardLink');
   cardLink.textContent = linkText;
   show('planCardLink', !inApp);
-  show('planCard', true);
+  show('planCard', !inApp);
 }
 
 async function loadMemberships() {
