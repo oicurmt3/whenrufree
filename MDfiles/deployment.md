@@ -266,7 +266,7 @@ All files must use plain ASCII only. No em dashes, curly quotes, or Unicode char
 
 Full click-by-click steps are in [stripe-setup.md](stripe-setup.md). Payments are on. Plans is on the home header, above the create form, on the profile page, and on a Hub the organiser runs. Buying stays on `plans.html`. Nothing is offered in the Android app.
 
-Already done on live: migration 019, Payment Links, the webhook, Admin > Setup > Payments for prices, lengths, free dates ahead, links and the on/off switch, and the published Terms and Privacy wording.
+Already done on live: migration 019, Payment Links, the webhook, Admin > Setup > Payments for prices, lengths, links and the on/off switch, and the published Terms and Privacy wording.
 
 To turn selling off, untick **Payments on** in Admin > Setup > Payments and save. To swap Stripe keys later, put the new webhook secret in `config.php` and the new links in Admin, then check `https://whenrufree.net/api.php?action=get_site_config` still returns JSON.
 

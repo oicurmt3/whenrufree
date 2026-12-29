@@ -549,7 +549,7 @@ One file per page or job, because the Content-Security-Policy blocks inline scri
 
 | File | Loaded by | Does |
 |------|-----------|------|
-| `page-ui.js` | Help and legal pages | FAQ toggles (`.faq-question`), Back links (`.js-back`) and live limits from `get_site_config`: `.js-retention-days`, `.js-hub-retention-days`, `.js-max-slots`, `.js-max-options`, `.js-max-days`, `.js-free-calendars`, `.js-free-days`, `.js-paid-days`, `.js-pass-months`, `.js-grace-days`, `.js-price-extra`, `.js-price-pass`. The text in the page is the default and stays if the call fails. Also shows `.js-plans-link` while payments are on |
+| `page-ui.js` | Help and legal pages | FAQ toggles (`.faq-question`), Back links (`.js-back`) and live limits from `get_site_config`: `.js-retention-days`, `.js-hub-retention-days`, `.js-max-slots`, `.js-max-options`, `.js-max-days`, `.js-free-calendars`, `.js-paid-days`, `.js-pass-months`, `.js-grace-days`, `.js-price-extra`, `.js-price-pass`. The text in the page is the default and stays if the call fails. Also shows `.js-plans-link` while payments are on |
 | `plans.js` | `plans.html` | Prices and buy links from `account_plan`; after `?paid=` waits for the purchase to reach the account; links back to a kept form. Stripe setup: `stripe-setup.md` |
 | `poster.js` | Calendar and Hub posters | Copy code, Copy link and Print, from `data-copy-link` / `data-copy-code` on `<body>` |
 | `ideas.js` | `ideas.html` | Reads each template card, then adds **Use This Template** and the **Example** buttons set in Admin > Setup |

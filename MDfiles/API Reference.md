@@ -105,7 +105,7 @@ An organiser can give a calendar or Hub one of 35 emoji (stored as its position 
 
 ### GET get_site_config
 
-Public site config for the create, help and legal pages (no sign-in needed). `config.options.max` is capped at 5 and `config.dates.max_range_days` at 360, even if an older saved setting is higher; `admin_save_config` applies the same caps. `config.paid` holds the public payment numbers and displayed prices only: `free_calendars`, `free_days`, `paid_days`, `pass_months`, `grace_days`, `extra_price` and `pass_price`. `free_days` is how far ahead a free calendar may end (default 90). Stripe links and the webhook secret are never included. **Response:** `{ status, config, features: { access_emoji: bool, booking: bool, booking_total: bool, booking_styles: bool, accounts: bool, hide_names: bool, paid: bool } }` - `features.paid` is `true` while payments are on; `features.access_emoji` is `true` once migration 003 has run (the create pages show the emoji switch only then); `features.booking` is `true` once migration 004 has run (the create page shows **People per slot** only then); `features.booking_total` is `true` once migration 005 has also run (the create page shows the **Per day / In total** toggle only then); `features.booking_styles` is `true` once migration 006 has also run (the create page shows the Partly booked / Full colour and name settings only then); `features.accounts` is `true` once migration 007 has run; `features.hide_names` is `true` once migration 009 has run (the create page shows the **Show everyone who has joined (but not their choices)** row only then).
+Public site config for the create, help and legal pages (no sign-in needed). `config.options.max` is capped at 5 and `config.dates.max_range_days` at 360, even if an older saved setting is higher; `admin_save_config` applies the same caps. `config.paid` holds the public payment numbers and displayed prices only: `free_calendars`, `free_days`, `paid_days`, `pass_months`, `grace_days`, `extra_price` and `pass_price`. `free_days` is Max range from Admin > Setup > Dates. Stripe links and the webhook secret are never included. **Response:** `{ status, config, features: { access_emoji: bool, booking: bool, booking_total: bool, booking_styles: bool, accounts: bool, hide_names: bool, paid: bool } }` - `features.paid` is `true` while payments are on; `features.access_emoji` is `true` once migration 003 has run (the create pages show the emoji switch only then); `features.booking` is `true` once migration 004 has run (the create page shows **People per slot** only then); `features.booking_total` is `true` once migration 005 has also run (the create page shows the **Per day / In total** toggle only then); `features.booking_styles` is `true` once migration 006 has also run (the create page shows the Partly booked / Full colour and name settings only then); `features.accounts` is `true` once migration 007 has run; `features.hide_names` is `true` once migration 009 has run (the create page shows the **Show everyone who has joined (but not their choices)** row only then).
 
 ### POST access_check
 
@@ -638,7 +638,7 @@ Only while payments are on. `create_calendar`, and `update_calendar_details` whe
 
 | Code | Meaning |
 |------|---------|
-| `PLAN_DATES` | Last date is past the free dates-ahead limit (Admin > Setup > Payments, default 90 days from today), with no pass or extra calendar |
+| `PLAN_DATES` | Last date is past the free limit (Max range from today), with no pass or extra calendar |
 | `PLAN_CALENDARS` | The free calendar limit is already in use, with no pass or extra calendar |
 | `PLAN_CREDIT_CONFIRM` | It would use an extra calendar: send `use_credit: 1` to agree |
 | `PLAN_TOO_FAR` | Past the paid days-ahead limit, or longer than that limit in total |
@@ -667,7 +667,7 @@ WhenRUFree admin only. Returns the Setup form, including Stripe Payment Links. N
 
 ### POST admin_save_config
 
-CSRF. Saves Setup, including the `paid` block: on/off, free calendars, free dates ahead, paid days, pass months, grace days, displayed prices and Stripe links. A save with no `paid` block keeps the last saved payments. A save from an older Setup page with no `free_days` keeps the last saved free dates, or 90. Turning payments on is refused unless the extra calendar and pass links and `plink_...` IDs are filled in, migration 019 has run, and the webhook secret is in `config.php`. **Response:** `{ status, message }`
+CSRF. Saves Setup, including the `paid` block: on/off, free calendars, paid days, pass months, grace days, displayed prices and Stripe links. A save with no `paid` block keeps the last saved payments. Turning payments on is refused unless the extra calendar and pass links and `plink_...` IDs are filled in, migration 019 has run, and the webhook secret is in `config.php`. **Response:** `{ status, message }`
 
 ### GET admin_calendars
 

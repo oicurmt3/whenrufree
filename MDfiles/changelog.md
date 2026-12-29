@@ -4,10 +4,10 @@ All notable changes to When RU Free, in reverse chronological order.
 
 ---
 
-## 2026-12-29 - Free dates-ahead setting
+## 2026-12-29 - Free dates stay on Max range
 
-- Admin > Setup > Payments has **Dates up to** for the free option. Default 90 days ahead. Free calendars use this instead of Max range while payments are on
-- The Plans page, Guide and FAQs show that live number
+- Ordinary calendars still end within **Max date range** in Admin > Setup > Dates, payments on or off. Live that is 90 days
+- **Paid calendars: days ahead** stays the paid and pass limit
 
 ---
 

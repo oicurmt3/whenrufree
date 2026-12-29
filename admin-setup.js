@@ -30,7 +30,6 @@ const retentionDaysInput = document.getElementById('retentionDaysInput');
 const hubRetentionDaysInput = document.getElementById('hubRetentionDaysInput');
 const paidEnabledInput = document.getElementById('paidEnabledInput');
 const paidFreeCalendarsInput = document.getElementById('paidFreeCalendarsInput');
-const paidFreeDaysInput = document.getElementById('paidFreeDaysInput');
 const paidDaysInput = document.getElementById('paidDaysInput');
 const paidPassMonthsInput = document.getElementById('paidPassMonthsInput');
 const paidGraceDaysInput = document.getElementById('paidGraceDaysInput');
@@ -180,7 +179,6 @@ function getDefaultConfig() {
         paid: {
             enabled: false,
             free_calendars: 3,
-            free_days: 90,
             paid_days: 360,
             pass_months: 12,
             grace_days: 30,
@@ -752,7 +750,6 @@ function renderSetupEditor(cfg) {
     const paid = cfg.paid || {};
     if (paidEnabledInput) paidEnabledInput.checked = paid.enabled === true;
     if (paidFreeCalendarsInput) paidFreeCalendarsInput.value = paid.free_calendars ?? 3;
-    if (paidFreeDaysInput) paidFreeDaysInput.value = paid.free_days ?? 90;
     if (paidDaysInput) paidDaysInput.value = paid.paid_days ?? 360;
     if (paidPassMonthsInput) paidPassMonthsInput.value = paid.pass_months ?? 12;
     if (paidGraceDaysInput) paidGraceDaysInput.value = paid.grace_days ?? 30;
@@ -800,7 +797,6 @@ function readEditorConfig() {
         paid: {
             enabled: paidEnabledInput?.checked === true,
             free_calendars: Math.max(1, Math.min(50, parseInt(paidFreeCalendarsInput?.value, 10) || 3)),
-            free_days: Math.max(1, Math.min(360, parseInt(paidFreeDaysInput?.value, 10) || 90)),
             paid_days: Math.max(1, Math.min(360, parseInt(paidDaysInput?.value, 10) || 360)),
             pass_months: Math.max(1, Math.min(36, parseInt(paidPassMonthsInput?.value, 10) || 12)),
             grace_days: Math.max(0, Math.min(365, Number.isFinite(parseInt(paidGraceDaysInput?.value, 10)) ? parseInt(paidGraceDaysInput.value, 10) : 30)),

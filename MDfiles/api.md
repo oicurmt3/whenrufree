@@ -18,7 +18,7 @@ Role column: "joined" = the account has a name on the calendar; "organiser" = th
 | Action | Method | Auth | Role | Description |
 |--------|--------|------|------|-------------|
 | `csrf_token` | GET | - | - | Get CSRF token |
-| `get_site_config` | GET | - | - | Public site config and feature flags; payment numbers (including free dates ahead) and displayed prices only, never Stripe links or the webhook secret |
+| `get_site_config` | GET | - | - | Public site config and feature flags; payment numbers and displayed prices only, never Stripe links or the webhook secret |
 | `account_me` | GET | - | - | Signed in?, username, profile name, which sign-in methods are on |
 | `account_update` | POST | Account | - | Set username (`username`) and/or profile name (`display_name`) |
 | `account_logout` | POST | CSRF | - | Sign out on this device |
