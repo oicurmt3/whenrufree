@@ -4,6 +4,11 @@ All notable changes to When RU Free, in reverse chronological order.
 
 ---
 
+## 2026-12-29 - Purchase history and editable price text
+
+- The Plans card on the profile page has a collapsible **Purchase history** listing each purchase with its date and amount (`account_purchases`)
+- Admin > Setup Page > Payments can edit or hide the text after the Monthly pass price (`paid.pass_per`)
+
 ## 2026-12-29 - Back up now and Hub date limits
 
 - **Back up now** in Admin > Setup Page > Backups saves a fresh server backup without running clean-up (`admin_backup_now`). `php cleanup.php --backup-only` does the same from the command line

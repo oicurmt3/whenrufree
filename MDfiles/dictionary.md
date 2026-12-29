@@ -520,6 +520,6 @@ Per-IP request throttling.
 
 `site_config.config_json` holds the Admin > Setup values.
 
-- `paid`: `enabled`, `free_calendars`, `paid_days`, `pass_months`, `grace_days`, `credit_days`, `free_hubs`, `pass_hubs`, `pass_calendars`, the `extra`, `pass` and `tip` products, and `points` (`free`, `extra`, `pass`: `[{text, show}]`)
+- `paid`: `enabled`, `free_calendars`, `paid_days`, `pass_months`, `grace_days`, `credit_days`, `free_hubs`, `pass_hubs`, `pass_calendars`, the `extra`, `pass` and `tip` products, `points` (`free`, `extra`, `pass`: `[{text, show}]`) and `pass_per` (`{text, show}`, text after the Monthly pass price)
 - `server_backup`: `enabled` and `keep_days` (1-30)
 - `retention`, `slots`, `options`, `dates` and the other Setup sections

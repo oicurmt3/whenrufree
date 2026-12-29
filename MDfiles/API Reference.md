@@ -259,7 +259,11 @@ With payments on, a Monthly pass (and its grace days after) covers every calenda
 
 Works signed out. `{ status, enabled: false }` while payments are off (the Admin or config on/off flag, both paid links and migration 019 are all needed). Otherwise:
 
-**Response:** `{ status, enabled: true, products: { extra: {price, link}, pass: {price, link}, tip?: {price, link} }, free_calendars, free_days, paid_days, pass_months, grace_days, credit_days, free_hubs, pass_hubs, pass_calendars, today, hub_calendars, points: { free, extra, pass }, account: { pass_until, has_pass, credits, credit_expires, running, pass_running, hubs, hub_limit } | null }`. The `extra` and `pass` links carry `client_reference_id` = the account number and are `null` when signed out. `today` is the date in UTC+14, which the free limits count from. `points` holds each card's visible bullets with numbers filled in. `credit_expires` is the soonest use-by date of the unused extra calendars, or `null`. `pass_running` is the number of calendars a pass is covering. `hubs` and `hub_limit` are the Hubs this account organises and may organise.
+**Response:** `{ status, enabled: true, products: { extra: {price, link}, pass: {price, link}, tip?: {price, link} }, free_calendars, free_days, paid_days, pass_months, grace_days, credit_days, free_hubs, pass_hubs, pass_calendars, today, hub_calendars, points: { free, extra, pass }, pass_per, account: { pass_until, has_pass, credits, credit_expires, running, pass_running, hubs, hub_limit } | null }`. The `extra` and `pass` links carry `client_reference_id` = the account number and are `null` when signed out. `today` is the date in UTC+14, which the free limits count from. `points` holds each card's visible bullets with numbers filled in. `pass_per` is the filled-in text after the pass price, or `null` when hidden. `credit_expires` is the soonest use-by date of the unused extra calendars, or `null`. `pass_running` is the number of calendars a pass is covering. `hubs` and `hub_limit` are the Hubs this account organises and may organise.
+
+### GET account_purchases
+
+Signed-in account only. The caller's own purchases, newest first, up to 100. The Stripe session id is never returned. `at` is a Unix timestamp. Tips have no account, so they are not included. **Response:** `{ status, purchases: [{ product, amount_cents, currency, at }] }`
 
 ### POST stripe_webhook
 
@@ -691,11 +695,11 @@ CSRF. Opens the same 1-hour admin session for the signed-in account when its id 
 
 ### GET admin_get_config
 
-WhenRUFree admin only. Returns the Setup form, including Stripe Payment Links. Never returns the webhook secret. Each `config.paid.points` entry is `{ text, show, default }`. `config.server_backup` is `{ enabled, keep_days }`. `backup_status` is `{ at, ok, size, note, config_locked, destinations: { r2, google_drive, email } }`, each destination `{ set_up, ok, at, note }`. **Response:** `{ status, config, backup_status, paid_status: { tables_ready, webhook_set, selling } }`
+WhenRUFree admin only. Returns the Setup form, including Stripe Payment Links. Never returns the webhook secret. Each `config.paid.points` entry and `config.paid.pass_per` is `{ text, show, default }`. `config.server_backup` is `{ enabled, keep_days }`. `backup_status` is `{ at, ok, size, note, config_locked, destinations: { r2, google_drive, email } }`, each destination `{ set_up, ok, at, note }`. **Response:** `{ status, config, backup_status, paid_status: { tables_ready, webhook_set, selling } }`
 
 ### POST admin_save_config
 
-CSRF. Saves Setup, including the `paid` block: on/off, free calendars, paid days, pass months, grace days, `credit_days` (1-365), `free_hubs` (1-50), `pass_hubs` (1-100), `pass_calendars` (1-500), `points` (`free`, `extra`, `pass`: `{ text, show }`, up to 140 characters, blank for the default), displayed prices and Stripe links. `server_backup` takes `enabled` and `keep_days` (1-30). A save with no `paid` block keeps the last saved payments. Turning payments on is refused unless the extra calendar and pass links and `plink_...` IDs are filled in, migration 019 has run, and the webhook secret is in `config.php`. **Response:** `{ status, message }`
+CSRF. Saves Setup, including the `paid` block: on/off, free calendars, paid days, pass months, grace days, `credit_days` (1-365), `free_hubs` (1-50), `pass_hubs` (1-100), `pass_calendars` (1-500), `points` (`free`, `extra`, `pass`: `{ text, show }`, up to 140 characters, blank for the default), `pass_per` (`{ text, show }`, up to 60 characters), displayed prices and Stripe links. `server_backup` takes `enabled` and `keep_days` (1-30). A save with no `paid` block keeps the last saved payments. Turning payments on is refused unless the extra calendar and pass links and `plink_...` IDs are filled in, migration 019 has run, and the webhook secret is in `config.php`. **Response:** `{ status, message }`
 
 ### POST admin_backup_now
 

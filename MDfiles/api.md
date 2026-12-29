@@ -32,7 +32,8 @@ Role column: "joined" = the account has a name on the calendar; "organiser" = th
 | `account_delete_calendar` | POST | Account | organiser | Delete `c` for everyone (organiser-audience reports go too; reports about you stay) |
 | `account_delete_hub` | POST | Account | Hub organiser | Delete `g`; its calendars are detached |
 | `export_results` | POST | Account | organiser | CSV of results (`scope` = `calendar` with `calendar`, `hub` with `hub`, or `all`); returns `filename`, `csv`, `calendars`, `skipped` |
-| `account_plan` | GET | - | - | Limits, card bullets, what is on sale and, when signed in, this account's pass, extra calendars and use-by date, running calendars and Hubs used; `{enabled: false}` while payments are off |
+| `account_plan` | GET | - | - | Limits, card bullets, `pass_per` price text, what is on sale and, when signed in, this account's pass, extra calendars and use-by date, running calendars and Hubs used; `{enabled: false}` while payments are off |
+| `account_purchases` | GET | Account | - | This account's own purchases, newest first (up to 100): `product`, `amount_cents`, `currency`, `at` |
 | `stripe_webhook` | POST | Stripe signature | - | Stripe payment notice; no sign-in or CSRF. Setup: `stripe-setup.md` |
 | `account_app_link_mint` | POST | Account | - | One-time code that hands this sign-in to the Android app (5 minutes) |
 | `account_app_link_exchange` | POST | - | - | App trades `code` for a session token; no CSRF |
@@ -77,7 +78,7 @@ Role column: "joined" = the account has a name on the calendar; "organiser" = th
 | `admin_login` | POST | CSRF | - | WhenRUFree admin login |
 | `admin_login_account` | POST | CSRF + account | - | WhenRUFree admin session for an account listed in `admin.account_ids` |
 | `admin_get_config` | GET | WhenRUFree admin | super | Setup form, including Stripe links, plan limits, bullet points with defaults, `server_backup` and `backup_status`; never the webhook secret |
-| `admin_save_config` | POST | WhenRUFree admin | super | Save Setup, including payment settings, plan bullets and `server_backup` |
+| `admin_save_config` | POST | WhenRUFree admin | super | Save Setup, including payment settings, plan bullets, `pass_per` and `server_backup` |
 | `admin_backup_now` | POST | WhenRUFree admin | super | Make a fresh server backup without clean-up (12 an hour); returns `backup_status`; 409 while backups are off |
 | `admin_calendars` | GET | WhenRUFree admin | super | List all calendars (includes optional Hub fields) |
 | `admin_set_permanent` | POST | WhenRUFree admin | super | Toggle never_expires |
