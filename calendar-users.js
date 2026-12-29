@@ -22,6 +22,17 @@ async function loadCalendarMeta(){
     state.accessAvailable = meta.calendar.access?.available === true;
     state.account = meta.account || { profile_name: '', me: null, claimable: false };
     applyMe(state.account.me);
+    // Privacy mode: 0=open, 1=hidden, 2=blind. Needed before the title icons are drawn
+    const priv = meta.calendar.is_private;
+    if (priv === 2 || priv === '2') {
+      state.privacyMode = 'blind';
+    } else if (priv === 1 || priv === '1') {
+      state.privacyMode = 'hidden';
+    } else {
+      state.privacyMode = 'open';
+    }
+    // Private names (Blind, or Hidden unless the organiser showed who has joined); set at creation
+    state.namesPrivate = meta.calendar.names_private === true;
     setCalendarHeading(t, cat);
     const slots = Array.isArray(meta.calendar.slots) ? meta.calendar.slots : null;
     if(slots && slots.length){ TIME_SLOTS = slots.map(s=>({id:s, label:s})); }
@@ -66,17 +77,6 @@ async function loadCalendarMeta(){
       : [];
     state.dateFilterDirty = false;
 
-    // Privacy mode: 0=open, 1=hidden, 2=blind
-    const priv = meta.calendar.is_private;
-    if (priv === 2 || priv === '2') {
-      state.privacyMode = 'blind';
-    } else if (priv === 1 || priv === '1') {
-      state.privacyMode = 'hidden';
-    } else {
-      state.privacyMode = 'open';
-    }
-    // Private names (Blind, or Hidden unless the organiser showed who has joined); set at creation
-    state.namesPrivate = meta.calendar.names_private === true;
     state.organiserMarks = meta.calendar.organiser_marks !== false;
     state.organiserMarksAvailable = meta.calendar.organiser_marks_available === true;
     // Colour of Slots nobody has answered yet (migrations/012); null = the default light grey

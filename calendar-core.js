@@ -182,7 +182,9 @@ function setCalendarHeading(titleRaw, categoryRaw){
   const h1 = els.calendarTitle;
   h1.textContent = '';
   h1.appendChild(document.createTextNode(headerTitle + ' '));
-  // Append an icon for each selected category
+  // Category icons and the privacy icon stay together if the title wraps
+  const icons = document.createElement('span');
+  icons.className = 'title-icons';
   for(const cat of cats){
     const meta = CATEGORY_META[cat];
     if(!meta) continue;
@@ -191,10 +193,12 @@ function setCalendarHeading(titleRaw, categoryRaw){
     iconSpan.setAttribute('aria-hidden', 'true');
     iconSpan.textContent = meta.icon;
     iconSpan.title = meta.label;
-    h1.appendChild(iconSpan);
+    icons.appendChild(iconSpan);
   }
+  h1.appendChild(icons);
   // Update page title
   document.title = has ? `${title} availability` : 'When RU Free';
+  updatePrivacyIndicator();
 }
 
 /**
@@ -212,17 +216,16 @@ function updatePrivacyIndicator(){
   const mode = state.privacyMode === 'hidden' && state.namesPrivate ? 'hiddenNames' : state.privacyMode;
   const config = PRIVACY_CONFIG[mode] || PRIVACY_CONFIG.open;
   
-  // Find or create the indicator element
+  // Find or create the indicator, kept with the category icons in the title
   let indicator = document.querySelector('.privacy-indicator');
   if (!indicator) {
     indicator = document.createElement('span');
     indicator.className = 'privacy-indicator material-symbols-outlined';
-    // Insert after the calendar title h1
-    const h1 = els.calendarTitle;
-    if (h1 && h1.parentNode) {
-      h1.parentNode.insertBefore(indicator, h1.nextSibling);
-    }
   }
+  const h1 = els.calendarTitle;
+  const icons = h1 && h1.querySelector('.title-icons');
+  const host = icons || h1;
+  if (host && indicator.parentNode !== host) host.appendChild(indicator);
   
   indicator.textContent = config.icon;
   indicator.title = config.tooltip;
