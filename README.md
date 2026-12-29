@@ -35,14 +35,14 @@ An organiser signs in, creates a calendar with custom time slots, date ranges, a
 - Auto-save with manual save fallback
 - Template URLs for pre-configured calendars
 - Google Calendar and ICS export from rank cards
-- CSV export of results for one calendar, all calendars or a Hub (with payments on: extra calendars and Monthly pass holders)
+- CSV export of results for one calendar, all calendars or a Hub (with limits on: Corporate plans)
 - Mobile-responsive with 44x44px touch targets
 - Automatic cleanup of inactive calendars, Hubs and accounts (configurable retention)
 - Site owner backups: the cleanup job saves a copy of the database (and `config.php`) to a private server folder, and Admin has a **Back up now** button. Optional encrypted copies on Cloudflare R2, Google Drive and email
 - Up to 17 category icons (Material Symbols Outlined)
 - Calendar Hubs: one private link lists multiple calendars; calendars are added by the Hub organiser only unless the organiser turns on "Let other people add their own calendars"; managed by the account that created it
 - WhenRUFree admin panel: opens with the admin password, or straight away for accounts listed in `config.php` `admin.account_ids`; manages calendars, Hubs, accounts, reports, permanent retention, site config, payment settings, plan card bullet points and price text, and backups, and can create test users to open in this browser (no separate sign-in)
-- Paid extras: a set number of free calendars at once (2 unless Admin changes it), each ending within Max range, one Hub without a pass, an extra calendar to use within 30 days, a Monthly pass for up to 50 calendars across 10 Hubs (calendars others add keep their own date limit; pass dates end no later than the grace days after the pass), and a tip. Prices, lengths and the on/off switch are in Admin > Setup. Buyers see their purchase history, with a Stripe reference for each purchase, on the profile page. Terms and Privacy cover them. While payments are on, the home header shows Upgrade or Monthly pass. A compact green Plans panel with the plan cards sits above the create form, and an X hides it. Plans is also on the profile page and on a Hub you organise. Buying is on the Plans page. Links and help notes stay hidden while payments are off, and nothing is offered in the Android app
+- Plans: while **Payments on** is ticked, free use is a set number of calendars at once (3 unless Admin changes it), each ending within Max range, and one Hub. Corporate is arranged by contacting the WhenRUFree admin, who sets that account's end date. Corporate covers up to 50 calendars across 10 Hubs unless changed; calendars others add keep their own date limit; Corporate dates end no later than the grace days after the plan. Unticked, the app is fully free. Free and Corporate limits, contact details, marketing wording and feature bullets are in Admin > Setup > Payments. Earlier purchases, if any, still show in Purchase history with a Stripe reference. Terms and Privacy cover the plans. While limits are on, the home header shows Plans, or Corporate for a current Corporate account. A compact green Plans panel sits above the create form, and an X hides it. Plans is also on the profile page and on a Hub you organise. Links and help notes stay hidden while Payments is off, and nothing is offered in the Android app
 
 ## Tech Stack
 
@@ -94,7 +94,7 @@ go/go.js         - Go page logic
 app-link.html/js - Hands a browser sign-in to the Android app with a one-time code
 terms.html       - Terms of service
 privacy.html     - Privacy policy
-plans.html/js/css - What can be bought (Stripe Payment Links); shows nothing for sale while payments are off
+plans.html/js/css - Free and Corporate cards; contact for Corporate; hidden while Payments is off
 robots.txt       - Search engine directives
 ```
 
@@ -107,8 +107,8 @@ robots.txt       - Search engine directives
 - `account_access` - Access emoji already picked by an account
 - `account_hubs` - Hubs an account has opened (profile page list)
 - `account_app_links` - Hashed one-time codes that hand a browser sign-in to the Android app
-- `purchases` - One row per paid Stripe checkout: session ID, account, product, amount and date
-- `extra_credits` - One row per unused extra calendar, with its use-by date
+- `purchases` - Earlier Stripe checkouts, if any: session ID, account, product, amount and date
+- `extra_credits` - Unused extra calendars from earlier sales; no longer granted
 - `calendars` - Calendar configuration and metadata (`group_id` FK when in a Hub; `hide_names`, `show_organiser_marks`)
 - `groups` - Hub metadata, organiser account (`organiser_account_id`), who may add calendars (`allow_member_calendars`) and, until claimed, the old organiser PIN hash
 - `users` - Names per calendar (`account_id`, `name_custom`, role, `blocked`; old unclaimed names still have a PIN hash)
@@ -143,7 +143,7 @@ The old `user_sessions`, `group_sessions`, `user_passkeys` and `group_passkeys` 
 - [API Reference](MDfiles/API%20Reference.md) - Complete endpoint documentation
 - [Deployment Guide](MDfiles/deployment.md) - Server setup and configuration
 - [Google Sign-In Setup](MDfiles/google-oauth-setup.md) - Step-by-step Google Cloud console setup (reusable for other sites)
-- [Stripe Payments Setup](MDfiles/stripe-setup.md) - Step-by-step Stripe Payment Links, webhook, Admin payment settings and the webhook secret in config.php
+- [Stripe Payments Setup](MDfiles/stripe-setup.md) - Earlier Stripe checkout setup; self-serve sales are no longer offered
 - [User Manual](MDfiles/user_manual.md) - End-user instructions
 - [JS Functions Reference](MDfiles/js_functions.md) - Frontend function catalogue
 - [Data Dictionary](MDfiles/dictionary.md) - Database schema reference

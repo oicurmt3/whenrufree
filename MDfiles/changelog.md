@@ -4,6 +4,15 @@ All notable changes to When RU Free, in reverse chronological order.
 
 ---
 
+## 2026-12-29 - Free and Corporate
+
+- Plans are Free limits plus a contact-only **Corporate** plan. Extra calendar and Monthly pass checkout are gone. Corporate is arranged by contacting the WhenRUFree admin, who sets that account's end date
+- Unticking **Payments on** in Admin > Setup > Payments makes the app fully free
+- Admin can edit Corporate contact email or page, card title, price line, button text, and Free and Corporate feature bullets
+- `stripe_webhook` still checks the signature, then ignores every notice. Earlier purchases still show in Purchase history with a Stripe reference
+- Public pages and Markdown from before this rewrite are archived in `MDfiles/archived/2026-12-29-before-corporate-pmd/`
+- `.htaccess` blocks `MDfiles/` and `*.md` from the public site
+
 ## 2026-12-29 - Stripe references and pass date cap
 
 - Each purchase in **Purchase history** shows a Stripe reference with a copy button: the `pi_` payment id (`purchases.payment_ref`, migration 021), or the `cs_` checkout id for older purchases. Resending an old webhook saves the `pi_` id
@@ -450,7 +459,7 @@ Nothing changes for anyone until `migrations/019_paid_plans.sql` has run and pay
 - Save panel: Poster popup; plain-ASCII share/download text (`toPlainAscii`)
 
 ### Removed
-- **Saved on this browser** (Go page Hub shortcuts in localStorage) - archived in `MDfiles/archived/saved-hubs-browser-storage.md`
+- **Saved on this browser** (Go page Hub shortcuts in localStorage) - archived in `MDfiles/saved-hubs-browser-storage.md`
 - **Add existing calendar** button on Hub page (use calendar page attach flow instead)
 
 ---

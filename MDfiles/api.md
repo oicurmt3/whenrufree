@@ -19,7 +19,7 @@ Role column: "joined" = the account has a name on the calendar; "organiser" = th
 | Action | Method | Auth | Role | Description |
 |--------|--------|------|------|-------------|
 | `csrf_token` | GET | - | - | Get CSRF token |
-| `get_site_config` | GET | - | - | Public site config and feature flags; payment numbers and displayed prices only, never Stripe links or the webhook secret |
+| `get_site_config` | GET | - | - | Public site config and feature flags; Free and Corporate numbers, contact details and marketing wording, never Stripe links or the webhook secret |
 | `account_me` | GET | - | - | Signed in?, username, profile name, which sign-in methods are on |
 | `account_update` | POST | Account | - | Set username (`username`) and/or profile name (`display_name`) |
 | `account_logout` | POST | CSRF | - | Sign out on this device |
@@ -32,9 +32,9 @@ Role column: "joined" = the account has a name on the calendar; "organiser" = th
 | `account_delete_calendar` | POST | Account | organiser | Delete `c` for everyone (organiser-audience reports go too; reports about you stay) |
 | `account_delete_hub` | POST | Account | Hub organiser | Delete `g`; its calendars are detached |
 | `export_results` | POST | Account | organiser | CSV of results (`scope` = `calendar` with `calendar`, `hub` with `hub`, or `all`); returns `filename`, `csv`, `calendars`, `skipped` |
-| `account_plan` | GET | - | - | Limits, card bullets, `pass_per` price text, what is on sale and, when signed in, this account's pass and `pass_end`, extra calendars and use-by date, running calendars (`running`, `organised`) and Hubs used; `{enabled: false}` while payments are off |
-| `account_purchases` | GET | Account | - | This account's own purchases, newest first (up to 100): `product`, `amount_cents`, `currency`, `at`, `ref` (Stripe `pi_`, or `cs_` for older purchases) |
-| `stripe_webhook` | POST | Stripe signature | - | Stripe payment notice; no sign-in or CSRF. Saves the `pi_` reference; a repeated notice can fill in a missing one. Setup: `stripe-setup.md` |
+| `account_plan` | GET | - | - | Free and Corporate limits, contact and marketing wording, card bullets and, when signed in, this account's Corporate end date, `pass_end`, running calendars (`running`, `organised`) and Hubs used; `{enabled: false}` while Payments is off |
+| `account_purchases` | GET | Account | - | This account's own earlier purchases, newest first (up to 100): `product`, `amount_cents`, `currency`, `at`, `ref` (Stripe `pi_`, or `cs_` for older purchases) |
+| `stripe_webhook` | POST | Stripe signature | - | Leftover Stripe notice; no sign-in or CSRF. Signature must match; every notice is `ignored` and grants nothing |
 | `account_app_link_mint` | POST | Account | - | One-time code that hands this sign-in to the Android app (5 minutes) |
 | `account_app_link_exchange` | POST | - | - | App trades `code` for a session token; no CSRF |
 | `account_passkey_signup_begin` / `_finish` | POST | CSRF | - | Create an account with a passkey |
@@ -77,8 +77,8 @@ Role column: "joined" = the account has a name on the calendar; "organiser" = th
 | `set_organiser_marks` | POST | Account | organiser | Show (`on` 1) or hide (0) your answers as a coloured slot edge on Open calendars (migration 010) |
 | `admin_login` | POST | CSRF | - | WhenRUFree admin login |
 | `admin_login_account` | POST | CSRF + account | - | WhenRUFree admin session for an account listed in `admin.account_ids` |
-| `admin_get_config` | GET | WhenRUFree admin | super | Setup form, including Stripe links, plan limits, bullet points with defaults, `server_backup` and `backup_status`; never the webhook secret |
-| `admin_save_config` | POST | WhenRUFree admin | super | Save Setup, including payment settings, plan bullets, `pass_per` and `server_backup` |
+| `admin_get_config` | GET | WhenRUFree admin | super | Setup form, including Free and Corporate settings, contact and marketing wording, bullet points with defaults, `server_backup` and `backup_status`; never the webhook secret |
+| `admin_save_config` | POST | WhenRUFree admin | super | Save Setup, including Payments, Free and Corporate settings, plan bullets and `server_backup` |
 | `admin_backup_now` | POST | WhenRUFree admin | super | Make a fresh server backup without clean-up (12 an hour); returns `backup_status`; 409 while backups are off |
 | `admin_calendars` | GET | WhenRUFree admin | super | List all calendars (includes optional Hub fields) |
 | `admin_set_permanent` | POST | WhenRUFree admin | super | Toggle never_expires |
@@ -94,7 +94,7 @@ Role column: "joined" = the account has a name on the calendar; "organiser" = th
 | `admin_set_access_emoji` | POST | WhenRUFree admin | super | Remove a calendar's or Hub's emoji (`kind`, `id`) |
 | `admin_accounts` | GET | WhenRUFree admin | super | Account totals and list (optional `q` username prefix) |
 | `admin_delete_account` | POST | WhenRUFree admin | super | Delete an account (`account_id`) |
-| `admin_set_plan` | POST | WhenRUFree admin | super | Set an account's pass end date and extra calendars (`account_id`, `pass_until`, `extra_credits`); new credits get an expiry while payments are on |
+| `admin_set_plan` | POST | WhenRUFree admin | super | Set an account's Corporate end date (`account_id`, `pass_until`); blank removes Corporate |
 | `admin_test_users` | GET | WhenRUFree admin | super | Test users created from the panel (migration 015) |
 | `admin_create_test_user` | POST | WhenRUFree admin | super | Create test users (`username`, `display_name`, optional `count` 1-10) |
 | `admin_delete_test_users` | POST | WhenRUFree admin | super | Delete every test user |

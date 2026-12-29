@@ -78,31 +78,15 @@ return [
         'inactive_days' => 730,
     ],
 
-    // Payments.
-    // webhook_secret always stays in this file. Copy it from the Stripe webhook page. It starts with whsec_.
-    // Leave enabled false until launch. Prefer Admin > Setup > Payments for the on/off switch, prices and links.
-    // Until Payments is saved in Admin, the links and enabled flag below are used.
-    // After that Admin save, Admin wins for everything except webhook_secret.
-    // Each link must be the bare https://buy.stripe.com/... address, with nothing after it.
-    // Sandbox links contain test_. Live links do not. Replace these dummy links with the ones from Stripe.
-    // Each link_id starts with plink_. price is only the wording on the site; Stripe charges the Payment Link amount.
+    // Payments / plan limits.
+    // Leave enabled false. Prefer Admin > Setup > Payments for the on/off switch, Free and Corporate settings.
+    // Until Payments is saved in Admin, the enabled flag below is used. After that Admin save, Admin wins.
+    // Unticked, the app is fully free. Corporate is arranged by contact; there is no checkout.
+    // webhook_secret is only needed if an old Stripe webhook still points here. It starts with whsec_.
+    // Never commit a real secret. Self-serve checkout is no longer offered.
     'paid' => [
         'enabled' => false,
-        'webhook_secret' => 'whsec_exampleReplaceWithTheStripeSigningSecret',
-        'extra' => [
-            'link' => 'https://buy.stripe.com/test_a1B2c3D4e5F6g7H8i9J0kLm',
-            'link_id' => 'plink_1ExampleExtraCalendarLink01',
-            'price' => 'A$5',
-        ],
-        'pass' => [
-            'link' => 'https://buy.stripe.com/test_n9M8l7K6j5I4h3G2f1E0dCb',
-            'link_id' => 'plink_1ExampleClubHubPassLink0002',
-            'price' => 'A$29',
-        ],
-        'tip' => [
-            'link' => 'https://buy.stripe.com/test_Z9y8X7w6V5u4T3s2R1q0pOn',
-            'link_id' => 'plink_1ExampleTipJarPaymentLink03',
-        ],
+        'webhook_secret' => '',
     ],
 
     // Server backups made by cleanup.php before each clean-up.

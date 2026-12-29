@@ -49,3 +49,11 @@ Options -Indexes
 <FilesMatch "\.sql$">
     Require all denied
 </FilesMatch>
+
+# Project docs and page archives stay off the public site
+<IfModule mod_rewrite.c>
+    RewriteRule ^MDfiles(/|$) - [F,L]
+</IfModule>
+<FilesMatch "\.md$">
+    Require all denied
+</FilesMatch>

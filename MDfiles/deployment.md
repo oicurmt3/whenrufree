@@ -61,7 +61,7 @@ ALTER TABLE calendars
 16. **Reports for everyone** - run `migrations/016_report_audience.sql` (adds `reports.audience`, `target_role`, `reporter_user_id`, `reporter_name`, `calendar_title`, `outcome` and an index). Safe to re-run. Until it runs, member reporting and the organiser **Reports** inbox are hidden and the organiser's **Manage person** menu no longer offers Report; blocking, deleting and the existing WhenRUFree admin reports keep working.
 17. **Hub add policy** - run `migrations/017_hub_add_policy.sql` (adds `groups.allow_member_calendars`, default 0). Safe to re-run. Until it runs, every Hub only accepts calendars from its organiser and the **Let other people add their own calendars** switch is hidden on the create form and in Hub settings.
 18. **App sign-in codes** - `migrations/018_app_link.sql` (creates `account_app_links`). Optional: `includes/app_link.php` creates the same table the first time a code is made, as long as the database user may create tables.
-19. **Paid plans** - `migrations/019_paid_plans.sql` (adds `accounts.pass_until`, `accounts.extra_credits`, `calendars.paid_extra` and the `purchases` table). Already run on live. Changes nothing for users until payments are switched on in Admin > Setup.
+19. **Plan limits** - `migrations/019_paid_plans.sql` (adds `accounts.pass_until`, `accounts.extra_credits`, `calendars.paid_extra` and the `purchases` table). Already run on live. Changes nothing for users until **Payments on** is ticked in Admin > Setup.
 20. **Extra calendar expiry** - `migrations/020_extra_credits.sql`. The site creates this table itself on first use, so running it is optional.
 21. **Purchase reference** - `migrations/021_purchase_reference.sql` (adds `purchases.payment_ref`). The site adds this column itself on first use, so running it is optional.
 
@@ -119,15 +119,12 @@ return [
         'facebook' => ['app_id' => '', 'app_secret' => '', 'graph_version' => 'v21.0'],
         'inactive_days' => 730,   // cleanup.php deletes accounts unused this long with no calendars or Hubs
     ],
-    // Optional. Paid plans (see "Switching payments on" and stripe-setup.md).
-    // webhook_secret always stays here. Links may start here; after Admin > Setup > Payments is saved, Admin wins.
-    // Leave payments off until launch. The webhook secret is never shown in Admin.
+    // Optional. Plan limits (see "Switching plan limits on").
+    // After Admin > Setup > Payments is saved, Admin wins for the on/off switch and Free / Corporate settings.
+    // Leave enabled false. webhook_secret is only needed if an old Stripe webhook still points here.
     'paid' => [
         'enabled' => false,
-        'webhook_secret' => '',   // whsec_... from the Stripe webhook; never commit or share it
-        'extra' => ['link' => 'https://buy.stripe.com/...', 'link_id' => 'plink_...', 'price' => 'A$5'],
-        'pass' => ['link' => 'https://buy.stripe.com/...', 'link_id' => 'plink_...', 'price' => 'A$29'],
-        'tip' => ['link' => 'https://buy.stripe.com/...', 'link_id' => 'plink_...'],
+        'webhook_secret' => '',   // whsec_... from a leftover Stripe webhook; never commit or share it
     ],
     // Optional. Lockout when claiming old PIN names and Hubs. Defaults shown:
     // 5 wrong PINs lock for 5 min, then 15 min, 2 hours, 2 days (last step repeats);
@@ -203,7 +200,7 @@ Set up the cleanup script to run daily:
 0 3 * * * /usr/bin/php /home/perthrel/public_html/grape/cleanup.php >> /home/perthrel/grape_private/logs/cleanup.log 2>&1
 ```
 
-This handles: inactive calendar and Hub deletion, rate limit table pruning, claim lockout resets, resetting the lockout escalation after 30 days without a lockout, deleting expired access emoji grants and old wrong-pick counters, and (step 10) expired account sessions, abandoned passkey sign-ups, emoji picks for deleted calendars/Hubs, and accounts unused for `accounts.inactive_days` that have no calendars or Hubs, and (step 11) closed reports kept for `accounts.reports_keep_days` (default 180) as an audit trail. Open reports are never touched. Steps 3 and 6 (old PIN sessions) are skipped if those tables no longer exist. It also removes expired extra calendars.
+This handles: inactive calendar and Hub deletion, rate limit table pruning, claim lockout resets, resetting the lockout escalation after 30 days without a lockout, deleting expired access emoji grants and old wrong-pick counters, and (step 10) expired account sessions, abandoned passkey sign-ups, emoji picks for deleted calendars/Hubs, and accounts unused for `accounts.inactive_days` that have no calendars or Hubs, and (step 11) closed reports kept for `accounts.reports_keep_days` (default 180) as an audit trail. Open reports are never touched. Steps 3 and 6 (old PIN sessions) are skipped if those tables no longer exist. It also removes leftover expired extra calendars from earlier sales.
 
 Live, the job runs weekly: `0 0 * * 0 /opt/cpanel/ea-php81/root/usr/bin/php /home/perthrel/whenrufree/cleanup.php >> /home/perthrel/grape_private/logs/grape_cleanup.log 2>&1`.
 
@@ -287,12 +284,14 @@ All files must use plain ASCII only. No em dashes, curly quotes, or Unicode char
 - Account sessions are stored in DB, not files (works across load-balanced instances)
 - No external dependencies at runtime (no CDNs, no npm, no build)
 
-## Switching payments on
+## Switching plan limits on
 
-Full click-by-click steps are in [stripe-setup.md](stripe-setup.md). Payments are on. The home header shows Upgrade or Monthly pass. The green Plans panel sits above the create form, and an X hides it. Plans is also on the profile page and on a Hub the organiser runs. Buying stays on `plans.html`. Nothing is offered in the Android app.
+Tick **Payments on** in Admin > Setup > Payments and save. That applies Free limits and shows the Free and Corporate cards. Unticked, the app is fully free: no calendar, date or Hub limits, and no plan cards.
 
-Already done on live: migration 019, Payment Links, the webhook, Admin > Setup > Payments for prices, lengths, links and the on/off switch, and the published Terms and Privacy wording.
+Set Free calendars, Hub limits, Corporate days ahead, grace days, Corporate Hub and calendar limits, contact email or https page, and Corporate title, price line, button text and feature bullets in the same section. Set a Corporate end date on Admin > Accounts.
 
-To turn selling off, untick **Payments on** in Admin > Setup > Payments and save. To swap Stripe keys later, put the new webhook secret in `config.php` and the new links in Admin, then check `https://whenrufree.net/api.php?action=get_site_config` still returns JSON.
+While limits are on, the home header shows Plans, or Corporate for a current Corporate account. The green Plans panel sits above the create form, and an X hides it. Plans is also on the profile page and on a Hub the organiser runs. Corporate is contact-only; there is no checkout. Nothing is offered in the Android app.
 
-Never put the signing secret in git, chat, Admin, or a screenshot. Refunds: refund in Stripe, then correct the account in Admin > Accounts. A paid notice with no matching account is logged as `PLAN_PURCHASE_UNMATCHED`. Turning payments off removes the limits and everything for sale; passes and extra calendars already bought are kept. Extra calendars do not expire while payments are off.
+Already done on live: migration 019 and the published Terms and Privacy wording. Self-serve Stripe sales are no longer offered. Earlier checkout notes: [stripe-setup.md](stripe-setup.md).
+
+Check `https://whenrufree.net/api.php?action=get_site_config` still returns JSON after any `config.php` edit. Never put a leftover webhook secret in git, chat, Admin, or a screenshot. Turning Payments off removes the limits; Corporate end dates already set are kept and apply again if limits are switched back on.

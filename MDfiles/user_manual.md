@@ -31,7 +31,7 @@ Tap your name in the top corner of any page to open your profile (`account.html`
 - For each Hub **you organise**, the red **Delete** removes that Hub. The calendars in it stay and still work at their own links.
 - Leave a calendar you have joined with **Leave calendar** (beside the name): it removes your name and every choice you made, and the calendar stays for everyone else. Leaving and deleting both ask you to confirm first.
 - **Sign out** of this device.
-- **Delete your account**: shows what will be removed (the calendars and Hubs you organise, and your names on other calendars), then asks you to type your username. Unused extra calendars and the rest of a pass are lost.
+- **Delete your account**: shows what will be removed (the calendars and Hubs you organise, and your names on other calendars), then asks you to type your username. The rest of a Corporate plan is lost.
 
 ### Names and Hubs from Before Accounts
 
@@ -54,7 +54,7 @@ If you used When RU Free with a PIN before accounts, you can claim your old name
    - **Slots**: The time options participants will choose between (e.g. "Morning", "Lunch", "Evening"). The create page shows the most you can have (6 unless the WhenRUFree admin has changed it). Use the quick-add chips or type your own.
    - **People per slot**: Leave on **No limit** for a normal availability poll. Pick **1**, **2** or **More** (up to 20) to make a booking calendar - see Booking Calendars below.
    - **Statuses**: The response options (default: Yes / Maybe / No). You can customise labels, colours, and scoring weights. Up to 5 statuses; the WhenRUFree admin can set a lower limit. Tick the checkbox at the end of a row to make that option the **default option** (every slot starts on it and the **No option** row disappears); leave them all unticked and slots start un-answered in the grey you pick on the **No option** row.
-   - **Date range**: The start and end dates. The create page shows the longest range allowed; it is never more than 360 days. While plans are on sale, a free calendar must also end within the Max range setting (90 days unless the WhenRUFree admin has changed it) of today.
+   - **Date range**: The start and end dates. The create page shows the longest range allowed; it is never more than 360 days. While limits are on, a free calendar must also end within the Max range setting (90 days unless the WhenRUFree admin has changed it) of today.
    - **Exclude weekends**: Tick this to hide Saturdays and Sundays.
    - **Date filter mode**: Choose whether participants see all dates, only dates you select, or all dates except ones you exclude.
    - **Access emoji** (optional): Turn the switch on and pick one of 35 emoji. Anyone opening the link must pick the same emoji once. Creating inside a Hub that already has an emoji? The calendar uses the Hub's emoji unless you pick its own.
@@ -65,14 +65,11 @@ If you used When RU Free with a PIN before accounts, you can claim your old name
 
 ### Plans
 
-While plans are on sale, joining is still free. An organiser can run a set number of calendars at once (2 unless the WhenRUFree admin changes it), each ending within the Max range setting of today. When a calendar finishes, its place is free again. Without a pass you can organise 1 Hub. Existing calendars and Hubs stay as they are. The Plans page, Guide and FAQs show the current prices and lengths.
+While **Payments on** is ticked, joining is still free. An organiser can run a set number of calendars at once (3 unless the WhenRUFree admin changes it), each ending within the Max range setting of today. When a calendar finishes, its place is free again. Without Corporate you can organise 1 Hub. Existing calendars and Hubs stay as they are. Unticked, the app is fully free. The Plans page, Guide and FAQs show the current limits.
 
-- **Extra calendar** (A$5 once unless changed): one more calendar, or dates further ahead than a free calendar. Use it within 30 days of buying unless changed, or it expires. It is used up when you create or extend that calendar, and does not come back if you delete it. You can export that calendar's results.
-- **Monthly pass** (A$29 for 12 months unless changed): one payment, no auto-renewal. It covers up to 50 calendars running at once across up to 10 Hubs unless changed, counting the calendars you organise and the ones others add to your Hubs. Calendars you organise get the paid dates ahead. Calendars others add to your Hubs keep the free date limit unless that person has their own pass or uses an extra calendar. In both cases the pass covers dates up to the end of its grace period; renew to add later ones. You can export results while it runs and during the grace period. Buying another before it ends adds the same length again. After it ends there is a grace period (30 days unless changed) before those calendars and Hubs go back to the normal deletion rules. A current pass also keeps those calendars and Hubs from the usual inactivity deletion.
-- **Tip**: optional. You choose the amount.
-- Buy from the **Plans** page. While plans are on sale, the home page shows the Free, Extra calendar and Monthly pass cards in a small green **Plans** panel. Use the X to hide them. The buy buttons open Plans. You can also open it from **Upgrade** or **Monthly pass** in the home page header, the line above the create form, the Plans card at the top of your profile page, or the line under the title of a Hub you organise. Guide, FAQs and the home page footer also link there. You pay on Stripe's website. The site never sees your card details.
-- The Plans card on your profile page shows the calendars and Hubs you are using, unused extra calendars and their use-by date, and a pass end date. After your first purchase, **Purchase history** on that card lists each item with its date, the amount paid and a Stripe reference you can copy.
-- If you change your mind, email admin@whenrufree.net within 14 days for a refund of an unused extra calendar, or a pass you have not used. Tips are not refundable, except where the law requires it. See the Terms and the Privacy Policy.
+- **Corporate**: arranged by contacting the WhenRUFree admin. It covers up to 50 calendars running at once across up to 10 Hubs unless changed, counting the calendars you organise and the ones others add to your Hubs. Calendars you organise get the Corporate dates ahead. Calendars others add to your Hubs keep the free date limit unless that person has their own Corporate plan. In both cases Corporate covers dates up to the end of its grace period; contact us to extend it. You can export results while it runs and during the grace period. After it ends there is a grace period (30 days unless changed) before those calendars and Hubs go back to the normal deletion rules. A current Corporate plan also keeps those calendars and Hubs from the usual inactivity deletion.
+- The **Plans** page has Free and Corporate cards and a contact button. While limits are on, the home page shows the same cards in a small green **Plans** panel. Use the X to hide them. You can also open Plans from **Plans** or **Corporate** in the home page header, the line above the create form, the Plans card at the top of your profile page, or the line under the title of a Hub you organise. Guide, FAQs and the home page footer also link there. There is no checkout.
+- The Plans card on your profile page shows the calendars and Hubs you are using, and a Corporate end date if you have one. After an earlier purchase, **Purchase history** on that card lists each item with its date, the amount paid and a Stripe reference you can copy.
 - Nothing is offered for sale in the Android app.
 
 ### Sharing Your Calendar
@@ -121,7 +118,7 @@ WhenRUFree does not keep backups for you, so save anything you want to keep.
 
 - **Export results** downloads a spreadsheet (CSV). Use the download button beside a calendar or Hub on your profile page, **Export all calendars** there, or **Export results** in a calendar's or Hub's **Settings**.
 - A Hub export holds the calendars you organise in that Hub. Blind calendars export totals only. One export holds up to 200 calendars.
-- While plans are on sale, export comes with calendars paid for as an extra calendar and with a Monthly pass.
+- While limits are on, export comes with a Corporate plan.
 - In the Android app, open the website in your browser to export.
 
 ### Choosing a Final Slot
@@ -291,7 +288,7 @@ The privacy mode is shown by an icon next to the calendar title (eye, hidden eye
 ## Tips
 
 - Sign out on shared computers (profile page > **Sign out**).
-- Calendars become view only after their last date, and are deleted automatically once their last date and their last save are both more than a set number of days ago, so never before the event. Hubs are deleted after a period with no activity, but not while a calendar in them still has dates to come (40 days each unless changed in Admin > Setup; the Guide and FAQ show the current numbers). Calendars in a deleted Hub stay. The organiser can ask the WhenRUFree admin to make either permanent. While plans are on sale, a current Monthly pass and the grace days after it ends also keep the calendars and Hubs it covers. The Guide and FAQ show the current number.
+- Calendars become view only after their last date, and are deleted automatically once their last date and their last save are both more than a set number of days ago, so never before the event. Hubs are deleted after a period with no activity, but not while a calendar in them still has dates to come (40 days each unless changed in Admin > Setup; the Guide and FAQ show the current numbers). Calendars in a deleted Hub stay. The organiser can ask the WhenRUFree admin to make either permanent. While limits are on, a current Corporate plan and the grace days after it ends also keep the calendars and Hubs it covers. The Guide and FAQ show the current number.
 - Accounts with no calendars or Hubs are deleted after 2 years without use.
 - Slot and option names support letters, numbers, spaces, apostrophes, and hyphens. Max 20 characters.
 - Names support letters, numbers, spaces, apostrophes, and hyphens. Max 32 characters.

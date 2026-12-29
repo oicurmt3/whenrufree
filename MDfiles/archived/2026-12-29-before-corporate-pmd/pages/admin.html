@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>WhenRUFree Admin - When RU Free?</title>
+  <link rel="stylesheet" href="admin.css?v=20261229p">
+</head>
+<body>
+
+  <!-- ============================================
+       LOGIN SCREEN
+       ============================================ -->
+  <div id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <h1><span class="material-symbols-outlined">admin_panel_settings</span> WhenRUFree Admin Login</h1>
+      <form id="loginForm">
+        <input type="text" name="username" value="admin" autocomplete="username" style="display:none;">
+        <div class="form-group">
+          <label for="adminPassword">Password</label>
+          <div class="pin-field">
+            <input type="password" id="adminPassword" name="adminPassword" required autocomplete="current-password">
+            <button type="button" id="toggleAdminPassword" class="pin-toggle" aria-label="Show password">
+              <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
+            </button>
+          </div>
+        </div>
+        <div id="loginError" class="error-msg hide"></div>
+        <button type="submit" class="btn btn-primary btn-full">
+          <span class="material-symbols-outlined">login</span> Login
+        </button>
+      </form>
+      <div class="login-divider"><span>or</span></div>
+      <button type="button" id="accountLoginBtn" class="btn btn-ghost btn-full">
+        <span class="material-symbols-outlined">account_circle</span> Use my WhenRUFree account
+      </button>
+      <p class="login-hint">For WhenRUFree admin accounts listed in <code>config.php</code>. <a href="account.html">Sign in</a> on this browser first.</p>
+    </div>
+  </div>
+
+  <!-- ============================================
+       ADMIN PANEL (hidden until authenticated)
+       ============================================ -->
+  <div id="adminPanel" class="admin-panel hide">
+    <div class="card">
+      <!-- Header -->
+      <div class="admin-header">
+        <h1><span class="material-symbols-outlined">admin_panel_settings</span> WhenRUFree Admin</h1>
+        <button id="logoutBtn" class="btn btn-ghost btn-small">
+          <span class="material-symbols-outlined">logout</span> Logout
+        </button>
+      </div>
+
+      <!-- Shown on every tab while a test user is open in this browser -->
+      <div id="impersonateBar" class="impersonate-bar hide" role="status">
+        <span class="material-symbols-outlined">science</span>
+        <span class="impersonate-bar-text">Test user is open in this browser: <strong id="impersonateName">&mdash;</strong></span>
+        <button id="impersonateBackBtn" class="btn btn-primary btn-small">
+          <span class="material-symbols-outlined">undo</span> Return to my account
+        </button>
+      </div>
+
+      <!-- Tab Navigation -->
+      <div class="admin-tabs" role="tablist">
+        <button class="admin-tab active" data-tab="calendars" role="tab" aria-selected="true" aria-controls="tabCalendars">
+          <span class="material-symbols-outlined">calendar_month</span> Calendars
+        </button>
+        <button class="admin-tab" data-tab="hubs" role="tab" aria-selected="false" aria-controls="tabHubs">
+          <span class="material-symbols-outlined">hub</span> Hubs
+        </button>
+        <button class="admin-tab" data-tab="accounts" role="tab" aria-selected="false" aria-controls="tabAccounts">
+          <span class="material-symbols-outlined">account_circle</span> Accounts
+        </button>
+        <button class="admin-tab" data-tab="reports" role="tab" aria-selected="false" aria-controls="tabReports">
+          <span class="material-symbols-outlined">flag</span> Reports
+          <span class="tab-badge hide" id="reportsTabBadge">0</span>
+        </button>
+        <button class="admin-tab" data-tab="setup" role="tab" aria-selected="false" aria-controls="tabSetup">
+          <span class="material-symbols-outlined">tune</span> Setup Page
+        </button>
+      </div>
+
+      <!-- ============================================
+           TAB: CALENDARS
+           ============================================ -->
+      <div id="tabCalendars" class="tab-panel" role="tabpanel">
+
+        <!-- Search/Filter Bar -->
+        <div class="filter-bar">
+          <div class="search-box">
+            <span class="material-symbols-outlined">search</span>
+            <input type="text" id="searchInput" placeholder="Search by title or token...">
+          </div>
+          <div class="filter-group">
+            <label>
+              <input type="checkbox" id="filterPermanent"> Permanent only
+            </label>
+          </div>
+          <button id="refreshBtn" class="btn btn-ghost btn-small">
+            <span class="material-symbols-outlined">refresh</span> Refresh
+          </button>
+        </div>
+
+        <!-- Bulk Actions Bar (hidden until items selected) -->
+        <div id="bulkActionsBar" class="bulk-actions-bar hide">
+          <span id="selectedCount">0 selected</span>
+          <button id="bulkDeleteBtn" class="btn btn-danger btn-small">
+            <span class="material-symbols-outlined">delete</span> Delete Selected
+          </button>
+          <button id="clearSelectionBtn" class="btn btn-ghost btn-small">
+            <span class="material-symbols-outlined">close</span> Clear
+          </button>
+        </div>
+
+        <!-- Calendar Table -->
+        <div class="table-container">
+          <table id="calendarTable" class="admin-table">
+            <thead>
+              <tr>
+                <th class="col-checkbox">
+                  <input type="checkbox" id="selectAll" title="Select all on this page">
+                </th>
+                <th class="col-id sortable" data-sort="id">ID</th>
+                <th class="col-title sortable" data-sort="title">Title</th>
+                <th class="col-hub">Hub</th>
+                <th class="col-token">Token</th>
+                <th class="col-created sortable" data-sort="created_at">Created</th>
+                <th class="col-activity sortable" data-sort="last_activity">Last Activity</th>
+                <th class="col-users sortable" data-sort="user_count">Users</th>
+                <th class="col-permanent">Permanent</th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="calendarTableBody">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Loading/Empty States -->
+        <div id="loadingState" class="state-msg hide">
+          <span class="material-symbols-outlined spin">progress_activity</span> Loading calendars...
+        </div>
+        <div id="emptyState" class="state-msg hide">
+          <span class="material-symbols-outlined">event_busy</span> No calendars found
+        </div>
+        <div id="errorState" class="state-msg error hide"></div>
+
+        <!-- Pagination -->
+        <div id="pagination" class="pagination hide">
+          <button id="prevPage" class="btn btn-ghost btn-small" disabled>
+            <span class="material-symbols-outlined">chevron_left</span>
+          </button>
+          <span id="pageInfo">Page 1 of 1</span>
+          <button id="nextPage" class="btn btn-ghost btn-small" disabled>
+            <span class="material-symbols-outlined">chevron_right</span>
+          </button>
+        </div>
+
+      </div><!-- /tabCalendars -->
+
+      <!-- ============================================
+           TAB: HUBS
+           ============================================ -->
+      <div id="tabHubs" class="tab-panel hide" role="tabpanel">
+
+        <div class="filter-bar">
+          <div class="search-box">
+            <span class="material-symbols-outlined">search</span>
+            <input type="text" id="hubSearchInput" placeholder="Search by title, token, or organiser...">
+          </div>
+          <div class="filter-group">
+            <label>
+              <input type="checkbox" id="hubFilterPermanent"> Permanent only
+            </label>
+          </div>
+          <button id="hubRefreshBtn" class="btn btn-ghost btn-small">
+            <span class="material-symbols-outlined">refresh</span> Refresh
+          </button>
+        </div>
+
+        <div id="hubBulkActionsBar" class="bulk-actions-bar hide">
+          <span id="hubSelectedCount">0 selected</span>
+          <button id="hubBulkDeleteBtn" class="btn btn-danger btn-small">
+            <span class="material-symbols-outlined">delete</span> Delete Selected
+          </button>
+          <button id="hubClearSelectionBtn" class="btn btn-ghost btn-small">
+            <span class="material-symbols-outlined">close</span> Clear
+          </button>
+        </div>
+
+        <div class="table-container">
+          <table id="hubTable" class="admin-table">
+            <thead>
+              <tr>
+                <th class="col-checkbox">
+                  <input type="checkbox" id="hubSelectAll" title="Select all on this page">
+                </th>
+                <th class="col-id sortable" data-sort="id">ID</th>
+                <th class="col-title sortable" data-sort="title">Title</th>
+                <th class="col-token">Token</th>
+                <th class="col-organiser sortable" data-sort="organiser_name">Organiser</th>
+                <th class="col-created sortable" data-sort="created_at">Created</th>
+                <th class="col-activity sortable" data-sort="last_activity">Last Activity</th>
+                <th class="col-cal-count sortable" data-sort="calendar_count">Calendars</th>
+                <th class="col-permanent">Permanent</th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="hubTableBody">
+            </tbody>
+          </table>
+        </div>
+
+        <div id="hubLoadingState" class="state-msg hide">
+          <span class="material-symbols-outlined spin">progress_activity</span> Loading Hubs...
+        </div>
+        <div id="hubEmptyState" class="state-msg hide">
+          <span class="material-symbols-outlined">hub</span> No Hubs found
+        </div>
+        <div id="hubErrorState" class="state-msg error hide"></div>
+
+        <div id="hubPagination" class="pagination hide">
+          <button id="hubPrevPage" class="btn btn-ghost btn-small" disabled>
+            <span class="material-symbols-outlined">chevron_left</span>
+          </button>
+          <span id="hubPageInfo">Page 1 of 1</span>
+          <button id="hubNextPage" class="btn btn-ghost btn-small" disabled>
+            <span class="material-symbols-outlined">chevron_right</span>
+          </button>
+        </div>
+
+      </div><!-- /tabHubs -->
+
+      <!-- ============================================
+           TAB: ACCOUNTS
+           ============================================ -->
+      <div id="tabAccounts" class="tab-panel hide" role="tabpanel">
+
+        <div id="accountStats" class="account-stats"></div>
+
+        <div class="filter-bar">
+          <div class="search-box">
+            <span class="material-symbols-outlined">search</span>
+            <input type="text" id="accountSearchInput" maxlength="20" placeholder="Search by username (starts with)..." autocomplete="off">
+          </div>
+          <button id="accountRefreshBtn" class="btn btn-ghost btn-small">
+            <span class="material-symbols-outlined">refresh</span> Refresh
+          </button>
+        </div>
+
+        <div class="table-container">
+          <table id="accountTable" class="admin-table">
+            <thead>
+              <tr>
+                <th class="col-id">ID</th>
+                <th class="col-title">Username</th>
+                <th class="col-organiser">Profile name</th>
+                <th class="col-created">Created</th>
+                <th class="col-activity">Last seen</th>
+                <th class="col-users">Calendars</th>
+                <th class="col-cal-count">Hubs</th>
+                <th class="col-plan">Plan</th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="accountTableBody">
+            </tbody>
+          </table>
+        </div>
+        <p class="account-note">Shows the 100 most recently active accounts. No emails or provider profiles are stored.</p>
+
+        <!-- ============================================
+             TEST USERS (admin-created, for testing only)
+             ============================================ -->
+        <div class="setup-section" id="testUsersSection">
+          <div class="setup-section-head">
+            <h2><span class="material-symbols-outlined">science</span> Test users</h2>
+            <button id="testUserRefreshBtn" class="btn btn-ghost btn-small">
+              <span class="material-symbols-outlined">refresh</span> Refresh
+            </button>
+          </div>
+          <p class="setup-hint">
+            Accounts that exist only for testing. They have no way to sign in on their own &mdash; press
+            <strong>Open as</strong> and that test user stays signed in on this browser until you press
+            <strong>Return to my account</strong>. Use them to join calendars, book slots and test privacy
+            modes as a second person.
+          </p>
+          <p class="setup-hint-sm">
+            Cookies are shared by every tab in one browser, so open a <strong>private window</strong> for each
+            extra test user. Opening one replaces whichever test user was open.
+          </p>
+
+          <div class="test-user-form">
+            <div class="setup-field-row">
+              <label for="testUsernameInput">Username</label>
+              <input type="text" id="testUsernameInput" class="setup-input" maxlength="20" placeholder="e.g. test1" autocomplete="off">
+              <span class="setup-field-hint">3-20: a-z, 0-9, _</span>
+            </div>
+            <div class="setup-field-row">
+              <label for="testNameInput">Name on calendars</label>
+              <input type="text" id="testNameInput" class="setup-input" maxlength="32" placeholder="e.g. Test User 1" autocomplete="off">
+            </div>
+            <div class="setup-field-row">
+              <label for="testCountInput">How many</label>
+              <input type="number" id="testCountInput" class="setup-num-input" min="1" max="10" value="1">
+              <span class="setup-field-hint">1 - 10, numbered</span>
+            </div>
+            <div class="setup-save-bar">
+              <button id="addTestUserBtn" class="btn btn-primary btn-small">
+                <span class="material-symbols-outlined">person_add</span> Add test user
+              </button>
+              <button id="wipeTestUsersBtn" class="btn btn-ghost btn-small">
+                <span class="material-symbols-outlined">delete_sweep</span> Delete all test users
+              </button>
+              <span id="testUserStatus" class="setup-status"></span>
+            </div>
+          </div>
+
+          <p id="testUserUnavailable" class="account-note hide">
+            Test users are not set up on this server yet. Run <code>migrations/015_admin_test_users.sql</code> first.
+          </p>
+
+          <div class="table-container">
+            <table id="testUserTable" class="admin-table">
+              <thead>
+                <tr>
+                  <th class="col-id">ID</th>
+                  <th class="col-title">Username</th>
+                  <th class="col-organiser">Name on calendars</th>
+                  <th class="col-created">Created</th>
+                  <th class="col-activity">Last seen</th>
+                  <th class="col-users">Calendars</th>
+                  <th class="col-cal-count">Hubs</th>
+                  <th class="col-actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="testUserTableBody"></tbody>
+            </table>
+          </div>
+          <p id="testUserEmpty" class="account-note hide">No test users yet.</p>
+        </div>
+
+        <div id="accountLoadingState" class="state-msg hide">
+          <span class="material-symbols-outlined spin">progress_activity</span> Loading accounts...
+        </div>
+        <div id="accountEmptyState" class="state-msg hide">
+          <span class="material-symbols-outlined">person_off</span> No accounts found
+        </div>
+        <div id="accountErrorState" class="state-msg error hide"></div>
+
+      </div><!-- /tabAccounts -->
+
+      <!-- ============================================
+           TAB: REPORTS
+           ============================================ -->
+      <div id="tabReports" class="tab-panel hide" role="tabpanel">
+
+        <div class="setup-header">
+          <p class="setup-intro">Reports sent by calendar organisers (from the Manage person menu or passed on from their own reports), and reports from participants about an organiser. <strong>Dismiss</strong> closes a report and leaves the person alone; <strong>Delete account</strong> removes their account and everything it owns. Usernames are shown here only.</p>
+          <div class="setup-save-bar">
+            <span id="reportsStatus" class="setup-status"></span>
+            <button id="reportsRefreshBtn" class="btn btn-ghost btn-small">
+              <span class="material-symbols-outlined">refresh</span> Refresh
+            </button>
+          </div>
+        </div>
+
+        <div class="table-container">
+          <table id="reportTable" class="admin-table">
+            <thead>
+              <tr>
+                <th class="rp-id">ID</th>
+                <th class="rp-name">Reported name</th>
+                <th class="rp-username">Username</th>
+                <th class="rp-reason">Reason</th>
+                <th class="rp-calendar">Calendar</th>
+                <th class="rp-reporter">Reported by</th>
+                <th class="rp-when">Reported</th>
+                <th class="rp-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="reportTableBody">
+            </tbody>
+          </table>
+        </div>
+        <p class="account-note">Open reports come first. Details, when given, show under the reason.</p>
+
+        <div id="reportLoadingState" class="state-msg hide">
+          <span class="material-symbols-outlined spin">progress_activity</span> Loading reports...
+        </div>
+        <div id="reportEmptyState" class="state-msg hide">
+          <span class="material-symbols-outlined">flag</span> No reports
+        </div>
+        <div id="reportErrorState" class="state-msg error hide"></div>
+
+      </div><!-- /tabReports -->
+
+      <!-- ============================================
+           TAB: SETUP PAGE CUSTOMISER
+           ============================================ -->
+      <div id="tabSetup" class="tab-panel hide" role="tabpanel">
+
+        <div class="setup-header">
+          <p class="setup-intro">Customise the defaults and options shown on the calendar creation page (<strong>index.html</strong>) and the example buttons on the <strong>Templates page</strong> (<strong>ideas.html</strong>). Changes are saved to the database (<code>site_config</code> table) and take effect immediately for new visitors.</p>
+          <div id="setupSaveBar" class="setup-save-bar">
+            <span id="setupStatus" class="setup-status"></span>
+            <button id="saveConfigBtn" class="btn btn-primary">
+              <span class="material-symbols-outlined">save</span> Save Changes
+            </button>
+          </div>
+        </div>
+
+        <!-- SECTION: Slots -->
+        <div class="setup-section">
+          <div class="setup-section-head">
+            <h2><span class="material-symbols-outlined">view_agenda</span> Slots</h2>
+            <button id="addSlotExampleBtn" class="btn btn-ghost btn-small">
+              <span class="material-symbols-outlined">add</span> Add Example
+            </button>
+          </div>
+          <p class="setup-hint">Controls the maximum number of slots allowed per calendar, the example chip buttons, and the default slots pre-filled when the page loads.</p>
+
+          <div class="setup-field-row">
+            <label for="slotsMaxInput">Max slots per calendar</label>
+            <input type="number" id="slotsMaxInput" min="1" value="6" class="setup-num-input">
+            <span class="setup-field-hint">Min 1, no upper limit</span>
+          </div>
+
+          <h3 class="setup-subhead">Example chips <span class="setup-subhint">(shown as quick-add buttons)</span></h3>
+          <div id="slotExamplesWrap" class="setup-list setup-chip-list"></div>
+
+          <h3 class="setup-subhead">Default slots <span class="setup-subhint">(pre-filled on page load)</span></h3>
+          <div id="slotDefaultsWrap" class="setup-list setup-chip-list"></div>
+          <button id="addSlotDefaultBtn" class="btn btn-ghost btn-small" style="margin-top:6px;">
+            <span class="material-symbols-outlined">add</span> Add Default
+          </button>
+          <div class="setup-section-save">
+            <button class="btn btn-primary btn-small js-save-config">
+              <span class="material-symbols-outlined">save</span> Save
+            </button>
+            <span class="js-setup-status setup-status"></span>
+          </div>
+        </div>
+
+        <!-- SECTION: Options -->
+        <div class="setup-section">
+          <div class="setup-section-head">
+            <h2><span class="material-symbols-outlined">checklist</span> Options</h2>
+            <button id="addPresetBtn" class="btn btn-ghost btn-small">
+              <span class="material-symbols-outlined">add</span> Add Preset
+            </button>
+          </div>
+          <p class="setup-hint">Controls the maximum number of status options per calendar, the preset chip buttons, and the default options pre-filled on page load.</p>
+
+          <div class="setup-field-row">
+            <label for="optionsMaxInput">Max options per calendar</label>
+            <input type="number" id="optionsMaxInput" min="1" max="5" value="5" class="setup-num-input">
+            <span class="setup-field-hint">1 - 5</span>
+          </div>
+
+          <h3 class="setup-subhead">Preset groups <span class="setup-subhint">(each chip loads a set of options)</span></h3>
+          <div id="presetsWrap" class="setup-list"></div>
+
+          <h3 class="setup-subhead">Default options <span class="setup-subhint">(pre-filled on page load)</span></h3>
+          <p class="setup-hint-sm">Each row: label and weight (0-5, higher = better).</p>
+          <div id="optDefaultsWrap" class="setup-list setup-chip-list"></div>
+          <button id="addOptDefaultBtn" class="btn btn-ghost btn-small" style="margin-top:6px;">
+            <span class="material-symbols-outlined">add</span> Add Default
+          </button>
+          <div class="setup-section-save">
+            <button class="btn btn-primary btn-small js-save-config">
+              <span class="material-symbols-outlined">save</span> Save
+            </button>
+            <span class="js-setup-status setup-status"></span>
+          </div>
+        </div>
+
+        <!-- SECTION: Dates -->
+        <div class="setup-section">
+          <div class="setup-section-head">
+            <h2><span class="material-symbols-outlined">date_range</span> Dates</h2>
+            <button id="addDatePresetBtn" class="btn btn-ghost btn-small">
+              <span class="material-symbols-outlined">add</span> Add Preset
+            </button>
+          </div>
+          <p class="setup-hint">Controls the maximum calendar date range and the quick preset chip buttons.</p>
+
+          <div class="setup-field-row">
+            <label for="maxRangeDaysInput">Max date range (days)</label>
+            <input type="number" id="maxRangeDaysInput" min="1" max="360" value="360" class="setup-num-input">
+            <span class="setup-field-hint">1 - 360</span>
+          </div>
+
+          <h3 class="setup-subhead">Quick preset chips <span class="setup-subhint">(label + day offset from today)</span></h3>
+          <div class="setup-col-heads setup-date-heads">
+            <span>Label</span><span>Days offset</span><span></span>
+          </div>
+          <div id="datePresetsWrap" class="setup-list"></div>
+          <div class="setup-section-save">
+            <button class="btn btn-primary btn-small js-save-config">
+              <span class="material-symbols-outlined">save</span> Save
+            </button>
+            <span class="js-setup-status setup-status"></span>
+          </div>
+        </div>
+
+        <!-- SECTION: Template examples -->
+        <div class="setup-section">
+          <div class="setup-section-head">
+            <h2><span class="material-symbols-outlined">link</span> Template examples</h2>
+            <button id="addExampleBtn" class="btn btn-ghost btn-small">
+              <span class="material-symbols-outlined">add</span> Add Example
+            </button>
+          </div>
+          <p class="setup-hint">
+            Adds an <strong>Example</strong> button to a card on the <a href="ideas.html" target="_blank" rel="noopener">Templates page</a>.
+            The card list is read from <code>ideas.html</code>, so it always matches the page.
+            Turn on <em>Permanent</em> for the demo calendar on the <strong>Calendars</strong> tab, or the daily cleanup job will delete it.
+          </p>
+
+          <h3 class="setup-subhead">Example buttons <span class="setup-subhint">(one per template card)</span></h3>
+          <div class="setup-col-heads setup-example-heads">
+            <span>Template card</span><span>Link</span><span>Button text</span><span>Icon</span><span>Emoji</span><span></span>
+          </div>
+          <div id="examplesWrap" class="setup-list"></div>
+          <div class="setup-section-save">
+            <button class="btn btn-primary btn-small js-save-config">
+              <span class="material-symbols-outlined">save</span> Save
+            </button>
+            <span class="js-setup-status setup-status"></span>
+          </div>
+        </div>
+
+        <!-- SECTION: Payments -->
+        <div class="setup-section setup-payments">
+          <div class="setup-section-head">
+            <h2><span class="material-symbols-outlined">sell</span> Payments</h2>
+          </div>
+          <p class="setup-hint">
+            Switch limits on or off, and set the Free and Corporate settings.
+            Unticked, the app is fully free: no calendar, date or Hub limits, and no plan cards.
+          </p>
+          <p class="setup-hint-sm" id="paidStatusLine">Loading payment status...</p>
+
+          <div class="setup-field-row">
+            <label for="paidEnabledInput">Payments on</label>
+            <input type="checkbox" id="paidEnabledInput">
+            <span class="setup-field-hint">Off makes the app fully free</span>
+          </div>
+
+          <h3 class="setup-subhead">Free settings</h3>
+          <div class="setup-field-row">
+            <label for="paidFreeCalendarsInput">Free calendars running at once</label>
+            <input type="number" id="paidFreeCalendarsInput" min="1" max="50" value="3" class="setup-num-input">
+            <span class="setup-field-hint">1 - 50</span>
+          </div>
+          <div class="setup-field-row">
+            <label for="paidFreeHubsInput">Hubs on the free plan</label>
+            <input type="number" id="paidFreeHubsInput" data-plan-limit="free_hubs" min="1" max="50" value="1" class="setup-num-input">
+            <span class="setup-field-hint">1 - 50</span>
+          </div>
+          <p class="setup-hint-sm">Free calendars still use Max date range above for how far ahead they can go.</p>
+          <h3 class="setup-subhead">Free marketing and features</h3>
+          <p class="setup-hint-sm">
+            Shown on the home page and the Plans page while Payments is on. Untick a point to hide it. A blank box uses the original wording shown in grey.
+            These fill in the live numbers: <code>{free_calendars}</code>, <code>{free_days}</code>, <code>{free_hubs}</code>, <code>{hub_calendars}</code>.
+          </p>
+          <div id="paidFreePointsWrap" class="setup-plan-points"></div>
+
+          <h3 class="setup-subhead">Corporate settings</h3>
+          <div class="setup-field-row">
+            <label for="paidDaysInput">Corporate calendars: days ahead</label>
+            <input type="number" id="paidDaysInput" min="1" max="360" value="360" class="setup-num-input">
+            <span class="setup-field-hint">1 - 360</span>
+          </div>
+          <div class="setup-field-row">
+            <label for="paidGraceDaysInput">Days after a Corporate plan ends before normal clean-up</label>
+            <input type="number" id="paidGraceDaysInput" min="0" max="365" value="30" class="setup-num-input">
+            <span class="setup-field-hint">0 - 365. Corporate calendars can also have dates up to this far after it ends</span>
+          </div>
+          <div class="setup-field-row">
+            <label for="paidPassHubsInput">Hubs with a Corporate plan</label>
+            <input type="number" id="paidPassHubsInput" data-plan-limit="pass_hubs" min="1" max="100" value="10" class="setup-num-input">
+            <span class="setup-field-hint">1 - 100</span>
+          </div>
+          <div class="setup-field-row">
+            <label for="paidPassCalendarsInput">Calendars running with a Corporate plan</label>
+            <input type="number" id="paidPassCalendarsInput" data-plan-limit="pass_calendars" min="1" max="500" value="50" class="setup-num-input">
+            <span class="setup-field-hint">1 - 500, across all their Hubs</span>
+          </div>
+
+          <h3 class="setup-subhead">Corporate contact</h3>
+          <div class="setup-stack">
+            <label for="paidContactEmailInput">Contact email</label>
+            <input type="email" id="paidContactEmailInput" class="setup-input" maxlength="80" value="admin@whenrufree.net" autocomplete="off">
+          </div>
+          <div class="setup-stack">
+            <label for="paidContactUrlInput">Contact page <span class="setup-subhint">(optional https address; leave blank to use the email)</span></label>
+            <input type="url" id="paidContactUrlInput" class="setup-input" maxlength="200" placeholder="https://..." autocomplete="off">
+          </div>
+
+          <h3 class="setup-subhead">Corporate marketing</h3>
+          <div class="setup-stack">
+            <label for="paidCorpTitleInput">Card title</label>
+            <input type="text" id="paidCorpTitleInput" class="setup-input" maxlength="80" value="Corporate" autocomplete="off">
+          </div>
+          <div class="setup-stack">
+            <label for="paidCorpPriceInput">Price or marketing line</label>
+            <input type="text" id="paidCorpPriceInput" class="setup-input" maxlength="80" value="Contact us" autocomplete="off">
+          </div>
+          <div class="setup-stack">
+            <label for="paidCorpButtonInput">Button text</label>
+            <input type="text" id="paidCorpButtonInput" class="setup-input" maxlength="80" value="Contact us" autocomplete="off">
+          </div>
+          <p class="setup-hint-sm">Set a Corporate end date on the Accounts tab. Corporate is arranged by contacting you; there is no checkout.</p>
+
+          <h3 class="setup-subhead">Corporate features</h3>
+          <p class="setup-hint-sm">
+            Shown on the Corporate card. Untick a point to hide it. A blank box uses the original wording shown in grey.
+            These fill in the live numbers: <code>{paid_days}</code>, <code>{grace_days}</code>, <code>{hub_calendars}</code>,
+            <code>{pass_hubs}</code>, <code>{pass_calendars}</code>.
+          </p>
+          <div id="paidCorpPointsWrap" class="setup-plan-points"></div>
+
+          <div class="setup-section-save">
+            <button class="btn btn-primary btn-small js-save-config">
+              <span class="material-symbols-outlined">save</span> Save
+            </button>
+            <span class="js-setup-status setup-status"></span>
+          </div>
+        </div>
+
+        <!-- SECTION: Backups -->
+        <div class="setup-section">
+          <div class="setup-section-head">
+            <h2><span class="material-symbols-outlined">backup</span> Backups</h2>
+          </div>
+          <p class="setup-hint">
+            The clean-up job saves a copy of the whole database and <code>config.php</code> to the private
+            <code>whenrufree_backups</code> folder on this server before deleting anything.
+            <b>Back up now</b> makes a copy straight away without deleting anything. A second backup on the same day replaces the first.
+            Restore it through phpMyAdmin. Locked copies go to the places set up in <code>config.php</code>.
+            Switching this off deletes the copies in that server folder on the next run.
+          </p>
+          <div class="setup-field-row">
+            <label for="backupEnabledInput">Backups on</label>
+            <input type="checkbox" id="backupEnabledInput" checked>
+          </div>
+          <div class="setup-field-row">
+            <label for="backupKeepDaysInput">Days to keep</label>
+            <input type="number" id="backupKeepDaysInput" min="1" max="30" value="14" class="setup-num-input">
+            <span class="setup-field-hint">1 - 30</span>
+          </div>
+          <ul id="backupStatusList" class="setup-backup-status"></ul>
+          <div class="setup-backup-now">
+            <button type="button" id="backupNowBtn" class="btn btn-ghost btn-small">
+              <span class="material-symbols-outlined" aria-hidden="true">backup</span> Back up now
+            </button>
+            <span id="backupNowStatus" class="setup-status" role="status"></span>
+          </div>
+          <div class="setup-section-save">
+            <button class="btn btn-primary btn-small js-save-config">
+              <span class="material-symbols-outlined">save</span> Save
+            </button>
+            <span class="js-setup-status setup-status"></span>
+          </div>
+        </div>
+
+        <!-- SECTION: Retention / Auto-delete -->
+        <div class="setup-section">
+          <div class="setup-section-head">
+            <h2><span class="material-symbols-outlined">delete_history</span> Auto-delete</h2>
+          </div>
+          <p class="setup-hint">
+            Calendars are deleted by the cleanup job once their last date passed more than this many days ago and there has been no Submit/Save activity (<code>last_activity</code>) for this many days.
+            <strong>Permanent calendars are always protected</strong> regardless of this setting &mdash; toggle the <em>Permanent</em> switch on the <strong>Calendars</strong> tab to keep a specific calendar forever.
+          </p>
+
+          <div class="setup-field-row">
+            <label for="retentionDaysInput">Calendars: inactive days before auto-delete</label>
+            <input type="number" id="retentionDaysInput" min="1" max="3650" value="40" class="setup-num-input">
+            <span class="setup-field-hint">1 - 3650 (default 40)</span>
+          </div>
+
+          <p class="setup-hint" style="margin-top:16px;">
+            Hubs with no activity for this many days are automatically deleted by the same cleanup job, unless a calendar in them still has dates to come.
+            Activity includes Submit/Save on linked calendars, Hub management actions,
+            and opening a calendar from the Hub list.
+            Child calendars are <strong>detached</strong>, not deleted.
+            <strong>Permanent Hubs</strong> are protected &mdash; toggle <em>Permanent</em> on the <strong>Hubs</strong> tab.
+          </p>
+
+          <div class="setup-field-row">
+            <label for="hubRetentionDaysInput">Hubs: inactive days before auto-delete</label>
+            <input type="number" id="hubRetentionDaysInput" min="1" max="3650" value="40" class="setup-num-input">
+            <span class="setup-field-hint">1 - 3650 (default 40)</span>
+          </div>
+
+          <p class="setup-hint-sm" style="margin-top:8px;">
+            Note: deletion runs from the server's nightly <code>cleanup.php</code> cron job. Changes here take effect on the next scheduled run.
+          </p>
+
+          <div class="setup-section-save">
+            <button class="btn btn-primary btn-small js-save-config">
+              <span class="material-symbols-outlined">save</span> Save
+            </button>
+            <span class="js-setup-status setup-status"></span>
+          </div>
+        </div>
+
+        <!-- Bottom save bar -->
+        <div class="setup-save-bar setup-save-bar-bottom">
+          <button id="saveConfigBtn2" class="btn btn-primary">
+            <span class="material-symbols-outlined">save</span> Save Changes
+          </button>
+          <button id="reloadConfigBtn" class="btn btn-ghost btn-small">
+            <span class="material-symbols-outlined">refresh</span> Reload from server
+          </button>
+          <span id="setupStatus2" class="setup-status"></span>
+        </div>
+
+      </div><!-- /tabSetup -->
+
+    </div>
+  </div>
+
+  <!-- ============================================
+       DELETE CONFIRMATION MODAL (single)
+       ============================================ -->
+  <div id="deleteModal" class="modal hide">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <h2><span class="material-symbols-outlined">warning</span> Delete Calendar</h2>
+      <p>Are you sure you want to delete this calendar?</p>
+      <p class="modal-detail" id="deleteCalendarInfo"></p>
+      <p class="warn">This action cannot be undone. All users and availability data will be permanently deleted.</p>
+      <div class="modal-actions">
+        <button id="cancelDelete" class="btn btn-ghost">Cancel</button>
+        <button id="confirmDelete" class="btn btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================
+       BULK DELETE CONFIRMATION MODAL
+       ============================================ -->
+  <div id="bulkDeleteModal" class="modal hide">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <h2><span class="material-symbols-outlined">warning</span> Delete Multiple Calendars</h2>
+      <p>Are you sure you want to delete <strong id="bulkDeleteCount">0</strong> calendars?</p>
+      <div class="modal-detail" id="bulkDeleteList" style="max-height: 200px; overflow-y: auto;"></div>
+      <p class="warn">This action cannot be undone. All users and availability data will be permanently deleted.</p>
+      <div class="form-group" style="margin-top: 16px;">
+        <label for="bulkConfirmInput">Type <strong>DELETE</strong> to confirm:</label>
+        <input type="text" id="bulkConfirmInput" placeholder="DELETE" autocomplete="off">
+      </div>
+      <div class="modal-actions">
+        <button id="cancelBulkDelete" class="btn btn-ghost">Cancel</button>
+        <button id="confirmBulkDelete" class="btn btn-danger" disabled>Delete All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================
+       DELETE HUB CONFIRMATION MODAL (single)
+       ============================================ -->
+  <div id="deleteHubModal" class="modal hide">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <h2><span class="material-symbols-outlined">warning</span> Delete Hub</h2>
+      <p>Are you sure you want to delete this Hub?</p>
+      <p class="modal-detail" id="deleteHubInfo"></p>
+      <p class="warn">Child calendars will <strong>not</strong> be deleted &mdash; they will be detached and remain standalone. Hub sessions will be removed. This action cannot be undone.</p>
+      <div class="modal-actions">
+        <button id="cancelDeleteHub" class="btn btn-ghost">Cancel</button>
+        <button id="confirmDeleteHub" class="btn btn-danger">Delete Hub</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================
+       BULK DELETE HUB CONFIRMATION MODAL
+       ============================================ -->
+  <div id="bulkDeleteHubModal" class="modal hide">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <h2><span class="material-symbols-outlined">warning</span> Delete Multiple Hubs</h2>
+      <p>Are you sure you want to delete <strong id="bulkDeleteHubCount">0</strong> Hubs?</p>
+      <div class="modal-detail" id="bulkDeleteHubList" style="max-height: 200px; overflow-y: auto;"></div>
+      <p class="warn">Child calendars will <strong>not</strong> be deleted &mdash; they will be detached and remain standalone. This action cannot be undone.</p>
+      <div class="form-group" style="margin-top: 16px;">
+        <label for="bulkDeleteHubConfirmInput">Type <strong>DELETE</strong> to confirm:</label>
+        <input type="text" id="bulkDeleteHubConfirmInput" placeholder="DELETE" autocomplete="off">
+      </div>
+      <div class="modal-actions">
+        <button id="cancelBulkDeleteHub" class="btn btn-ghost">Cancel</button>
+        <button id="confirmBulkDeleteHub" class="btn btn-danger" disabled>Delete All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================
+       DELETE USER CONFIRMATION MODAL
+       ============================================ -->
+  <div id="deleteUserModal" class="modal hide">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <h2><span class="material-symbols-outlined">person_remove</span> Delete User</h2>
+      <p>Are you sure you want to delete this user?</p>
+      <p class="modal-detail" id="deleteUserInfo"></p>
+      <p class="warn">This will permanently remove the user and all their availability data.</p>
+      <div class="modal-actions">
+        <button id="cancelDeleteUser" class="btn btn-ghost">Cancel</button>
+        <button id="confirmDeleteUser" class="btn btn-danger">Delete User</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="emoji.js?v=20261008b"></script>
+  <script src="admin-core.js?v=20261010a"></script>
+  <script src="admin-calendars.js?v=20261008b"></script>
+  <script src="admin-hubs.js?v=20261008b"></script>
+  <script src="admin-accounts.js?v=20261229w"></script>
+  <script src="admin-reports.js?v=20261017a"></script>
+  <script src="admin-setup.js?v=20261229w"></script>
+</body>
+</html>
