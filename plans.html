@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex">
-  <meta name="description" content="When RU Free plans: free, one extra calendar, or a Monthly pass.">
+  <meta name="description" content="When RU Free plans: free, or Corporate by contacting us.">
   <title>Plans - When RU Free</title>
   <link rel="stylesheet" href="page.css">
   <link rel="stylesheet" href="account.css?v=20261229k">
-  <link rel="stylesheet" href="plans.css?v=20261229s">
+  <link rel="stylesheet" href="plans.css?v=20261229w">
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -22,17 +22,10 @@
 
     <main id="main-content">
       <p id="planLoading" class="sub">Loading...</p>
-      <p id="planOff" class="sub hide">There is nothing to buy here right now. When RU Free is free to use.</p>
-
-      <!-- Back from paying -->
-      <div id="planThanks" class="example-box hide" role="status">
-        <p id="planThanksText"></p>
-        <a id="planBackToDraft" class="acct-btn acct-btn-primary hide" href="index.html?draft=1">Back to your calendar</a>
-      </div>
+      <p id="planOff" class="sub hide">When RU Free is free to use.</p>
 
       <div id="planOptions" class="hide">
-        <p class="plan-lead">Run your whole club for <span class="js-price-pass">A$29</span> for <span class="js-pass-months">12</span> months.</p>
-        <p class="sub">Joining is free. This is where you buy an extra calendar or a Monthly pass.</p>
+        <p class="plan-lead">Join is free. Organisers can use the free limits, or ask us about Corporate.</p>
         <p id="planMine" class="sub hide"></p>
 
         <div class="plan-grid">
@@ -48,37 +41,19 @@
             </ul>
           </section>
 
-          <section class="plan-card" aria-labelledby="planExtraTitle">
-            <h2 id="planExtraTitle">Extra calendar</h2>
-            <p class="plan-price js-price-extra">A$5</p>
-            <ul data-points="extra">
-              <li>One more calendar on top of your free <span class="js-free-calendars">3</span></li>
-              <li>Dates up to <span class="js-paid-days">360</span> days ahead</li>
-              <li>Use within <span class="js-credit-days">30</span> days of buying</li>
-              <li>Hubs you can organise: <span class="js-free-hubs">1</span></li>
-              <li>Export your results to a spreadsheet</li>
-            </ul>
-            <a id="buyExtra" class="acct-btn acct-btn-secondary" href="#">Buy an extra calendar</a>
-          </section>
-
-          <section class="plan-card plan-card-main" aria-labelledby="planPassTitle">
-            <h2 id="planPassTitle">Monthly pass</h2>
-            <p class="plan-price"><span class="js-price-pass">A$29</span> <span class="plan-per">for <span class="js-pass-months">12</span> months</span></p>
-            <ul data-points="pass">
-              <li>Up to <span class="js-pass-calendars">50</span> calendars running across up to <span class="js-pass-hubs">10</span> Hubs, whoever made them</li>
-              <li>Calendars others add to your Hubs do not use up their free places</li>
+          <section class="plan-card plan-card-main" aria-labelledby="planCorpTitle">
+            <h2 id="planCorpTitle">Corporate</h2>
+            <p class="plan-price" id="planCorpPrice">Contact us</p>
+            <ul data-points="corporate">
+              <li>Up to <span class="js-pass-calendars">50</span> calendars running across up to <span class="js-pass-hubs">10</span> Hubs</li>
               <li>Dates up to <span class="js-paid-days">360</span> days ahead</li>
               <li>No automatic deletion while it runs, or for <span class="js-grace-days">30</span> days after</li>
               <li>Export your results to a spreadsheet</li>
+              <li>Contact us for prices</li>
             </ul>
-            <a id="buyPass" class="acct-btn acct-btn-primary" href="#">Buy a Monthly pass</a>
+            <a id="contactCorporate" class="acct-btn acct-btn-primary" href="mailto:admin@whenrufree.net">Contact us</a>
           </section>
         </div>
-
-        <p id="planSignInNote" class="sub hide">Sign in first, so we know which account to add it to.</p>
-        <p class="sub">You pay on Stripe's website. We never see your card details.</p>
-
-        <p id="planTip" class="plan-tip hide">Just want to help keep it running? <a id="tipLink" href="#">Leave a tip</a>. You don't get anything extra for it, only our thanks.</p>
       </div>
     </main>
 
@@ -95,6 +70,6 @@
 
   <script src="passkey.js?v=20260927a"></script>
   <script src="account-core.js?v=20261228e"></script>
-  <script src="plans.js?v=20261229s"></script>
+  <script src="plans.js?v=20261229w"></script>
 </body>
 </html>

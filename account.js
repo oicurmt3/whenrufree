@@ -463,9 +463,9 @@ function renderExportCard(data) {
   if (eligible && inApp) parts.push(ResultsExport.APP_NOTE);
   else if (eligible) {
     parts.push(eligible < organised.length
-      ? 'Download the results of your extra calendars as a spreadsheet.'
+      ? 'Download the results you can export as a spreadsheet.'
       : 'Download results as a spreadsheet, for all your calendars here or for one using its download button.');
-  } else if (!inApp) parts.push('Exporting results to a spreadsheet comes with an extra calendar or a Monthly pass.');
+  } else if (!inApp) parts.push('Exporting results to a spreadsheet comes with a Corporate plan.');
   $('exportTitle').textContent = eligible || !inApp ? 'Export results' : 'Keeping a copy';
   $('exportNote').textContent = parts.join(' ');
   show('exportAllBtn', eligible > 0 && !inApp);
@@ -477,7 +477,7 @@ function daysUntil(date) {
   return Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(new Date().toISOString().slice(0, 10))) / 86400000);
 }
 
-/** Free places in use, the Monthly pass and extra calendars. Hidden while payments are off. */
+/** Free places in use and Corporate. Hidden while limits are off. */
 async function loadPlanStatus() {
   const r = await Account.getJson('account_plan');
   if (!r.ok || !r.data.enabled) return;
@@ -490,10 +490,10 @@ async function loadPlanStatus() {
   if (a.has_pass) {
     const left = daysUntil(a.pass_until);
     if (left <= 30) {
-      parts.push(`Your Monthly pass ends on ${formatDay(a.pass_until)}. It doesn't renew by itself.`);
-      linkText = `Renew for another ${r.data.pass_months || 12} months`;
+      parts.push(`Your Corporate plan ends on ${formatDay(a.pass_until)}. Contact us to extend it.`);
+      linkText = 'Contact us';
     } else {
-      parts.push(`Monthly pass until ${formatDay(a.pass_until)}.`);
+      parts.push(`Corporate until ${formatDay(a.pass_until)}.`);
     }
     parts.push(`${a.pass_running || 0} of ${r.data.pass_calendars || 50} calendars running.`);
   } else {
@@ -502,8 +502,8 @@ async function loadPlanStatus() {
       : `${a.running} of ${r.data.free_calendars} free calendar${r.data.free_calendars === 1 ? '' : 's'} running.`);
     const grace = r.data.grace_days ?? 30;
     if (a.pass_until && daysUntil(a.pass_until) >= -grace) {
-      parts.push(`Your Monthly pass ended on ${formatDay(a.pass_until)}. Normal clean-up starts again ${grace} days after that.`);
-      linkText = `Renew for another ${r.data.pass_months || 12} months`;
+      parts.push(`Your Corporate plan ended on ${formatDay(a.pass_until)}. Normal clean-up starts again ${grace} days after that.`);
+      linkText = 'Contact us';
     }
   }
   if (a.hub_limit) {
@@ -511,13 +511,11 @@ async function loadPlanStatus() {
       ? `You organise ${a.hubs} Hubs (your plan allows ${a.hub_limit}).`
       : `${a.hubs} of ${a.hub_limit} Hub${a.hub_limit === 1 ? '' : 's'} used.`);
   }
-  if (a.credits) {
-    const useBy = a.credit_expires ? `, ${a.credits === 1 ? 'use' : 'use the next'} by ${formatDay(a.credit_expires)}` : '';
-    parts.push(`${a.credits} extra calendar${a.credits === 1 ? '' : 's'} ready to use${useBy}.`);
-  }
   $('planStatus').textContent = parts.join(' ');
   const cardLink = $('planCardLink');
   cardLink.textContent = linkText;
+  if (linkText === 'Contact us' && r.data.contact_email) cardLink.href = `mailto:${r.data.contact_email}`;
+  else cardLink.href = 'plans.html';
   show('planCardLink', !inApp);
   show('planCard', !inApp);
   if (!inApp && !purchasesLoaded) loadPurchases();
@@ -725,8 +723,7 @@ function initSignOutAndDelete() {
     if (r.ok && r.data.calendars.length) lines.push(`Calendars you organise that will be deleted for everyone: ${r.data.calendars.join(', ')}.`);
     if (r.ok && r.data.hubs.length) lines.push(`Hubs you organise that will be deleted (their calendars stay): ${r.data.hubs.join(', ')}.`);
     if (!lines.length) lines.push('You do not organise any calendars or Hubs.');
-    if (r.ok && r.data.pass_until) lines.push(`Your Monthly pass (until ${formatDay(r.data.pass_until)}) will be lost.`);
-    if (r.ok && r.data.extra_credits) lines.push(`Unused extra calendars that will be lost: ${r.data.extra_credits}.`);
+    if (r.ok && r.data.pass_until) lines.push(`Your Corporate plan (until ${formatDay(r.data.pass_until)}) will be lost.`);
     lines.forEach((t) => {
       const p = document.createElement('p');
       p.textContent = t;

@@ -539,111 +539,90 @@
             <h2><span class="material-symbols-outlined">sell</span> Payments</h2>
           </div>
           <p class="setup-hint">
-            Switch selling on or off, and set the free limits, pass length, grace days and displayed prices.
-            The price shown here is the wording on the site. Stripe charges the amount on the Payment Link, so change both together.
-            The webhook secret stays in <code>config.php</code> and is never shown here.
+            Switch limits on or off, and set the Free and Corporate settings.
+            Unticked, the app is fully free: no calendar, date or Hub limits, and no plan cards.
           </p>
           <p class="setup-hint-sm" id="paidStatusLine">Loading payment status...</p>
 
           <div class="setup-field-row">
             <label for="paidEnabledInput">Payments on</label>
             <input type="checkbox" id="paidEnabledInput">
-            <span class="setup-field-hint">Off hides limits and everything for sale</span>
+            <span class="setup-field-hint">Off makes the app fully free</span>
           </div>
+
+          <h3 class="setup-subhead">Free settings</h3>
           <div class="setup-field-row">
             <label for="paidFreeCalendarsInput">Free calendars running at once</label>
             <input type="number" id="paidFreeCalendarsInput" min="1" max="50" value="3" class="setup-num-input">
             <span class="setup-field-hint">1 - 50</span>
           </div>
           <div class="setup-field-row">
-            <label for="paidDaysInput">Paid calendars: days ahead</label>
-            <input type="number" id="paidDaysInput" min="1" max="360" value="360" class="setup-num-input">
-            <span class="setup-field-hint">1 - 360. Free calendars still use Max date range above</span>
-          </div>
-          <div class="setup-field-row">
-            <label for="paidPassMonthsInput">Monthly pass length (months)</label>
-            <input type="number" id="paidPassMonthsInput" min="1" max="36" value="12" class="setup-num-input">
-            <span class="setup-field-hint">1 - 36</span>
-          </div>
-          <div class="setup-field-row">
-            <label for="paidGraceDaysInput">Days after a pass ends before normal clean-up</label>
-            <input type="number" id="paidGraceDaysInput" min="0" max="365" value="30" class="setup-num-input">
-            <span class="setup-field-hint">0 - 365. Pass calendars can also have dates up to this far after it ends</span>
-          </div>
-          <div class="setup-field-row">
-            <label for="paidCreditDaysInput">Days to use an extra calendar</label>
-            <input type="number" id="paidCreditDaysInput" data-plan-limit="credit_days" min="1" max="365" value="30" class="setup-num-input">
-            <span class="setup-field-hint">1 - 365. Unused ones expire after this</span>
-          </div>
-          <div class="setup-field-row">
-            <label for="paidFreeHubsInput">Hubs without a pass</label>
+            <label for="paidFreeHubsInput">Hubs on the free plan</label>
             <input type="number" id="paidFreeHubsInput" data-plan-limit="free_hubs" min="1" max="50" value="1" class="setup-num-input">
             <span class="setup-field-hint">1 - 50</span>
           </div>
+          <p class="setup-hint-sm">Free calendars still use Max date range above for how far ahead they can go.</p>
+          <h3 class="setup-subhead">Free marketing and features</h3>
+          <p class="setup-hint-sm">
+            Shown on the home page and the Plans page while Payments is on. Untick a point to hide it. A blank box uses the original wording shown in grey.
+            These fill in the live numbers: <code>{free_calendars}</code>, <code>{free_days}</code>, <code>{free_hubs}</code>, <code>{hub_calendars}</code>.
+          </p>
+          <div id="paidFreePointsWrap" class="setup-plan-points"></div>
+
+          <h3 class="setup-subhead">Corporate settings</h3>
           <div class="setup-field-row">
-            <label for="paidPassHubsInput">Hubs with a Monthly pass</label>
+            <label for="paidDaysInput">Corporate calendars: days ahead</label>
+            <input type="number" id="paidDaysInput" min="1" max="360" value="360" class="setup-num-input">
+            <span class="setup-field-hint">1 - 360</span>
+          </div>
+          <div class="setup-field-row">
+            <label for="paidGraceDaysInput">Days after a Corporate plan ends before normal clean-up</label>
+            <input type="number" id="paidGraceDaysInput" min="0" max="365" value="30" class="setup-num-input">
+            <span class="setup-field-hint">0 - 365. Corporate calendars can also have dates up to this far after it ends</span>
+          </div>
+          <div class="setup-field-row">
+            <label for="paidPassHubsInput">Hubs with a Corporate plan</label>
             <input type="number" id="paidPassHubsInput" data-plan-limit="pass_hubs" min="1" max="100" value="10" class="setup-num-input">
             <span class="setup-field-hint">1 - 100</span>
           </div>
           <div class="setup-field-row">
-            <label for="paidPassCalendarsInput">Calendars running with a Monthly pass</label>
+            <label for="paidPassCalendarsInput">Calendars running with a Corporate plan</label>
             <input type="number" id="paidPassCalendarsInput" data-plan-limit="pass_calendars" min="1" max="500" value="50" class="setup-num-input">
             <span class="setup-field-hint">1 - 500, across all their Hubs</span>
           </div>
 
-          <h3 class="setup-subhead">Extra calendar</h3>
-          <div class="setup-field-row">
-            <label for="paidExtraPriceInput">Displayed price</label>
-            <input type="text" id="paidExtraPriceInput" class="setup-input setup-paid-short" maxlength="20" value="A$5">
+          <h3 class="setup-subhead">Corporate contact</h3>
+          <div class="setup-stack">
+            <label for="paidContactEmailInput">Contact email</label>
+            <input type="email" id="paidContactEmailInput" class="setup-input" maxlength="80" value="admin@whenrufree.net" autocomplete="off">
           </div>
           <div class="setup-stack">
-            <label for="paidExtraLinkInput">Stripe Payment Link</label>
-            <input type="url" id="paidExtraLinkInput" class="setup-input" maxlength="200" placeholder="https://buy.stripe.com/..." autocomplete="off">
-          </div>
-          <div class="setup-stack">
-            <label for="paidExtraLinkIdInput">Stripe link ID</label>
-            <input type="text" id="paidExtraLinkIdInput" class="setup-input" maxlength="80" placeholder="plink_..." autocomplete="off">
+            <label for="paidContactUrlInput">Contact page <span class="setup-subhint">(optional https address; leave blank to use the email)</span></label>
+            <input type="url" id="paidContactUrlInput" class="setup-input" maxlength="200" placeholder="https://..." autocomplete="off">
           </div>
 
-          <h3 class="setup-subhead">Monthly pass</h3>
-          <div class="setup-field-row">
-            <label for="paidPassPriceInput">Displayed price</label>
-            <input type="text" id="paidPassPriceInput" class="setup-input setup-paid-short" maxlength="20" value="A$29">
+          <h3 class="setup-subhead">Corporate marketing</h3>
+          <div class="setup-stack">
+            <label for="paidCorpTitleInput">Card title</label>
+            <input type="text" id="paidCorpTitleInput" class="setup-input" maxlength="80" value="Corporate" autocomplete="off">
           </div>
           <div class="setup-stack">
-            <label for="paidPassPerInput">Text after price <span class="setup-subhint">(untick to hide; <code>{pass_months}</code> fills in the pass length)</span></label>
-            <div class="setup-plan-point">
-              <label class="setup-plan-point-tick"><input type="checkbox" id="paidPassPerShow" aria-label="Show text after price" checked></label>
-              <input type="text" id="paidPassPerInput" class="setup-input" maxlength="60" placeholder="for {pass_months} months">
-            </div>
+            <label for="paidCorpPriceInput">Price or marketing line</label>
+            <input type="text" id="paidCorpPriceInput" class="setup-input" maxlength="80" value="Contact us" autocomplete="off">
           </div>
           <div class="setup-stack">
-            <label for="paidPassLinkInput">Stripe Payment Link</label>
-            <input type="url" id="paidPassLinkInput" class="setup-input" maxlength="200" placeholder="https://buy.stripe.com/..." autocomplete="off">
+            <label for="paidCorpButtonInput">Button text</label>
+            <input type="text" id="paidCorpButtonInput" class="setup-input" maxlength="80" value="Contact us" autocomplete="off">
           </div>
-          <div class="setup-stack">
-            <label for="paidPassLinkIdInput">Stripe link ID</label>
-            <input type="text" id="paidPassLinkIdInput" class="setup-input" maxlength="80" placeholder="plink_..." autocomplete="off">
-          </div>
+          <p class="setup-hint-sm">Set a Corporate end date on the Accounts tab. Corporate is arranged by contacting you; there is no checkout.</p>
 
-          <h3 class="setup-subhead">Tip</h3>
-          <div class="setup-stack">
-            <label for="paidTipLinkInput">Stripe Payment Link <span class="setup-subhint">(leave blank to hide tips)</span></label>
-            <input type="url" id="paidTipLinkInput" class="setup-input" maxlength="200" placeholder="https://buy.stripe.com/..." autocomplete="off">
-          </div>
-          <div class="setup-stack">
-            <label for="paidTipLinkIdInput">Stripe link ID</label>
-            <input type="text" id="paidTipLinkIdInput" class="setup-input" maxlength="80" placeholder="plink_..." autocomplete="off">
-          </div>
-
-          <h3 class="setup-subhead">Plan card bullet points</h3>
+          <h3 class="setup-subhead">Corporate features</h3>
           <p class="setup-hint-sm">
-            Shown on the home page and the Plans page. Untick a point to hide it. A blank box uses the original wording shown in grey.
-            These fill in the live numbers: <code>{free_calendars}</code>, <code>{free_days}</code>, <code>{paid_days}</code>,
-            <code>{pass_months}</code>, <code>{grace_days}</code>, <code>{hub_calendars}</code>, <code>{credit_days}</code>,
-            <code>{free_hubs}</code>, <code>{pass_hubs}</code>, <code>{pass_calendars}</code>.
+            Shown on the Corporate card. Untick a point to hide it. A blank box uses the original wording shown in grey.
+            These fill in the live numbers: <code>{paid_days}</code>, <code>{grace_days}</code>, <code>{hub_calendars}</code>,
+            <code>{pass_hubs}</code>, <code>{pass_calendars}</code>.
           </p>
-          <div id="paidPointsWrap" class="setup-plan-points"></div>
+          <div id="paidCorpPointsWrap" class="setup-plan-points"></div>
 
           <div class="setup-section-save">
             <button class="btn btn-primary btn-small js-save-config">
@@ -844,8 +823,8 @@
   <script src="admin-core.js?v=20261010a"></script>
   <script src="admin-calendars.js?v=20261008b"></script>
   <script src="admin-hubs.js?v=20261008b"></script>
-  <script src="admin-accounts.js?v=20261229n"></script>
+  <script src="admin-accounts.js?v=20261229w"></script>
   <script src="admin-reports.js?v=20261017a"></script>
-  <script src="admin-setup.js?v=20261229s"></script>
+  <script src="admin-setup.js?v=20261229w"></script>
 </body>
 </html>

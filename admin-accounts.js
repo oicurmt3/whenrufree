@@ -79,12 +79,9 @@ async function loadAccounts() {
     }
 }
 
-/** "Pass to 2027-12-31, 2 extra", or a dash. */
+/** "Corporate to 2027-12-31", or a dash. */
 function accountPlanText(a) {
-    const parts = [];
-    if (a.pass_until) parts.push(`Pass to ${a.pass_until}`);
-    if (a.extra_credits) parts.push(`${a.extra_credits} extra`);
-    return parts.length ? escapeHtml(parts.join(', ')) : '&mdash;';
+    return a.pass_until ? escapeHtml(`Corporate to ${a.pass_until}`) : '&mdash;';
 }
 
 function renderAccountTable() {
@@ -107,7 +104,7 @@ function renderAccountTable() {
                     ${plansAvailable ? `<button type="button" class="btn btn-ghost btn-icon"
                             data-action="set-plan"
                             data-account-id="${a.id}"
-                            title="Set pass and extra calendars">
+                            title="Set Corporate end date">
                         <span class="material-symbols-outlined">edit_calendar</span>
                     </button>` : ''}
                     <button type="button" class="btn btn-ghost btn-icon"
@@ -123,18 +120,16 @@ function renderAccountTable() {
     showAccountState('data');
 }
 
-/** Set a pass end date and extra calendars by hand: gifts, refunds and problems. */
+/** Set a Corporate end date by hand. Leave blank to remove Corporate. */
 async function setAccountPlan(accountId, btn) {
     const acct = adminAccounts.find(a => a.id === accountId);
     if (!acct) return;
     const who = acct.username || '#' + acct.id;
-    const until = prompt(`Monthly pass for ${who}: last day, as YYYY-MM-DD.\n\nLeave blank for no pass.`, acct.pass_until || '');
+    const until = prompt(`Corporate plan for ${who}: last day, as YYYY-MM-DD.\n\nLeave blank for no Corporate plan.`, acct.pass_until || '');
     if (until === null) return;
-    const credits = prompt(`Extra calendars for ${who} (0 to 99):`, String(acct.extra_credits));
-    if (credits === null) return;
     btn.disabled = true;
     try {
-        await apiRequest('admin_set_plan', 'POST', { account_id: accountId, pass_until: until.trim(), extra_credits: credits.trim() });
+        await apiRequest('admin_set_plan', 'POST', { account_id: accountId, pass_until: until.trim() });
         await loadAccounts();
     } catch (err) {
         alert(err.message || 'Could not save that');

@@ -3,8 +3,8 @@
  * includes/export.php - Organisers download their calendar results as CSV.
  *
  * Open and Hidden calendars list each person's answers. Blind calendars list totals only.
- * With payments on this is for extra calendars and for Monthly pass holders, including the
- * grace days after a pass ends.
+ * With limits on, export comes with a Corporate plan, including the grace days after it ends.
+ * Calendars already marked as extra calendars can still be exported.
  */
 
 declare(strict_types=1);
@@ -51,7 +51,7 @@ function exportFileName(string $title): string {
 function exportBuild(PDO $pdo, array $config, int $accountId, array $input): array {
     $access = exportAccess($pdo, $config, $accountId);
     if (!$access['any']) {
-        respond(403, ['status' => 'error', 'code' => 'EXPORT_PLAN', 'message' => 'Exporting results comes with an extra calendar or a Monthly pass.']);
+        respond(403, ['status' => 'error', 'code' => 'EXPORT_PLAN', 'message' => 'Exporting results comes with a Corporate plan.']);
     }
     $scope = (string)($input['scope'] ?? '');
     $capacity = bookingColumnsReady($pdo) ? 'c.slot_capacity' : 'NULL AS slot_capacity';

@@ -39,7 +39,7 @@
     </style>
 
   <!-- Page styles -->
-  <link rel="stylesheet" href="index.css?v=20261229s">
+  <link rel="stylesheet" href="index.css?v=20261229w">
   <link rel="stylesheet" href="emoji.css?v=20260926b">
   <link rel="stylesheet" href="account.css?v=20261229k">
 </head>
@@ -84,30 +84,17 @@
           </ul>
         </section>
 
-        <section class="plan-card" aria-labelledby="planExtraTitle">
-          <h2 id="planExtraTitle">Extra calendar</h2>
-          <p class="plan-price js-price-extra">A$5</p>
-          <ul data-points="extra">
-            <li>One more calendar on top of your free <span class="js-free-calendars">3</span></li>
-            <li>Dates up to <span class="js-paid-days">360</span> days ahead</li>
-            <li>Use within <span class="js-credit-days">30</span> days of buying</li>
-            <li>Hubs you can organise: <span class="js-free-hubs">1</span></li>
-            <li>Export your results to a spreadsheet</li>
-          </ul>
-          <a class="acct-btn acct-btn-secondary" href="plans.html">Buy an extra calendar</a>
-        </section>
-
-        <section class="plan-card plan-card-main" aria-labelledby="planPassTitle">
-          <h2 id="planPassTitle">Monthly pass</h2>
-          <p class="plan-price"><span class="js-price-pass">A$29</span> <span class="plan-per">for <span class="js-pass-months">12</span> months</span></p>
-          <ul data-points="pass">
-            <li>Up to <span class="js-pass-calendars">50</span> calendars running across up to <span class="js-pass-hubs">10</span> Hubs, whoever made them</li>
-            <li>Calendars others add to your Hubs do not use up their free places</li>
+        <section class="plan-card plan-card-main" aria-labelledby="planCorpTitle">
+          <h2 id="planCorpTitle">Corporate</h2>
+          <p class="plan-price" id="planCorpPrice">Contact us</p>
+          <ul data-points="corporate">
+            <li>Up to <span class="js-pass-calendars">50</span> calendars running across up to <span class="js-pass-hubs">10</span> Hubs</li>
             <li>Dates up to <span class="js-paid-days">360</span> days ahead</li>
             <li>No automatic deletion while it runs, or for <span class="js-grace-days">30</span> days after</li>
             <li>Export your results to a spreadsheet</li>
+            <li>Contact us for prices</li>
           </ul>
-          <a class="acct-btn acct-btn-primary" href="plans.html">Buy a Monthly pass</a>
+          <a id="planCorpBtn" class="acct-btn acct-btn-primary" href="plans.html">See Corporate</a>
         </section>
       </div>
     </div>
@@ -451,9 +438,9 @@ celebration
     </div>
 
     <!-- Create -->
-    <!-- Free limit reached, or an extra calendar about to be used (hidden while payments are off) -->
+    <!-- Free limit reached (hidden while limits are off) -->
     <div id="planNote" class="info-box hideme" role="status"></div>
-    <p id="plansNearCreate" class="hint plans-near-create hideme">Need an extra calendar, later dates, or a Monthly pass? <a href="plans.html">See plans</a>.</p>
+    <p id="plansNearCreate" class="hint plans-near-create hideme">Need later dates, more calendars, or a Corporate plan? <a href="plans.html">See plans</a>.</p>
     <div class="row">
       <button id="createBtn" class="btn btn-primary">Create New Calendar</button>
     </div>
@@ -536,6 +523,6 @@ celebration
   <script src="account-core.js?v=20261228e" defer></script>
   <script src="emoji.js?v=20261008b" defer></script>
   <script src="save-kit.js?v=20261228a" defer></script>
-  <script src="index.js?v=20261229v" defer></script>
+  <script src="index.js?v=20261229w" defer></script>
 </body>
 </html>

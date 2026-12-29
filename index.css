@@ -44,7 +44,7 @@
 .plans-home-close:focus-visible{outline:3px solid #2e7d45;outline-offset:-3px;}
 .plans-home-close .material-symbols-outlined{font-size:22px;}
 .plans-home .plan-grid{
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;
 }
 .plans-home .plan-card{
   display:flex;flex-direction:column;

@@ -1186,20 +1186,12 @@ function settingsEndHintText(){
   const freeEnd = state.plan?.free_end_date ?? null;
   const passEnd = !!state.plan?.pass_end;
   if(state.maxEndDate <= state.endDate || (isCalendarFinished() && !canExtendFinished())){
-    if(passEnd) return Account.inApp()
-      ? "The Monthly pass doesn't cover later dates right now."
-      : "The Monthly pass doesn't cover later dates right now. Renewing the pass makes room for more.";
+    if(passEnd) return "The Corporate plan doesn't cover later dates right now.";
     return freeEnd ? "This calendar is at the free limit, so it can't have later dates right now." : 'This calendar is already as long as it can be.';
   }
   const {dayNum, monthName} = formatDayHeader(state.maxEndDate);
   let hint = `You can add dates up to ${dayNum} ${monthName} ${state.maxEndDate.slice(0, 4)}. Dates can't be removed.`;
-  if(passEnd && state.maxEndDate === state.plan.pass_end) hint += ' That is as far as the Monthly pass covers.';
-  if(freeEnd && freeEnd < state.maxEndDate){
-    const free = formatDayHeader(freeEnd);
-    hint += freeEnd > state.endDate
-      ? ` Dates after ${free.dayNum} ${free.monthName} ${freeEnd.slice(0, 4)} use an extra calendar.`
-      : ' Adding dates uses an extra calendar.';
-  }
+  if(passEnd && state.maxEndDate === state.plan.pass_end) hint += ' That is as far as the Corporate plan covers.';
   if(state.dateFilterMode === 'only') hint += ' New dates stay hidden until you tap their headers.';
   const dflt = isBookingMode() ? STATUS_NULL : defaultSlotStatus();
   if(dflt !== STATUS_NULL) hint += ` New dates show as "${STATUS_OPTIONS[dflt - 1].label}" but don't count in Best Match until people answer.`;
@@ -1255,11 +1247,6 @@ async function saveSettingsDetails(){
   if(changes.end_date && isCalendarFinished() && changes.end_date < state.finishedBefore){
     els.settingsError.textContent = `Choose ${formatFriendlyDate(state.finishedBefore)} or later.`;
     return;
-  }
-  if(changes.end_date && state.plan?.free_end_date && changes.end_date > state.plan.free_end_date){
-    const left = state.plan.credits;
-    if(!confirm(`This uses ${left === 1 ? 'your extra calendar' : `1 of your ${left} extra calendars`}. Continue?`)) return;
-    changes.use_credit = 1;
   }
   const btn = document.getElementById('settingsDetailsSave');
   btn.disabled = true;

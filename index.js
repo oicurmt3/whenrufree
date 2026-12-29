@@ -1654,11 +1654,8 @@ function fillPlansPromo(paid){
   const free = planInfo?.free_calendars ?? paid?.free_calendars;
   const days = planInfo?.free_days ?? paid?.free_days;
   const paidDays = planInfo?.paid_days ?? paid?.paid_days;
-  const months = planInfo?.pass_months ?? paid?.pass_months;
   const grace = planInfo?.grace_days ?? paid?.grace_days;
   const hubs = planInfo?.hub_calendars;
-  const extra = planInfo?.products?.extra?.price ?? paid?.extra_price;
-  const pass = planInfo?.products?.pass?.price ?? paid?.pass_price;
   const setAll = (selector, value) => {
     if (value === undefined || value === null || value === '') return;
     document.querySelectorAll(`#plansPromo ${selector}`).forEach((node) => { node.textContent = String(value); });
@@ -1666,21 +1663,19 @@ function fillPlansPromo(paid){
   setAll('.js-free-calendars', parseInt(free, 10) >= 1 ? parseInt(free, 10) : '');
   setAll('.js-free-days', parseInt(days, 10) >= 1 ? parseInt(days, 10) : '');
   setAll('.js-paid-days', parseInt(paidDays, 10) >= 1 ? parseInt(paidDays, 10) : '');
-  setAll('.js-pass-months', parseInt(months, 10) >= 1 ? parseInt(months, 10) : '');
   setAll('.js-grace-days', parseInt(grace, 10) >= 0 ? parseInt(grace, 10) : '');
   setAll('.js-hub-calendars', parseInt(hubs, 10) >= 1 ? parseInt(hubs, 10) : '');
-  ['credit_days', 'free_hubs', 'pass_hubs', 'pass_calendars'].forEach((key) => {
+  ['free_hubs', 'pass_hubs', 'pass_calendars'].forEach((key) => {
     const value = parseInt(planInfo?.[key] ?? paid?.[key], 10);
     setAll(`.js-${key.replace('_', '-')}`, value >= 1 ? value : '');
   });
-  setAll('.js-price-extra', extra);
-  setAll('.js-price-pass', pass);
+  const corpTitle = document.getElementById('planCorpTitle');
+  if (corpTitle) corpTitle.textContent = planInfo?.corp_title || paid?.corp_title || 'Corporate';
+  const corpPrice = document.getElementById('planCorpPrice');
+  if (corpPrice) corpPrice.textContent = planInfo?.corp_price || paid?.corp_price || 'Contact us';
+  const corpBtn = document.getElementById('planCorpBtn');
+  if (corpBtn) corpBtn.textContent = planInfo?.corp_button || paid?.corp_button || 'See Corporate';
   // Bullet points come from Admin > Setup > Payments, with the live numbers already filled in
-  const per = document.querySelector('#plansPromo .plan-per');
-  if (per && planInfo && 'pass_per' in planInfo) {
-    per.hidden = !planInfo.pass_per;
-    if (planInfo.pass_per) per.textContent = planInfo.pass_per;
-  }
   const all = planInfo?.points;
   if (!all) return;
   document.querySelectorAll('#plansPromo ul[data-points]').forEach((list) => {
@@ -1698,7 +1693,7 @@ function fillPlansPromo(paid){
 function fillPlansHead(){
   const link = document.getElementById('plansHeadLink');
   if (!link) return;
-  link.textContent = planInfo?.account?.has_pass ? 'Monthly pass' : 'Upgrade';
+  link.textContent = planInfo?.account?.has_pass ? 'Corporate' : 'Plans';
 }
 
 async function initPlans(features, paid){
@@ -1740,7 +1735,6 @@ function planNeed(){
   if (hub && freeDates && (!dated || !hubContext.planEnd || e <= hubContext.planEnd)) return hubContext.planFull ? 'pass_full' : 'covered';
   const using = acct.has_pass || hub ? (acct.organised ?? acct.running) : acct.running;
   if (freeDates && using < planInfo.free_calendars) return 'free';
-  if (acct.credits > 0) return 'credit';
   if (acct.has_pass || (hub && freeDates)) return 'pass_dates';
   return freeDates ? 'calendars' : 'dates';
 }
@@ -1763,7 +1757,7 @@ function updatePlanNote(){
   const note = document.getElementById('planNote');
   const need = planNeed();
   const blocked = ['dates', 'calendars', 'too_far', 'pass_full', 'pass_dates'].includes(need);
-  const showingNote = blocked || need === 'credit';
+  const showingNote = blocked;
   note.classList.toggle('hideme', !showingNote);
   const near = document.getElementById('plansNearCreate');
   if (near) near.classList.toggle('hideme', !plansOn || showingNote);
@@ -1775,15 +1769,12 @@ function updatePlanNote(){
   if (need === 'too_far') {
     text = `Dates can go up to ${planInfo.paid_days} days ahead.`;
   } else if (need === 'pass_full') {
-    text = `This Monthly pass already has ${planInfo.pass_calendars || 50} calendars running. A place opens up when one finishes or is deleted.`;
+    text = `This Corporate plan already has ${planInfo.pass_calendars || 50} calendars running. A place opens up when one finishes or is deleted.`;
   } else if (need === 'pass_dates') {
     const until = formatDateDisplay(planCoverEnd());
     text = acct.has_pass
-      ? `Your Monthly pass covers dates up to ${until}. Pick an earlier last date or renew your pass.`
-      : `This Hub's Monthly pass covers dates up to ${until}. Pick an earlier last date.`;
-  } else if (need === 'credit') {
-    text = `This uses ${acct.credits === 1 ? 'your extra calendar' : `1 of your ${acct.credits} extra calendars`}`;
-    text += acct.credit_expires ? ` (use by ${formatDateDisplay(acct.credit_expires)}).` : '.';
+      ? `Your Corporate plan covers dates up to ${until}. Pick an earlier last date or ask us to extend it.`
+      : `This Hub's Corporate plan covers dates up to ${until}. Pick an earlier last date.`;
   } else if (need === 'dates') {
     text = `Planning further ahead? Free calendars can end up to ${formatDateDisplay(addDays(planInfo.today, planInfo.free_days))}.`;
   } else {
@@ -1798,8 +1789,7 @@ function updatePlanNote(){
     note.append(' ', a);
   }
   if ((need === 'dates' || need === 'calendars') && !Account.inApp()) {
-    const p = planInfo.products;
-    note.append(` It's ${p.extra.price} for this one, or ${p.pass.price} for ${planInfo.pass_months || 12} months. `);
+    note.append(' Contact us for a Corporate plan. ');
     const a = document.createElement('a');
     a.href = 'plans.html';
     a.textContent = 'See plans';
@@ -1940,8 +1930,6 @@ async function createCalendar(){
     const accessEmoji = accessField ? accessField.value : null;
     if (accessEmoji !== null) body.access_emoji = accessEmoji;
     const booking = isBookingMode();
-    // Sent only when the note above the button says an extra calendar will be used
-    if (planNeed() === 'credit') body.use_credit = 1;
 
     const resp = await accessFetch('api.php?action=create_calendar', {
       method:'POST',

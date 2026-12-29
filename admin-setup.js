@@ -31,19 +31,17 @@ const hubRetentionDaysInput = document.getElementById('hubRetentionDaysInput');
 const paidEnabledInput = document.getElementById('paidEnabledInput');
 const paidFreeCalendarsInput = document.getElementById('paidFreeCalendarsInput');
 const paidDaysInput = document.getElementById('paidDaysInput');
-const paidPassMonthsInput = document.getElementById('paidPassMonthsInput');
 const paidGraceDaysInput = document.getElementById('paidGraceDaysInput');
-const paidExtraPriceInput = document.getElementById('paidExtraPriceInput');
-const paidExtraLinkInput = document.getElementById('paidExtraLinkInput');
-const paidExtraLinkIdInput = document.getElementById('paidExtraLinkIdInput');
-const paidPassPriceInput = document.getElementById('paidPassPriceInput');
-const paidPassLinkInput = document.getElementById('paidPassLinkInput');
-const paidPassLinkIdInput = document.getElementById('paidPassLinkIdInput');
-const paidTipLinkInput = document.getElementById('paidTipLinkInput');
-const paidTipLinkIdInput = document.getElementById('paidTipLinkIdInput');
+const paidContactEmailInput = document.getElementById('paidContactEmailInput');
+const paidContactUrlInput = document.getElementById('paidContactUrlInput');
+const paidCorpTitleInput = document.getElementById('paidCorpTitleInput');
+const paidCorpPriceInput = document.getElementById('paidCorpPriceInput');
+const paidCorpButtonInput = document.getElementById('paidCorpButtonInput');
 const paidStatusLine = document.getElementById('paidStatusLine');
-const paidPointsWrap = document.getElementById('paidPointsWrap');
-const PAID_POINT_PLANS = { free: 'Free', extra: 'Extra calendar', pass: 'Monthly pass' };
+const paidFreePointsWrap = document.getElementById('paidFreePointsWrap');
+const paidCorpPointsWrap = document.getElementById('paidCorpPointsWrap');
+const PAID_POINT_WRAPS = { free: () => paidFreePointsWrap, corporate: () => paidCorpPointsWrap };
+const PAID_POINT_PLANS = { free: 'Free', corporate: 'Corporate' };
 const examplesWrap     = document.getElementById('examplesWrap');
 const addExampleBtn    = document.getElementById('addExampleBtn');
 
@@ -184,20 +182,22 @@ function getDefaultConfig() {
             enabled: false,
             free_calendars: 3,
             paid_days: 360,
-            pass_months: 12,
             grace_days: 30,
-            extra: {price: 'A$5', link: '', link_id: ''},
-            pass: {price: 'A$29', link: '', link_id: ''},
-            tip: {price: '', link: '', link_id: ''}
+            contact_email: 'admin@whenrufree.net',
+            contact_url: '',
+            corp_title: 'Corporate',
+            corp_price: 'Contact us',
+            corp_button: 'Contact us'
         }
     };
 }
 
 /** One row per plan card bullet point: a show tick box and its wording. */
 function renderPaidPoints(points) {
-    if (!paidPointsWrap) return;
-    paidPointsWrap.innerHTML = '';
     Object.entries(PAID_POINT_PLANS).forEach(([plan, name]) => {
+        const wrap = PAID_POINT_WRAPS[plan]?.();
+        if (!wrap) return;
+        wrap.innerHTML = '';
         const rows = Array.isArray(points?.[plan]) ? points[plan] : [];
         if (rows.length === 0) return;
         const group = document.createElement('fieldset');
@@ -230,13 +230,13 @@ function renderPaidPoints(points) {
             row.append(tick, text);
             group.appendChild(row);
         });
-        paidPointsWrap.appendChild(group);
+        wrap.appendChild(group);
     });
 }
 
 /** The edited bullet points, or undefined when none were loaded so the server keeps its own. */
 function readPaidPoints() {
-    const rows = paidPointsWrap ? Array.from(paidPointsWrap.querySelectorAll('.setup-plan-point')) : [];
+    const rows = Array.from(document.querySelectorAll('#paidFreePointsWrap .setup-plan-point, #paidCorpPointsWrap .setup-plan-point'));
     if (rows.length === 0) return undefined;
     const out = {};
     rows.forEach(row => {
@@ -256,9 +256,8 @@ function renderPaidStatus(status) {
         return;
     }
     const bits = [];
-    bits.push(status.tables_ready ? 'Paid-plan tables are ready.' : 'Run migrations/019_paid_plans.sql first.');
-    bits.push(status.webhook_set ? 'Webhook secret is set in config.php.' : 'Webhook secret is missing from config.php.');
-    bits.push(status.selling ? 'Selling is on.' : 'Selling is off.');
+    bits.push(status.tables_ready ? 'Plan tables are ready.' : 'Run migrations/019_paid_plans.sql first.');
+    bits.push(status.selling ? 'Limits are on.' : 'Limits are off. The app is fully free.');
     paidStatusLine.textContent = bits.join(' ');
 }
 
@@ -811,28 +810,19 @@ function renderSetupEditor(cfg) {
     if (paidEnabledInput) paidEnabledInput.checked = paid.enabled === true;
     if (paidFreeCalendarsInput) paidFreeCalendarsInput.value = paid.free_calendars ?? 3;
     if (paidDaysInput) paidDaysInput.value = paid.paid_days ?? 360;
-    if (paidPassMonthsInput) paidPassMonthsInput.value = paid.pass_months ?? 12;
     if (paidGraceDaysInput) paidGraceDaysInput.value = paid.grace_days ?? 30;
+    if (paidContactEmailInput) paidContactEmailInput.value = paid.contact_email || 'admin@whenrufree.net';
+    if (paidContactUrlInput) paidContactUrlInput.value = paid.contact_url || '';
+    if (paidCorpTitleInput) paidCorpTitleInput.value = paid.corp_title || 'Corporate';
+    if (paidCorpPriceInput) paidCorpPriceInput.value = paid.corp_price || 'Contact us';
+    if (paidCorpButtonInput) paidCorpButtonInput.value = paid.corp_button || 'Contact us';
     document.querySelectorAll('[data-plan-limit]').forEach(input => {
         input.value = paid[input.dataset.planLimit] ?? input.defaultValue;
     });
     const backup = cfg.server_backup || {};
     document.getElementById('backupEnabledInput').checked = backup.enabled !== false;
     document.getElementById('backupKeepDaysInput').value = backup.keep_days ?? 14;
-    if (paidExtraPriceInput) paidExtraPriceInput.value = paid.extra?.price || 'A$5';
-    if (paidExtraLinkInput) paidExtraLinkInput.value = paid.extra?.link || '';
-    if (paidExtraLinkIdInput) paidExtraLinkIdInput.value = paid.extra?.link_id || '';
-    if (paidPassPriceInput) paidPassPriceInput.value = paid.pass?.price || 'A$29';
-    if (paidPassLinkInput) paidPassLinkInput.value = paid.pass?.link || '';
-    if (paidPassLinkIdInput) paidPassLinkIdInput.value = paid.pass?.link_id || '';
-    if (paidTipLinkInput) paidTipLinkInput.value = paid.tip?.link || '';
-    if (paidTipLinkIdInput) paidTipLinkIdInput.value = paid.tip?.link_id || '';
     renderPaidPoints(paid.points);
-    const per = paid.pass_per || {};
-    const perInput = document.getElementById('paidPassPerInput');
-    if (per.default) perInput.placeholder = per.default;
-    perInput.value = per.text && per.text !== perInput.placeholder ? per.text : '';
-    document.getElementById('paidPassPerShow').checked = per.show !== false;
 }
 
 // -------------------------
@@ -944,16 +934,13 @@ function readEditorConfig() {
             enabled: paidEnabledInput?.checked === true,
             free_calendars: Math.max(1, Math.min(50, parseInt(paidFreeCalendarsInput?.value, 10) || 3)),
             paid_days: Math.max(1, Math.min(360, parseInt(paidDaysInput?.value, 10) || 360)),
-            pass_months: Math.max(1, Math.min(36, parseInt(paidPassMonthsInput?.value, 10) || 12)),
             grace_days: Math.max(0, Math.min(365, Number.isFinite(parseInt(paidGraceDaysInput?.value, 10)) ? parseInt(paidGraceDaysInput.value, 10) : 30)),
-            extra: readPaidProduct(paidExtraPriceInput, paidExtraLinkInput, paidExtraLinkIdInput, 'A$5'),
-            pass: readPaidProduct(paidPassPriceInput, paidPassLinkInput, paidPassLinkIdInput, 'A$29'),
-            tip: readPaidProduct(null, paidTipLinkInput, paidTipLinkIdInput, ''),
-            points: readPaidPoints(),
-            pass_per: {
-                text: document.getElementById('paidPassPerInput').value.trim() || document.getElementById('paidPassPerInput').placeholder,
-                show: document.getElementById('paidPassPerShow').checked
-            }
+            contact_email: (paidContactEmailInput?.value || '').trim() || 'admin@whenrufree.net',
+            contact_url: (paidContactUrlInput?.value || '').trim(),
+            corp_title: (paidCorpTitleInput?.value || '').trim() || 'Corporate',
+            corp_price: (paidCorpPriceInput?.value || '').trim() || 'Contact us',
+            corp_button: (paidCorpButtonInput?.value || '').trim() || 'Contact us',
+            points: readPaidPoints()
         }
     };
 }

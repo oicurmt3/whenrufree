@@ -1,19 +1,18 @@
 <?php
 /**
- * includes/plans.php - Free limits, extra calendars, the Monthly pass and Stripe payment notices.
+ * includes/plans.php - Free limits and Corporate plans.
  *
- * Everything here is off until migrations/019_paid_plans.sql has run and payments are switched on
- * in Admin > Setup (or, until that is saved, config.php paid.enabled). While it is off, no limit
- * applies and nothing is offered for sale.
+ * Everything here is off until migrations/019_paid_plans.sql has run and the Payments switch is on
+ * in Admin > Setup (or, until that is saved, config.php paid.enabled). While it is off, the app is
+ * fully free: no limits apply.
  *
  * Free: a set number of calendars running at once, each ending within the Max range setting
- * (Admin > Setup) from today. An extra calendar credit pays for one more, or for one with later
- * dates, and must be used within credit_days of buying. A pass covers the calendars its holder
- * organises and the calendars in their Hubs, up to pass_calendars running at once, with dates no
- * later than the pass end plus grace_days.
+ * (Admin > Setup) from today. Corporate is arranged by contacting the admin. The admin sets that
+ * account's end date. A Corporate plan covers the calendars its holder organises and the calendars
+ * in their Hubs, up to pass_calendars running at once, with dates no later than the plan end plus
+ * grace_days.
  *
- * Payments use Stripe Payment Links: the buyer's account number travels as client_reference_id
- * and Stripe reports the payment to ?action=stripe_webhook. Card details never reach this server.
+ * Self-serve Stripe checkout is not offered. Old payment notices are ignored.
  */
 
 declare(strict_types=1);
@@ -33,37 +32,23 @@ const PLAN_POINTS = [
         'Voting, bookings, Hubs and every privacy mode',
         'Hubs you can organise: {free_hubs}',
     ],
-    'extra' => [
-        'One more calendar on top of your free {free_calendars}',
-        'Dates up to {paid_days} days ahead',
-        'Use within {credit_days} days of buying',
-        'Hubs you can organise: {free_hubs}',
-        'Export your results to a spreadsheet',
-    ],
-    'pass' => [
-        'Up to {pass_calendars} calendars running across up to {pass_hubs} Hubs, whoever made them',
-        'Calendars others add to your Hubs do not use up their free places',
+    'corporate' => [
+        'Up to {pass_calendars} calendars running across up to {pass_hubs} Hubs',
         'Dates up to {paid_days} days ahead',
         'No automatic deletion while it runs, or for {grace_days} days after',
         'Export your results to a spreadsheet',
+        'Contact us for prices',
     ],
 ];
 
-const PLAN_PER_MAX = 60;
-/** Wording after the Monthly pass price. Same placeholders as PLAN_POINTS. */
-const PLAN_PASS_PER = 'for {pass_months} months';
+const PLAN_CONTACT_EMAIL = 'admin@whenrufree.net';
+const PLAN_CORP_TITLE = 'Corporate';
+const PLAN_CORP_PRICE = 'Contact us';
+const PLAN_CORP_BUTTON = 'Contact us';
+const PLAN_LABEL_MAX = 80;
 
 /** Earlier default wording. A saved bullet still equal to this follows the new default. */
-const PLAN_POINTS_OLD = [
-    'extra' => [2 => ['Only used when you need it, with no expiry']],
-    'pass' => [
-        0 => ['No set limit on the calendars you organise'],
-        1 => [
-            'Covers every calendar in your Hubs, whoever made it (up to {hub_calendars} in each Hub)',
-            'Calendars others add to your Hubs get {paid_days} days ahead too',
-        ],
-    ],
-];
+const PLAN_POINTS_OLD = [];
 
 /** Limits added later: name => [default, min, max]. */
 const PLAN_LIMITS = [
@@ -185,16 +170,26 @@ function planCleanPoints(mixed $raw): array {
     return $out;
 }
 
-/**
- * The saved wording after the Monthly pass price. Blank text falls back to the default.
- * @return array{text: string, show: bool}
- */
-function planCleanPassPer(mixed $raw): array {
-    $raw = is_array($raw) ? $raw : [];
-    $text = is_string($raw['text'] ?? null) ? $raw['text'] : '';
-    $text = trim(preg_replace('/[\x00-\x1F\x7F]+/', ' ', $text) ?? '');
-    $text = trim(mb_substr($text, 0, PLAN_PER_MAX));
-    return ['text' => $text !== '' ? $text : PLAN_PASS_PER, 'show' => ($raw['show'] ?? true) !== false];
+/** Contact address shown on the Corporate card. */
+function planCleanEmail(mixed $raw): string {
+    $email = is_string($raw) ? trim($raw) : '';
+    return filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : PLAN_CONTACT_EMAIL;
+}
+
+/** Optional https page for Corporate contact. Blank keeps the email link. */
+function planCleanUrl(mixed $raw): string {
+    $url = is_string($raw) ? trim($raw) : '';
+    if ($url === '') return '';
+    if (!preg_match('#^https://[^\s<>"\']{1,190}$#', $url)) return '';
+    return $url;
+}
+
+/** Short marketing wording on the Corporate card. */
+function planCleanLabel(mixed $raw, string $default): string {
+    $s = is_string($raw) ? trim(preg_replace('/[\x00-\x1F\x7F]+/', ' ', $raw) ?? '') : '';
+    $s = trim(str_replace(['<', '>', '"', "'"], '', $s));
+    $s = mb_substr($s, 0, PLAN_LABEL_MAX);
+    return $s !== '' ? $s : $default;
 }
 
 /**
@@ -265,20 +260,24 @@ function plansConfig(array $config, ?PDO $pdo = null): array {
         'pass_months' => planClampInt($saved['pass_months'] ?? 12, 1, 36, 12),
         'grace_days' => planClampInt($saved['grace_days'] ?? PLAN_GRACE_DAYS, 0, 365, PLAN_GRACE_DAYS),
         'points' => planCleanPoints($saved['points'] ?? null),
-        'pass_per' => planCleanPassPer($saved['pass_per'] ?? null),
+        'contact_email' => planCleanEmail($saved['contact_email'] ?? null),
+        'contact_url' => planCleanUrl($saved['contact_url'] ?? null),
+        'corp_title' => planCleanLabel($saved['corp_title'] ?? null, PLAN_CORP_TITLE),
+        'corp_price' => planCleanLabel($saved['corp_price'] ?? null, PLAN_CORP_PRICE),
+        'corp_button' => planCleanLabel($saved['corp_button'] ?? null, PLAN_CORP_BUTTON),
         'products' => $products,
     ] + planLimitValues($saved);
     $settings['form'] = [
         'enabled' => $settings['enabled'],
         'free_calendars' => $settings['free_calendars'],
         'paid_days' => $settings['paid_days'],
-        'pass_months' => $settings['pass_months'],
         'grace_days' => $settings['grace_days'],
-        'extra' => $formProducts['extra'],
-        'pass' => $formProducts['pass'],
-        'tip' => $formProducts['tip'],
         'points' => $settings['points'],
-        'pass_per' => $settings['pass_per'],
+        'contact_email' => $settings['contact_email'],
+        'contact_url' => $settings['contact_url'],
+        'corp_title' => $settings['corp_title'],
+        'corp_price' => $settings['corp_price'],
+        'corp_button' => $settings['corp_button'],
     ] + planLimitValues($settings);
     return $settings;
 }
@@ -290,19 +289,19 @@ function plansPublicSettings(PDO $pdo, array $config): array {
         'free_calendars' => $p['free_calendars'],
         'free_days' => siteMaxRangeDays($pdo),
         'paid_days' => $p['paid_days'],
-        'pass_months' => $p['pass_months'],
         'grace_days' => $p['grace_days'],
-        'extra_price' => $p['form']['extra']['price'],
-        'pass_price' => $p['form']['pass']['price'],
+        'contact_email' => $p['contact_email'],
+        'contact_url' => $p['contact_url'],
+        'corp_title' => $p['corp_title'],
+        'corp_price' => $p['corp_price'],
+        'corp_button' => $p['corp_button'],
     ] + planLimitValues($p);
 }
 
-/** Limits apply only when both paid products can actually be bought. */
+/** Limits apply only while the Payments switch is on. Off means the app is fully free. */
 function plansEnabled(PDO $pdo, array $config): bool {
     $p = plansConfig($config, $pdo);
-    if (!$p['enabled'] || !isset($p['products']['extra'], $p['products']['pass']) || !plansTablesReady($pdo)) return false;
-    planCreditsReady($pdo);
-    return true;
+    return $p['enabled'] && plansTablesReady($pdo);
 }
 
 function planGraceDays(PDO $pdo, array $config = []): int {
@@ -563,7 +562,6 @@ function planDecide(PDO $pdo, array $status, string $start, string $end, bool $p
         ? planFreeSpare($pdo, $status)
         : ($hasPlace || $status['running'] < $freeCalendars);
     if ($freeDates && $spare) return 'free';
-    if ($status['credits'] > 0) return 'credit';
     if ($passEnd !== null || ($hubEnd !== null && $freeDates)) return 'PLAN_PASS_DATES';
     return $freeDates ? 'PLAN_CALENDARS' : 'PLAN_DATES';
 }
@@ -582,12 +580,12 @@ function planRequireAllowed(PDO $pdo, string $decision, ?string $passEnd = null)
     if ($pdo->inTransaction()) $pdo->rollBack();
     $messages = [
         'PLAN_TOO_FAR' => 'Dates can go up to ' . plansConfig([], $pdo)['paid_days'] . ' days ahead.',
-        'PLAN_PASS_DATES' => 'This Monthly pass covers dates up to '
-            . ($passEnd !== null ? gmdate('j M Y', (int)strtotime($passEnd . 'T00:00:00Z')) : 'its end plus the grace days') . '.',
         'PLAN_DATES' => 'Those dates are past the free limit of ' . siteMaxRangeDays($pdo) . ' days from today.',
         'PLAN_CALENDARS' => 'You already have ' . plansConfig([], $pdo)['free_calendars'] . (plansConfig([], $pdo)['free_calendars'] === 1 ? ' calendar' : ' calendars') . ' running. A place opens up when one finishes.',
-        'PLAN_PASS_FULL' => 'This Monthly pass already has ' . plansConfig([], $pdo)['pass_calendars'] . ' calendars running. A place opens up when one finishes or is deleted.',
+        'PLAN_PASS_FULL' => 'This Corporate plan already has ' . plansConfig([], $pdo)['pass_calendars'] . ' calendars running. A place opens up when one finishes or is deleted.',
         'PLAN_CREDIT_CONFIRM' => 'This would use your extra calendar. Reload the page and try again.',
+        'PLAN_PASS_DATES' => 'This Corporate plan covers dates up to '
+            . ($passEnd !== null ? gmdate('j M Y', (int)strtotime($passEnd . 'T00:00:00Z')) : 'its end plus the grace days') . '.',
     ];
     respond(403, ['status' => 'error', 'code' => $decision, 'message' => $messages[$decision]]);
 }
@@ -626,13 +624,10 @@ function planCalendarLimits(PDO $pdo, array $cal, int $accountId): array {
     $limit = planCoverEnd($pdo, $status, $start, $hubEnd) ?? ($hasPlace ? $freeLimit : $end);
     $capped = $status['has_pass'] || ($hubEnd !== null && !planFreeSpare($pdo, $status) && $hubEnd < $freeLimit);
     $limit = min($paidEnd, max($end, $limit));
-    if ($capped && $limit >= $paidEnd) {
-        return ['max_end_date' => $paidEnd, 'free_end_date' => null, 'credits' => $status['credits']];
-    }
     return [
-        'max_end_date' => $status['credits'] > 0 ? $paidEnd : $limit,
-        'free_end_date' => $limit,
-        'credits' => $status['credits'],
+        'max_end_date' => $limit,
+        'free_end_date' => $capped && $limit < $paidEnd ? $limit : null,
+        'credits' => 0,
         'pass_end' => $capped ? $limit : null,
     ];
 }
@@ -641,20 +636,16 @@ function planCalendarLimits(PDO $pdo, array $cal, int $accountId): array {
 function planPublicInfo(PDO $pdo, array $config, ?array $acct): array {
     if (!plansEnabled($pdo, $config)) return ['enabled' => false];
     $settings = plansConfig($config, $pdo);
-    $products = [];
-    foreach ($settings['products'] as $key => $p) {
-        // Extra calendars and passes belong to an account, so their links are for signed-in people only
-        $link = $p['link'];
-        if ($key !== 'tip') $link = $acct !== null ? $link . '?client_reference_id=' . (int)$acct['id'] : null;
-        $products[$key] = ['price' => $p['price'], 'link' => $link];
-    }
     $info = [
         'enabled' => true,
-        'products' => $products,
+        'contact_email' => $settings['contact_email'],
+        'contact_url' => $settings['contact_url'],
+        'corp_title' => $settings['corp_title'],
+        'corp_price' => $settings['corp_price'],
+        'corp_button' => $settings['corp_button'],
         'free_calendars' => $settings['free_calendars'],
         'free_days' => siteMaxRangeDays($pdo),
         'paid_days' => $settings['paid_days'],
-        'pass_months' => $settings['pass_months'],
         'grace_days' => $settings['grace_days'],
         'today' => planToday(),
         'hub_calendars' => hubLimitsConfig($config)['max_calendars_per_hub'],
@@ -662,10 +653,9 @@ function planPublicInfo(PDO $pdo, array $config, ?array $acct): array {
     ] + planLimitValues($settings);
     $numbers = [];
     foreach (array_merge(['free_calendars', 'free_days', 'paid_days', 'pass_months', 'grace_days', 'hub_calendars'], array_keys(PLAN_LIMITS)) as $name) {
-        $numbers[$name] = (int)$info[$name];
+        $numbers[$name] = (int)($info[$name] ?? 0);
     }
     $info['points'] = planPointsShown($settings['points'], $numbers);
-    $info['pass_per'] = planPointsShown(['per' => [$settings['pass_per']]], $numbers)['per'][0] ?? null;
     if ($acct !== null) {
         $status = planStatus($pdo, (int)$acct['id']);
         $status['hubs'] = planHubCount($pdo, (int)$acct['id']);
@@ -743,82 +733,9 @@ function stripeSignatureValid(string $body, string $header, string $secret, int 
 }
 
 /**
- * Records one paid checkout and gives the account what it bought, exactly once.
- * @return string 'done' | 'repeat' | 'ignored'
+ * Self-serve checkout is no longer offered. Old Stripe notices are acknowledged and ignored.
+ * @return string 'ignored'
  */
 function planRecordCheckout(PDO $pdo, array $config, array $session): string {
-    $sessionId = (string)($session['id'] ?? '');
-    if (!preg_match('/^cs_[A-Za-z0-9_]{5,250}$/', $sessionId)) return 'ignored';
-    if (($session['payment_status'] ?? '') !== 'paid' || ($session['mode'] ?? '') !== 'payment') return 'ignored';
-
-    // Only our own payment links count, whatever else this Stripe account sells
-    $product = null;
-    foreach (plansConfig($config, $pdo)['products'] as $key => $p) {
-        if (hash_equals($p['link_id'], (string)($session['payment_link'] ?? ''))) $product = $key;
-    }
-    if ($product === null) return 'ignored';
-
-    $ref = (string)($session['client_reference_id'] ?? '');
-    $accountId = $product !== 'tip' && preg_match('/^[1-9]\d{0,17}$/', $ref) ? (int)$ref : null;
-
-    $creditsReady = planCreditsReady($pdo);
-    $refReady = planPaymentRefReady($pdo);
-    $intent = $session['payment_intent'] ?? null;
-    if (is_array($intent)) $intent = $intent['id'] ?? null;
-    $paymentRef = is_string($intent) && preg_match('/^pi_[A-Za-z0-9_]{1,252}$/', $intent) ? $intent : null;
-    $onSale = plansEnabled($pdo, $config);
-    $pdo->beginTransaction();
-    try {
-        if ($accountId !== null) {
-            $stmt = $pdo->prepare('SELECT extra_credits FROM accounts WHERE id = :id FOR UPDATE');
-            $stmt->execute([':id' => $accountId]);
-            $held = $stmt->fetchColumn();
-            if ($held === false) $accountId = null;
-            elseif ($creditsReady) planSyncCredits($pdo, $accountId, (int)$held);
-        }
-        try {
-            $pdo->prepare(
-                'INSERT INTO purchases (stripe_session, account_id, product, amount_cents, currency, created_at)
-                 VALUES (:s, :aid, :p, :amt, :cur, NOW())'
-            )->execute([
-                ':s' => $sessionId,
-                ':aid' => $accountId,
-                ':p' => $product,
-                ':amt' => max(0, (int)($session['amount_total'] ?? 0)),
-                ':cur' => substr(strtolower((string)($session['currency'] ?? '')), 0, 3),
-            ]);
-        } catch (PDOException $e) {
-            if ((string)$e->getCode() !== '23000') throw $e;
-            $pdo->rollBack();
-            // A resent notice can fill in the reference of a purchase recorded before it was saved
-            if ($refReady && $paymentRef !== null) {
-                $pdo->prepare('UPDATE purchases SET payment_ref = :ref WHERE stripe_session = :s AND payment_ref IS NULL')
-                    ->execute([':ref' => $paymentRef, ':s' => $sessionId]);
-            }
-            return 'repeat';
-        }
-        if ($refReady && $paymentRef !== null) {
-            $pdo->prepare('UPDATE purchases SET payment_ref = :ref WHERE stripe_session = :s')
-                ->execute([':ref' => $paymentRef, ':s' => $sessionId]);
-        }
-        if ($accountId !== null && $product === 'extra') {
-            $pdo->prepare('UPDATE accounts SET extra_credits = extra_credits + 1 WHERE id = :id')->execute([':id' => $accountId]);
-            if ($creditsReady) planAddCredit($pdo, $accountId, $onSale ? planCreditExpiry($pdo) : null);
-        } elseif ($accountId !== null && $product === 'pass') {
-            // Renewing early adds the pass length to the end of the current pass
-            $months = plansConfig($config, $pdo)['pass_months'];
-            $pdo->prepare(
-                'UPDATE accounts SET pass_until = DATE_ADD(GREATEST(COALESCE(pass_until, :today), :today2), INTERVAL ' . $months . ' MONTH) WHERE id = :id'
-            )->execute([':today' => gmdate('Y-m-d'), ':today2' => gmdate('Y-m-d'), ':id' => $accountId]);
-        }
-        $pdo->commit();
-    } catch (Throwable $e) {
-        if ($pdo->inTransaction()) $pdo->rollBack();
-        throw $e;
-    }
-    // A paid extra or pass with no account needs the admin: find the session in Stripe, then set it by hand
-    logSecurityEvent($accountId === null && $product !== 'tip' ? 'PLAN_PURCHASE_UNMATCHED' : 'PLAN_PURCHASE', [
-        'product' => $product, 'account_id' => $accountId, 'stripe_session' => $sessionId,
-    ]);
-    return 'done';
+    return 'ignored';
 }

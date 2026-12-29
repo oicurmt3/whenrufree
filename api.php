@@ -1419,7 +1419,7 @@ if ($action === 'group_meta' && $_SERVER['REQUEST_METHOD'] === 'GET') {
             'allow_member_calendars' => hubAllowsMemberCalendars($grp),
             'add_policy_available' => hubAddPolicyColumnReady($pdo),
             'access' => accessPublicInfo($pdo, accessRequirementForGroup(accessGroupRow($pdo, $token) ?? [])),
-            // Whether a Monthly pass covers this Hub; null while payments are off
+            // Whether a Corporate plan covers this Hub; null while limits are off
             'plan_covered' => $plans ? $passOwner !== null : null,
             'plan_end' => planHubEnd($pdo, $passOwner),
             'plan_full' => $passOwner !== null && planPassRunning($pdo, $passOwner) >= plansConfig($config, $pdo)['pass_calendars'],
@@ -1730,7 +1730,7 @@ if ($action === 'calendar_meta' && $_SERVER['REQUEST_METHOD'] === 'GET') {
     $acct = requireAccount($pdo);
     $me = accountCalendarUser($pdo, (int)$cal['id'], $acct['id']);
 
-    // Organiser with plans on: dates past free_end_date use an extra calendar (includes/plans.php)
+    // Organiser with limits on: dates are capped by the free limit or the Corporate plan (includes/plans.php)
     $cal['plan'] = null;
     if (($me['role'] ?? '') === 'admin' && $cal['start_date'] && $cal['end_date'] && plansEnabled($pdo, $config)) {
         $stmtP = $pdo->prepare('SELECT paid_extra FROM calendars WHERE id = :id');
@@ -2966,7 +2966,7 @@ if ($action === 'admin_accounts' && $_SERVER['REQUEST_METHOD'] === 'GET') {
         'methods' => $methods, 'totals' => $totals, 'accounts' => $accounts]);
 }
 
-/** Set an account's pass end date and extra calendars by hand: gifts, refunds and problems (super admin only). */
+/** Set an account's Corporate end date by hand (super admin only). */
 if ($action === 'admin_set_plan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     requireAdminSession();
     requireCsrf();
@@ -2976,35 +2976,16 @@ if ($action === 'admin_set_plan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $accountId = (int)($_POST['account_id'] ?? 0);
     $until = trim((string)($_POST['pass_until'] ?? ''));
     if ($until !== '' && (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $until, $m) || !checkdate((int)$m[2], (int)$m[3], (int)$m[1]))) {
-        respond(400, ['status' => 'error', 'message' => 'Use a date like 2027-12-31, or leave it blank for no pass']);
+        respond(400, ['status' => 'error', 'message' => 'Use a date like 2027-12-31, or leave it blank for no Corporate plan']);
     }
-    $credits = filter_var($_POST['extra_credits'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 99]]);
-    if ($credits === false) respond(400, ['status' => 'error', 'message' => 'Extra calendars must be 0 to 99']);
     $stmt = $pdo->prepare('SELECT id FROM accounts WHERE id = :id');
     $stmt->execute([':id' => $accountId]);
     if (!$stmt->fetchColumn()) respond(404, ['status' => 'error', 'message' => 'Account not found']);
 
-    $creditsReady = planCreditsReady($pdo);
-    $pdo->beginTransaction();
-    try {
-        $stmtH = $pdo->prepare('SELECT extra_credits FROM accounts WHERE id = :id FOR UPDATE');
-        $stmtH->execute([':id' => $accountId]);
-        $held = (int)$stmtH->fetchColumn();
-        if ($creditsReady) {
-            $held = planSyncCredits($pdo, $accountId, $held);
-            if ($credits < $held) planDropCredits($pdo, $accountId, $held - $credits);
-            $expires = plansEnabled($pdo, $config) ? planCreditExpiry($pdo) : null;
-            for ($i = $held; $i < $credits; $i++) planAddCredit($pdo, $accountId, $expires);
-        }
-        $pdo->prepare('UPDATE accounts SET pass_until = :pu, extra_credits = :ec WHERE id = :id')
-            ->execute([':pu' => $until !== '' ? $until : null, ':ec' => $credits, ':id' => $accountId]);
-        $pdo->commit();
-    } catch (Throwable $e) {
-        if ($pdo->inTransaction()) $pdo->rollBack();
-        throw $e;
-    }
-    logSecurityEvent('ADMIN_SET_PLAN', ['account_id' => $accountId, 'pass_until' => $until, 'extra_credits' => $credits]);
-    respond(200, ['status' => 'success', 'pass_until' => $until !== '' ? $until : null, 'extra_credits' => $credits]);
+    $pdo->prepare('UPDATE accounts SET pass_until = :pu WHERE id = :id')
+        ->execute([':pu' => $until !== '' ? $until : null, ':id' => $accountId]);
+    logSecurityEvent('ADMIN_SET_PLAN', ['account_id' => $accountId, 'pass_until' => $until]);
+    respond(200, ['status' => 'success', 'pass_until' => $until !== '' ? $until : null]);
 }
 
 // -------------------------
@@ -3397,7 +3378,6 @@ if ($action === 'admin_get_config' && $_SERVER['REQUEST_METHOD'] === 'GET') {
     foreach (PLAN_POINTS as $plan => $defaults) {
         foreach ($defaults as $i => $default) $cfg['paid']['points'][$plan][$i]['default'] = $default;
     }
-    $cfg['paid']['pass_per']['default'] = PLAN_PASS_PER;
     $cfg['server_backup'] = dbBackupSettings($cfg['server_backup'] ?? null);
     respond(200, [
         'status' => 'success',
@@ -3651,39 +3631,21 @@ if ($action === 'admin_save_config' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             'enabled' => ($rawPaid['enabled'] ?? false) === true,
             'free_calendars' => planClampInt($rawPaid['free_calendars'] ?? PLAN_FREE_CALENDARS, 1, 50, PLAN_FREE_CALENDARS),
             'paid_days' => planClampInt($rawPaid['paid_days'] ?? DATE_RANGE_MAX_DAYS, 1, DATE_RANGE_MAX_DAYS, DATE_RANGE_MAX_DAYS),
-            'pass_months' => planClampInt($rawPaid['pass_months'] ?? 12, 1, 36, 12),
+            'pass_months' => planClampInt($rawPaid['pass_months'] ?? ($previous['paid']['pass_months'] ?? 12), 1, 36, 12),
             'grace_days' => planClampInt($rawPaid['grace_days'] ?? PLAN_GRACE_DAYS, 0, 365, PLAN_GRACE_DAYS),
             'points' => planCleanPoints($rawPaid['points'] ?? ($previous['paid']['points'] ?? null)),
-            'pass_per' => planCleanPassPer($rawPaid['pass_per'] ?? ($previous['paid']['pass_per'] ?? null)),
+            'contact_email' => planCleanEmail($rawPaid['contact_email'] ?? ($previous['paid']['contact_email'] ?? null)),
+            'contact_url' => planCleanUrl($rawPaid['contact_url'] ?? ($previous['paid']['contact_url'] ?? null)),
+            'corp_title' => planCleanLabel($rawPaid['corp_title'] ?? ($previous['paid']['corp_title'] ?? null), PLAN_CORP_TITLE),
+            'corp_price' => planCleanLabel($rawPaid['corp_price'] ?? ($previous['paid']['corp_price'] ?? null), PLAN_CORP_PRICE),
+            'corp_button' => planCleanLabel($rawPaid['corp_button'] ?? ($previous['paid']['corp_button'] ?? null), PLAN_CORP_BUTTON),
         ] + planLimitValues($rawPaid, is_array($previous['paid'] ?? null) ? $previous['paid'] : []);
-        foreach (['extra' => 'A$5', 'pass' => 'A$29', 'tip' => ''] as $key => $defaultPrice) {
-            $row = is_array($rawPaid[$key] ?? null) ? $rawPaid[$key] : [];
-            $link = trim((string)($row['link'] ?? ''));
-            $linkId = trim((string)($row['link_id'] ?? ''));
-            if ($link !== '' && !preg_match('#^https://[a-z0-9.-]+/[A-Za-z0-9_/-]+$#', $link)) {
-                respond(400, ['status' => 'error', 'message' => 'Each Stripe link must be the bare https://buy.stripe.com/... address']);
-            }
-            if ($linkId !== '' && !preg_match('/^plink_[A-Za-z0-9]+$/', $linkId)) {
-                respond(400, ['status' => 'error', 'message' => 'Each Stripe link ID must start with plink_']);
-            }
-            $paid[$key] = [
-                'price' => planCleanPrice($row['price'] ?? $defaultPrice, $defaultPrice),
-                'link' => $link,
-                'link_id' => $linkId,
-            ];
+        // Keep any saved Stripe links so turning the switch back on later does not lose them
+        foreach (['extra', 'pass', 'tip'] as $key) {
+            if (isset($previous['paid'][$key]) && is_array($previous['paid'][$key])) $paid[$key] = $previous['paid'][$key];
         }
-        if ($paid['enabled']) {
-            $extraOk = planCleanProduct($paid['extra'], 'A$5') !== null;
-            $passOk = planCleanProduct($paid['pass'], 'A$29') !== null;
-            if (!$extraOk || !$passOk) {
-                respond(400, ['status' => 'error', 'message' => 'Turn payments on only after the extra calendar and Monthly pass links and plink_ IDs are filled in']);
-            }
-            if (!plansTablesReady($pdo)) {
-                respond(400, ['status' => 'error', 'message' => 'Run migrations/019_paid_plans.sql before turning payments on']);
-            }
-            if (plansConfig($config)['webhook_secret'] === '') {
-                respond(400, ['status' => 'error', 'message' => 'Add the Stripe webhook secret to config.php before turning payments on']);
-            }
+        if ($paid['enabled'] && !plansTablesReady($pdo)) {
+            respond(400, ['status' => 'error', 'message' => 'Run migrations/019_paid_plans.sql before turning limits on']);
         }
         $cfg['paid'] = $paid;
     }

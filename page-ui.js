@@ -25,16 +25,15 @@ document.querySelectorAll('.js-back').forEach(function (control) {
     ['.js-free-calendars', 'paid', 'free_calendars', 50],
     ['.js-free-days', 'paid', 'free_days', 360],
     ['.js-paid-days', 'paid', 'paid_days', 360],
-    ['.js-pass-months', 'paid', 'pass_months', 36],
     ['.js-grace-days', 'paid', 'grace_days', 365],
-    ['.js-credit-days', 'paid', 'credit_days', 365],
     ['.js-free-hubs', 'paid', 'free_hubs', 50],
     ['.js-pass-hubs', 'paid', 'pass_hubs', 100],
     ['.js-pass-calendars', 'paid', 'pass_calendars', 500]
   ];
   var LIVE_TEXT = [
-    ['.js-price-extra', 'paid', 'extra_price'],
-    ['.js-price-pass', 'paid', 'pass_price']
+    ['.js-contact-email', 'paid', 'contact_email'],
+    ['.js-corp-title', 'paid', 'corp_title'],
+    ['.js-corp-price', 'paid', 'corp_price']
   ];
   // "Plans" links stay hidden while payments are off, and in the Android app (see Account.inApp())
   var ua = navigator.userAgent;
