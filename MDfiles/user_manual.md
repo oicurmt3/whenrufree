@@ -53,7 +53,7 @@ If you used When RU Free with a PIN before accounts, you can claim your old name
    - **Slots**: The time options participants will choose between (e.g. "Morning", "Lunch", "Evening"). The create page shows the most you can have (6 unless the WhenRUFree admin has changed it). Use the quick-add chips or type your own.
    - **People per slot**: Leave on **No limit** for a normal availability poll. Pick **1**, **2** or **More** (up to 20) to make a booking calendar - see Booking Calendars below.
    - **Statuses**: The response options (default: Yes / Maybe / No). You can customise labels, colours, and scoring weights. Up to 5 statuses; the WhenRUFree admin can set a lower limit. Tick the checkbox at the end of a row to make that option the **default option** (every slot starts on it and the **No option** row disappears); leave them all unticked and slots start un-answered in the grey you pick on the **No option** row.
-   - **Date range**: The start and end dates. The create page shows the longest range allowed; it is never more than 360 days. While plans are on sale, a free calendar must also end within the Max range setting (90 days unless the WhenRUFree admin has changed it) of today.
+   - **Date range**: The start and end dates. The create page shows the longest range allowed; it is never more than 360 days. While plans are on sale, a free calendar must also end within the free dates-ahead setting (90 days unless the WhenRUFree admin has changed it) of today.
    - **Exclude weekends**: Tick this to hide Saturdays and Sundays.
    - **Date filter mode**: Choose whether participants see all dates, only dates you select, or all dates except ones you exclude.
    - **Access emoji** (optional): Turn the switch on and pick one of 35 emoji. Anyone opening the link must pick the same emoji once. Creating inside a Hub that already has an emoji? The calendar uses the Hub's emoji unless you pick its own.
@@ -64,7 +64,7 @@ If you used When RU Free with a PIN before accounts, you can claim your old name
 
 ### Plans
 
-While plans are on sale, joining is still free. An organiser can run a set number of calendars at once (2 unless the WhenRUFree admin changes it), each ending within the Max range setting of today. When a calendar finishes, its place is free again. Existing calendars stay as they are. The Plans page, Guide and FAQs show the current prices and lengths.
+While plans are on sale, joining is still free. An organiser can run a set number of calendars at once (2 unless the WhenRUFree admin changes it), each ending within the free dates-ahead setting of today (90 days unless changed). When a calendar finishes, its place is free again. Existing calendars stay as they are. The Plans page, Guide and FAQs show the current prices and lengths.
 
 - **Extra calendar** (A$5 once unless changed): one more calendar, or dates further ahead than a free calendar. It is used up when you create or extend that calendar, and does not come back if you delete it.
 - **Club Hub pass** (A$29 for 12 months unless changed): one payment, no auto-renewal. It covers every calendar you organise and every calendar in your Hubs. Buying another before it ends adds the same length again. After it ends there is a grace period (30 days unless changed) before those calendars and Hubs go back to the normal deletion rules. A current pass also keeps those calendars and Hubs from the usual inactivity deletion.

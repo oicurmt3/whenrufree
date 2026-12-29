@@ -153,7 +153,7 @@ The webhook secret always stays in `config.php`. It is never shown in Admin.
    - The tip link and ID, or leave the tip link blank to hide tips
 5. Save.
 
-Until you save Payments in Admin, the links in `config.php` are used. After that save, Admin wins, including a blank tip link. The free-calendar count, paid days, pass months and grace days come from Admin (defaults 3, 360, 12 and 30).
+Until you save Payments in Admin, the links in `config.php` are used. After that save, Admin wins, including a blank tip link. The free-calendar count, free dates ahead, paid days, pass months and grace days come from Admin (defaults 3, 90, 360, 12 and 30).
 
 The status line says whether the paid-plan tables are ready, whether the webhook secret is set, and whether selling is on.
 

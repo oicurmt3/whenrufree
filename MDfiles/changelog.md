@@ -4,6 +4,13 @@ All notable changes to When RU Free, in reverse chronological order.
 
 ---
 
+## 2026-12-29 - Free dates-ahead setting
+
+- Admin > Setup > Payments has **Dates up to** for the free option. Default 90 days ahead. Free calendars use this instead of Max range while payments are on
+- The Plans page, Guide and FAQs show that live number
+
+---
+
 ## 2026-12-29 - Plans on the home, profile and Hub pages
 
 - While payments are on, Plans is on the home header, above the create form, on a Plans card at the top of the profile page, as a quiet link above Create, and under the title of a Hub the organiser runs. Buying stays on the Plans page

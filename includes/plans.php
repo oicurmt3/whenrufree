@@ -6,9 +6,10 @@
  * in Admin > Setup (or, until that is saved, config.php paid.enabled). While it is off, no limit
  * applies and nothing is offered for sale.
  *
- * Free: a set number of calendars running at once, each ending within the Max range setting
- * (Admin > Setup) from today. An extra calendar credit pays for one more, or for one with later
- * dates. A pass covers every calendar its holder organises and every calendar in their Hubs.
+ * Free: a set number of calendars running at once, each ending within the free dates-ahead
+ * setting (Admin > Setup > Payments, default 90) from today. An extra calendar credit pays for
+ * one more, or for one with later dates. A pass covers every calendar its holder organises and
+ * every calendar in their Hubs.
  *
  * Payments use Stripe Payment Links: the buyer's account number travels as client_reference_id
  * and Stripe reports the payment to ?action=stripe_webhook. Card details never reach this server.
@@ -17,6 +18,8 @@
 declare(strict_types=1);
 
 const PLAN_FREE_CALENDARS = 3;
+/** How far ahead a free calendar may end, in days from today. */
+const PLAN_FREE_DAYS = 90;
 /** Days after a pass ends before clean-up treats its calendars as free (also in cleanup.php). */
 const PLAN_GRACE_DAYS = 30;
 /** Oldest payment notice accepted, in seconds (Stripe's own default). */
@@ -80,7 +83,7 @@ function planCleanProduct(array $row, string $defaultPrice): ?array {
 /**
  * Payment settings. Admin > Setup wins when that paid block has been saved; otherwise config.php.
  * The webhook secret always stays in config.php and is never stored in site_config.
- * @return array{enabled: bool, webhook_secret: string, free_calendars: int, paid_days: int, pass_months: int, grace_days: int, products: array<string, array{link: string, link_id: string, price: string}>, form: array<string, mixed>}
+ * @return array{enabled: bool, webhook_secret: string, free_calendars: int, free_days: int, paid_days: int, pass_months: int, grace_days: int, products: array<string, array{link: string, link_id: string, price: string}>, form: array<string, mixed>}
  */
 function plansConfig(array $config, ?PDO $pdo = null): array {
     $file = is_array($config['paid'] ?? null) ? $config['paid'] : [];
@@ -112,6 +115,7 @@ function plansConfig(array $config, ?PDO $pdo = null): array {
         'enabled' => $enabled,
         'webhook_secret' => trim((string)($file['webhook_secret'] ?? '')),
         'free_calendars' => planClampInt($saved['free_calendars'] ?? PLAN_FREE_CALENDARS, 1, 50, PLAN_FREE_CALENDARS),
+        'free_days' => planClampInt($saved['free_days'] ?? PLAN_FREE_DAYS, 1, DATE_RANGE_MAX_DAYS, PLAN_FREE_DAYS),
         'paid_days' => planClampInt($saved['paid_days'] ?? DATE_RANGE_MAX_DAYS, 1, DATE_RANGE_MAX_DAYS, DATE_RANGE_MAX_DAYS),
         'pass_months' => planClampInt($saved['pass_months'] ?? 12, 1, 36, 12),
         'grace_days' => planClampInt($saved['grace_days'] ?? PLAN_GRACE_DAYS, 0, 365, PLAN_GRACE_DAYS),
@@ -120,6 +124,7 @@ function plansConfig(array $config, ?PDO $pdo = null): array {
     $settings['form'] = [
         'enabled' => $settings['enabled'],
         'free_calendars' => $settings['free_calendars'],
+        'free_days' => $settings['free_days'],
         'paid_days' => $settings['paid_days'],
         'pass_months' => $settings['pass_months'],
         'grace_days' => $settings['grace_days'],
@@ -135,6 +140,7 @@ function plansPublicSettings(PDO $pdo, array $config): array {
     $p = plansConfig($config, $pdo);
     return [
         'free_calendars' => $p['free_calendars'],
+        'free_days' => $p['free_days'],
         'paid_days' => $p['paid_days'],
         'pass_months' => $p['pass_months'],
         'grace_days' => $p['grace_days'],
@@ -208,7 +214,7 @@ function planStatus(PDO $pdo, int $accountId, bool $lock = false, ?int $exceptCa
 
 /** Latest last date a free calendar may have. */
 function planFreeEnd(PDO $pdo, string $start): string {
-    $days = siteMaxRangeDays($pdo);
+    $days = plansConfig([], $pdo)['free_days'];
     return min(planAddDays(planToday(), $days), planAddDays($start, $days), '2030-12-31');
 }
 
@@ -250,7 +256,7 @@ function planRequireAllowed(PDO $pdo, string $decision): bool {
     if ($pdo->inTransaction()) $pdo->rollBack();
     $messages = [
         'PLAN_TOO_FAR' => 'Dates can go up to ' . plansConfig([], $pdo)['paid_days'] . ' days ahead.',
-        'PLAN_DATES' => 'Those dates are past the free limit of ' . siteMaxRangeDays($pdo) . ' days from today.',
+        'PLAN_DATES' => 'Those dates are past the free limit of ' . plansConfig([], $pdo)['free_days'] . ' days from today.',
         'PLAN_CALENDARS' => 'You already have ' . plansConfig([], $pdo)['free_calendars'] . ' calendars running. A place opens up when one finishes.',
         'PLAN_CREDIT_CONFIRM' => 'This would use your extra calendar. Reload the page and try again.',
     ];
@@ -303,7 +309,7 @@ function planPublicInfo(PDO $pdo, array $config, ?array $acct): array {
         'enabled' => true,
         'products' => $products,
         'free_calendars' => $settings['free_calendars'],
-        'free_days' => siteMaxRangeDays($pdo),
+        'free_days' => $settings['free_days'],
         'paid_days' => $settings['paid_days'],
         'pass_months' => $settings['pass_months'],
         'grace_days' => $settings['grace_days'],

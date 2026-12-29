@@ -23,6 +23,7 @@ document.querySelectorAll('.js-back').forEach(function (control) {
     ['.js-max-options', 'options', 'max', 5],
     ['.js-max-days', 'dates', 'max_range_days', 360],
     ['.js-free-calendars', 'paid', 'free_calendars', 50],
+    ['.js-free-days', 'paid', 'free_days', 360],
     ['.js-paid-days', 'paid', 'paid_days', 360],
     ['.js-pass-months', 'paid', 'pass_months', 36],
     ['.js-grace-days', 'paid', 'grace_days', 365]

@@ -3220,7 +3220,7 @@ if ($action === 'admin_get_config' && $_SERVER['REQUEST_METHOD'] === 'GET') {
  *                                                   (Templates page example buttons, migration-free)
  *  - retention.inactive_days: int 1-3650           (calendar auto-delete threshold)
  *  - retention.hub_inactive_days: int 1-3650       (Hub auto-delete threshold)
- *  - paid: enabled, free calendars, paid days, pass months, grace days, prices and Stripe links
+ *  - paid: enabled, free calendars, free dates ahead, paid days, pass months, grace days, prices and Stripe links
  */
 if ($action === 'admin_save_config' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     requireAdminSession();
@@ -3410,9 +3410,14 @@ if ($action === 'admin_save_config' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         if (isset($previous['paid']) && is_array($previous['paid'])) $cfg['paid'] = $previous['paid'];
     } else {
         $rawPaid = $incoming['paid'];
+        $previousPaid = is_array($previous['paid'] ?? null) ? $previous['paid'] : [];
         $paid = [
             'enabled' => ($rawPaid['enabled'] ?? false) === true,
             'free_calendars' => planClampInt($rawPaid['free_calendars'] ?? PLAN_FREE_CALENDARS, 1, 50, PLAN_FREE_CALENDARS),
+            // An older Setup page has no free-days field: keep the last saved value, or 90.
+            'free_days' => array_key_exists('free_days', $rawPaid)
+                ? planClampInt($rawPaid['free_days'], 1, DATE_RANGE_MAX_DAYS, PLAN_FREE_DAYS)
+                : planClampInt($previousPaid['free_days'] ?? PLAN_FREE_DAYS, 1, DATE_RANGE_MAX_DAYS, PLAN_FREE_DAYS),
             'paid_days' => planClampInt($rawPaid['paid_days'] ?? DATE_RANGE_MAX_DAYS, 1, DATE_RANGE_MAX_DAYS, DATE_RANGE_MAX_DAYS),
             'pass_months' => planClampInt($rawPaid['pass_months'] ?? 12, 1, 36, 12),
             'grace_days' => planClampInt($rawPaid['grace_days'] ?? PLAN_GRACE_DAYS, 0, 365, PLAN_GRACE_DAYS),
