@@ -50,7 +50,7 @@ All requests are rate-limited per IP address. Default: 120 requests per minute. 
 
 Client IP is taken from `REMOTE_ADDR` by default. `X-Forwarded-For` is honoured only when the direct connection comes from an IP listed in `config.php` `trusted_proxies` (empty by default).
 
-If the rate-limit table is unavailable, read-only GET traffic continues; sensitive POST actions (`admin_login`, `admin_login_account`, `claim_name`, `claim_hub`, `create_calendar`, `create_group`, `save`, `join_calendar`, `account_update`, `account_remove_method`, `account_delete`, the six `account_passkey_*` actions, `access_check`, `set_access_emoji`, `set_group_access_emoji`, `set_group_add_policy`, `set_group_title`, `set_bookings_closed`, `manage_calendar_user`, `admin_report_decide`, `set_organiser_marks`, `update_calendar_details`, `save_date_filter`, `account_delete_hub`, `export_results` and `admin_set_plan`) return HTTP 503 instead of running unthrottled.
+If the rate-limit table is unavailable, read-only GET traffic continues; sensitive POST actions (`admin_login`, `admin_login_account`, `claim_name`, `claim_hub`, `create_calendar`, `create_group`, `save`, `join_calendar`, `account_update`, `account_remove_method`, `account_delete`, the six `account_passkey_*` actions, `access_check`, `set_access_emoji`, `set_group_access_emoji`, `set_group_add_policy`, `set_group_title`, `set_bookings_closed`, `manage_calendar_user`, `admin_report_decide`, `set_organiser_marks`, `update_calendar_details`, `save_date_filter`, `account_delete_hub`, `export_results`, `admin_set_plan` and `admin_backup_now`) return HTTP 503 instead of running unthrottled.
 
 Exceeding the limit returns HTTP 429:
 ```json
@@ -379,7 +379,7 @@ Opening a calendar with `from_hub=1&g=HUB_TOKEN` (matching its Hub) counts as Hu
 
 Hub listing (secret URL). Parameter: `g` (hub token). Also remembers the Hub on the account's profile page (`account_hubs`).
 
-**Response:** `{ group: {title, token, calendar_count, organiser_name, is_organiser, claimable, allow_member_calendars, add_policy_available, access: {available, enabled, inherited}, plan_covered, plan_full, can_export}, calendars: [{token, title, start_date, end_date, is_frozen, slot_capacity, last_activity, can_remove}] }`. `claimable` is `true` for an old Hub whose organiser PIN has not been claimed yet. `allow_member_calendars` says whether anyone with the link may add calendars; `add_policy_available` is `true` once migration 017 has run. `plan_covered` says whether a Monthly pass covers the Hub (`null` while payments are off). `plan_full` is `true` when that pass has no room for another calendar. `can_export` is `true` when the Hub organiser can export results from this Hub. `can_remove` is `true` for the Hub organiser or for a calendar this account organises. `is_frozen` is also `true` for a booking calendar whose bookings are closed; `slot_capacity` is non-null for booking calendars.
+**Response:** `{ group: {title, token, calendar_count, organiser_name, is_organiser, claimable, allow_member_calendars, add_policy_available, access: {available, enabled, inherited}, plan_covered, plan_full, can_export}, calendars: [{token, title, start_date, end_date, is_frozen, slot_capacity, last_activity, can_remove}] }`. `claimable` is `true` for an old Hub whose organiser PIN has not been claimed yet. `allow_member_calendars` says whether anyone with the link may add calendars; `add_policy_available` is `true` once migration 017 has run. `plan_covered` says whether a Monthly pass supplies places for calendars in the Hub (`null` while payments are off). `plan_full` is `true` when that pass has no room for another calendar. `can_export` is `true` when the Hub organiser can export results from this Hub. `can_remove` is `true` for the Hub organiser or for a calendar this account organises. `is_frozen` is also `true` for a booking calendar whose bookings are closed; `slot_capacity` is non-null for booking calendars.
 
 ### POST create_group
 
@@ -669,7 +669,7 @@ Only while payments are on. `create_calendar`, and `update_calendar_details` whe
 | `PLAN_TOO_FAR` | Past the paid days-ahead limit, or longer than that limit in total |
 | `PLAN_PASS_FULL` | The Monthly pass already covers `pass_calendars` running calendars. Also from `add_calendar_to_group` |
 
-`create_group` answers 403 `PLAN_HUBS` at the Hub limit. The soonest-expiring extra calendar is spent first.
+A pass holder's Hub supplies a place for any calendar in it, but the paid days ahead need the organiser's own pass or an extra calendar. A calendar paid for with an extra calendar takes no pass place. `create_group` answers 403 `PLAN_HUBS` at the Hub limit. The soonest-expiring extra calendar is spent first.
 
 ---
 
@@ -696,6 +696,10 @@ WhenRUFree admin only. Returns the Setup form, including Stripe Payment Links. N
 ### POST admin_save_config
 
 CSRF. Saves Setup, including the `paid` block: on/off, free calendars, paid days, pass months, grace days, `credit_days` (1-365), `free_hubs` (1-50), `pass_hubs` (1-100), `pass_calendars` (1-500), `points` (`free`, `extra`, `pass`: `{ text, show }`, up to 140 characters, blank for the default), displayed prices and Stripe links. `server_backup` takes `enabled` and `keep_days` (1-30). A save with no `paid` block keeps the last saved payments. Turning payments on is refused unless the extra calendar and pass links and `plink_...` IDs are filled in, migration 019 has run, and the webhook secret is in `config.php`. **Response:** `{ status, message }`
+
+### POST admin_backup_now
+
+CSRF. Makes a fresh server backup without running clean-up, replacing today's copy. Up to 12 an hour per IP. **Response:** `{ status, backup_status }` (as in `admin_get_config`). Errors: 409 while `server_backup.enabled` is off, 429 over the hourly limit, 500 when the backup failed or another is running.
 
 ### GET admin_calendars
 
@@ -847,6 +851,7 @@ All security-relevant actions are logged to `grape_private/logs/security_YYYY-MM
 | ADMIN_UNLOCK_USER | WhenRUFree admin clears a claim lockout on an old name |
 | ADMIN_UNLOCK_GROUP | WhenRUFree admin clears a claim lockout on an old Hub |
 | ADMIN_SAVE_CONFIG | WhenRUFree admin saves site config |
+| ADMIN_BACKUP | WhenRUFree admin used Back up now (`ok`) |
 | ACCESS_FAILED | Wrong access emoji picked (includes `kind`, `id`) |
 | ACCESS_LOCKED | 3rd wrong pick locks this IP out of that calendar/Hub (includes `minutes`) |
 | ACCESS_GRANTED | Right emoji picked; grant issued |

@@ -4,6 +4,12 @@ All notable changes to When RU Free, in reverse chronological order.
 
 ---
 
+## 2026-12-29 - Back up now and Hub date limits
+
+- **Back up now** in Admin > Setup Page > Backups saves a fresh server backup without running clean-up (`admin_backup_now`). `php cleanup.php --backup-only` does the same from the command line
+- Calendars others add to a Monthly pass holder's Hub keep their creator's own date limit. They still take a place on that pass
+- Plan cards no longer show the small notes under the price and bullets
+
 ## 2026-12-29 - Monthly pass
 
 - The 360 Hub pass is renamed **Monthly pass** across the site, including the home page header, the Plans page, Admin and the help pages

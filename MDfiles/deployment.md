@@ -210,6 +210,8 @@ Live, the job runs weekly: `0 0 * * 0 /opt/cpanel/ea-php81/root/usr/bin/php /hom
 
 Before each clean-up, `cleanup.php` writes a gzipped copy of the database to `/home/perthrel/whenrufree_backups` and keeps the last 5 versions of `config.php` in its `config` folder. This needs no settings. **Admin > Setup Page > Backups** turns it on or off, sets how many days to keep (default 14, up to 30) and shows the latest result. If the server copy fails, nothing is cleaned up. Because the live job is weekly, there is one copy a week; change the cron to daily for daily copies.
 
+**Back up now** in that section, or `php cleanup.php --backup-only`, makes a copy straight away without running clean-up. It replaces any copy from the same day. To keep a manual copy, download the newest `db_*.sql.gz` and `config/config_*.php` from `/home/perthrel/whenrufree_backups` in cPanel File Manager and store them privately, because they are not locked.
+
 **To send encrypted copies elsewhere**, add the `backup` block from `config.example.php` to `config.php`:
 
 1. On your computer run `php tools/backup-tool.php setup`. Choose a recovery password of at least 12 characters and keep it in a password manager. Paste the printed `key`, `public_key` and `locked_private_key` into the block.

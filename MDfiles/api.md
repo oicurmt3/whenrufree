@@ -78,6 +78,7 @@ Role column: "joined" = the account has a name on the calendar; "organiser" = th
 | `admin_login_account` | POST | CSRF + account | - | WhenRUFree admin session for an account listed in `admin.account_ids` |
 | `admin_get_config` | GET | WhenRUFree admin | super | Setup form, including Stripe links, plan limits, bullet points with defaults, `server_backup` and `backup_status`; never the webhook secret |
 | `admin_save_config` | POST | WhenRUFree admin | super | Save Setup, including payment settings, plan bullets and `server_backup` |
+| `admin_backup_now` | POST | WhenRUFree admin | super | Make a fresh server backup without clean-up (12 an hour); returns `backup_status`; 409 while backups are off |
 | `admin_calendars` | GET | WhenRUFree admin | super | List all calendars (includes optional Hub fields) |
 | `admin_set_permanent` | POST | WhenRUFree admin | super | Toggle never_expires |
 | `admin_delete_calendar` | POST | WhenRUFree admin | super | Delete calendar |

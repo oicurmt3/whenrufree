@@ -158,7 +158,7 @@ The webhook secret always stays in `config.php`. It is never shown in Admin.
    - The tip link and ID, or leave the tip link blank to hide tips
 5. Save.
 
-Until you save Payments in Admin, the links in `config.php` are used. After that save, Admin wins, including a blank tip link. The free-calendar count, paid days, pass months and grace days come from Admin (defaults 3, 360, 12 and 30). Free calendars still end within Max range. Extra calendars last 30 days, Hubs are limited to 1 without a pass, and a pass covers 10 Hubs and 50 running calendars unless changed. Bullet points can use placeholders such as `{free_calendars}`, `{paid_days}`, `{credit_days}` and `{pass_calendars}`; the full list is on that page.
+Until you save Payments in Admin, the links in `config.php` are used. After that save, Admin wins, including a blank tip link. The free-calendar count, paid days, pass months and grace days come from Admin (defaults 3, 360, 12 and 30). Free calendars still end within Max range. Extra calendars last 30 days, Hubs are limited to 1 without a pass, and a pass covers 10 Hubs and 50 running calendars unless changed. The paid days ahead apply only to calendars the buyer organises; calendars others add to those Hubs keep their own date limit. Bullet points can use placeholders such as `{free_calendars}`, `{paid_days}`, `{credit_days}` and `{pass_calendars}`; the full list is on that page.
 
 The status line says whether the paid-plan tables are ready, whether the webhook secret is set, and whether selling is on.
 
