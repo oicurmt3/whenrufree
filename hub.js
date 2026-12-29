@@ -737,7 +737,7 @@ function updateHubPublicUI() {
     addHint.textContent = !canAdd
       ? 'Only the organiser adds calendars to this Hub.'
       : state.planFull
-        ? "This Hub's 360 Hub pass has no places left. A place opens up when a calendar finishes or is deleted."
+        ? "This Hub's Monthly pass has no places left. A place opens up when a calendar finishes or is deleted."
         : "Already have a calendar open? Tap Add to Hub on it and enter this Hub's code.";
   }
   const emptyHint = qs('#emptyHint');

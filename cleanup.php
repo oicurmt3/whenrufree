@@ -13,7 +13,7 @@
  *     (Admin -> Setup Page -> Auto-delete), then falls back to
  *     $config['retention']['inactive_days'] in config.php, then 40 days.
  *     Calendars with never_expires = 1 are always protected, and so are calendars and Hubs covered
- *     by a 360 Hub pass, until the Admin > Setup grace days after it ends (migrations/019_paid_plans.sql).
+ *     by a Monthly pass, until the Admin > Setup grace days after it ends (migrations/019_paid_plans.sql).
  *  2) Delete Hubs inactive for M days (separate threshold: hub_inactive_days).
  *     Hub last_activity is updated by Hub management actions, by Submit/Save
  *     on linked calendars, and when a calendar is opened from the Hub page. Child calendars are detached, not deleted.
@@ -237,7 +237,7 @@ try {
     $stats['errors'][] = 'Extra calendars: ' . $e->getMessage();
 }
 
-// 360 Hub pass (includes/plans.php): keeps every calendar its holder organises, and everything in
+// Monthly pass (includes/plans.php): keeps every calendar its holder organises, and everything in
 // their Hubs, until the grace days in Admin > Setup after it ends. Applies even while payments are off.
 $calendarPassSql = '';
 $hubPassSql = '';

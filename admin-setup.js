@@ -43,7 +43,7 @@ const paidTipLinkInput = document.getElementById('paidTipLinkInput');
 const paidTipLinkIdInput = document.getElementById('paidTipLinkIdInput');
 const paidStatusLine = document.getElementById('paidStatusLine');
 const paidPointsWrap = document.getElementById('paidPointsWrap');
-const PAID_POINT_PLANS = { free: 'Free', extra: 'Extra calendar', pass: '360 Hub pass' };
+const PAID_POINT_PLANS = { free: 'Free', extra: 'Extra calendar', pass: 'Monthly pass' };
 const examplesWrap     = document.getElementById('examplesWrap');
 const addExampleBtn    = document.getElementById('addExampleBtn');
 

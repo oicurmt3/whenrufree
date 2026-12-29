@@ -1,6 +1,6 @@
 <?php
 /**
- * includes/plans.php - Free limits, extra calendars, the 360 Hub pass and Stripe payment notices.
+ * includes/plans.php - Free limits, extra calendars, the Monthly pass and Stripe payment notices.
  *
  * Everything here is off until migrations/019_paid_plans.sql has run and payments are switched on
  * in Admin > Setup (or, until that is saved, config.php paid.enabled). While it is off, no limit
@@ -526,7 +526,7 @@ function planRequireAllowed(PDO $pdo, string $decision): bool {
         'PLAN_TOO_FAR' => 'Dates can go up to ' . plansConfig([], $pdo)['paid_days'] . ' days ahead.',
         'PLAN_DATES' => 'Those dates are past the free limit of ' . siteMaxRangeDays($pdo) . ' days from today.',
         'PLAN_CALENDARS' => 'You already have ' . plansConfig([], $pdo)['free_calendars'] . (plansConfig([], $pdo)['free_calendars'] === 1 ? ' calendar' : ' calendars') . ' running. A place opens up when one finishes.',
-        'PLAN_PASS_FULL' => 'This 360 Hub pass already has ' . plansConfig([], $pdo)['pass_calendars'] . ' calendars running. A place opens up when one finishes or is deleted.',
+        'PLAN_PASS_FULL' => 'This Monthly pass already has ' . plansConfig([], $pdo)['pass_calendars'] . ' calendars running. A place opens up when one finishes or is deleted.',
         'PLAN_CREDIT_CONFIRM' => 'This would use your extra calendar. Reload the page and try again.',
     ];
     respond(403, ['status' => 'error', 'code' => $decision, 'message' => $messages[$decision]]);

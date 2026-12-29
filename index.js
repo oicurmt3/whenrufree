@@ -1692,7 +1692,7 @@ function fillPlansPromo(paid){
 function fillPlansHead(){
   const link = document.getElementById('plansHeadLink');
   if (!link) return;
-  link.textContent = planInfo?.account?.has_pass ? '360 Hub' : 'Upgrade';
+  link.textContent = planInfo?.account?.has_pass ? 'Monthly pass' : 'Upgrade';
 }
 
 async function initPlans(features, paid){
@@ -1749,7 +1749,7 @@ function updatePlanNote(){
   if (need === 'too_far') {
     text = `Dates can go up to ${planInfo.paid_days} days ahead.`;
   } else if (need === 'pass_full') {
-    text = `This 360 Hub pass already has ${planInfo.pass_calendars || 50} calendars running. A place opens up when one finishes or is deleted.`;
+    text = `This Monthly pass already has ${planInfo.pass_calendars || 50} calendars running. A place opens up when one finishes or is deleted.`;
   } else if (need === 'credit') {
     text = `This uses ${acct.credits === 1 ? 'your extra calendar' : `1 of your ${acct.credits} extra calendars`}`;
     text += acct.credit_expires ? ` (use by ${formatDateDisplay(acct.credit_expires)}).` : '.';
