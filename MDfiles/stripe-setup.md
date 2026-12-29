@@ -1,9 +1,9 @@
 # Stripe Payments Setup - Step by Step
 
 How to set up Stripe Payment Links and the payment webhook for When RU Free.
-The website code is already written. Payments stay off until the last step.
+The website code is already written. Payments are on. Day-to-day prices, lengths, links and the on/off switch are in **Admin > Setup > Payments**.
 
-Live now: migration 019 has run, the sandbox links and webhook secret are in `config.php`, Terms and Privacy are published, and payments are still off. Day-to-day prices, lengths, links and the on/off switch are in **Admin > Setup > Payments**. Sandbox test buys, the live Stripe swap, the Android app check and founding-club pass dates are still to do.
+Live now: migration 019 has run, Terms and Privacy are published, and payments are on. Plans is on the home header, above the create form, on the profile page, and on a Hub the organiser runs. Buying stays on `plans.html`. Nothing is offered in the Android app. The steps below are how the Stripe links and webhook were set up, and how to turn selling off or swap keys later.
 
 Never paste a Stripe signing secret, API key or `config.php` value into chat, email, a screenshot or git.
 
@@ -165,7 +165,7 @@ A product is ignored unless its link is a bare `https://` address and its link I
 
 ## Step 5 - Test a sandbox purchase
 
-Payments are still off, so `plans.html` will not show buy buttons. Test with the Stripe links directly.
+While payments are off, `plans.html` will not show buy buttons. Test with the Stripe links directly. Payments are currently on, so the Plans page shows the buy buttons.
 
 1. Sign in on the site.
 2. In **Admin > Accounts**, note the **ID** of the account you will buy with.

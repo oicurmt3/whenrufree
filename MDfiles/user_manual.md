@@ -64,13 +64,13 @@ If you used When RU Free with a PIN before accounts, you can claim your old name
 
 ### Plans
 
-While plans are on sale, joining is still free. An organiser can run a set number of calendars at once (3 unless the WhenRUFree admin changes it), each ending within the Max range setting of today. When a calendar finishes, its place is free again. Existing calendars stay as they are. The Plans page, Guide and FAQs show the current prices and lengths.
+While plans are on sale, joining is still free. An organiser can run a set number of calendars at once (2 unless the WhenRUFree admin changes it), each ending within the Max range setting of today. When a calendar finishes, its place is free again. Existing calendars stay as they are. The Plans page, Guide and FAQs show the current prices and lengths.
 
 - **Extra calendar** (A$5 once unless changed): one more calendar, or dates further ahead than a free calendar. It is used up when you create or extend that calendar, and does not come back if you delete it.
 - **Club Hub pass** (A$29 for 12 months unless changed): one payment, no auto-renewal. It covers every calendar you organise and every calendar in your Hubs. Buying another before it ends adds the same length again. After it ends there is a grace period (30 days unless changed) before those calendars and Hubs go back to the normal deletion rules. A current pass also keeps those calendars and Hubs from the usual inactivity deletion.
 - **Tip**: optional. You choose the amount.
-- Buy from the **Plans** page, linked from the home page, Guide, FAQs and your profile page while plans are on sale. You pay on Stripe's website. The site never sees your card details.
-- Your profile page shows free places in use, unused extra calendars and a pass end date.
+- Buy from the **Plans** page. While plans are on sale, open it from **Plans** in the home page header, the line above the create form, the Plans card at the top of your profile page, or the line under the title of a Hub you organise. Guide, FAQs and the home page footer also link there. You pay on Stripe's website. The site never sees your card details.
+- The Plans card on your profile page shows free places in use, unused extra calendars and a pass end date.
 - If you change your mind, email admin@whenrufree.net within 14 days for a refund of an unused extra calendar, or a pass you have not used. Tips are not refundable, except where the law requires it. See the Terms and the Privacy Policy.
 - Nothing is offered for sale in the Android app.
 

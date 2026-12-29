@@ -339,7 +339,8 @@ Active when `calendar_meta` has `slot_capacity` (`state.booking = {capacity, per
 | `validateAdmin()` | 1271 | Organiser name check; passes when blank. |
 | `validateAll()` | 1585 | Validates all form fields and enables/disables create button. |
 | `showSaveCalendarPanel(meta)` | 162 | Post-create modal, wired to `calendarSaveKit` (`save-kit.js`): copy, download, share, email, poster, ack checkbox. |
-| `planNeed()` / `updatePlanNote()` | index.js | Free limits while payments are on (`account_plan`): how the form's calendar would be allowed, and the note above Create. |
+| `initPlans()` / `fillPlansPromo()` | index.js | While payments are on and not in the Android app, shows the home Plans header, promo, Create link and footer link, then fills the free-calendar count. |
+| `planNeed()` / `updatePlanNote()` | index.js | Free limits while payments are on (`account_plan`): how the form's calendar would be allowed, and the note above Create. Hides the quiet Plans link while that note is showing. |
 | `buildCalendarBody()` | index.js | The form as `create_calendar` expects it, without the access emoji; also what `saveDraft()` keeps. |
 | `saveDraft()` / `applyDraft()` | index.js | Keeps the half-filled form in `sessionStorage` while someone looks at plans, and fills it again for `?draft=1`. |
 | `createCalendar()` | 1644 | Validates form, sends `create_calendar` (with `admin_name` only when typed, plus `default_status` or `null_color`), hands account errors to `Account.handleApiError()`, shows the save panel, then goes to the calendar. |
@@ -473,7 +474,7 @@ Hub create/view page. Uses `hubSaveKit` object for copy, share, email, download,
 | `createHub()` | 565 | POST `create_group` (optional `organiser_name`, `access_emoji`, `allow_member_calendars`), then show the save panel. |
 | `renderCalendarGrid()` | 626 | Lists child calendars with links to `calendar.html?c=`; **Remove** only when `can_remove`. |
 | `updateHubPublicUI()` | 692 | Link bar, copy handlers, Create new calendar link, and hides the add/create row for non-organisers when adds are closed. |
-| `updateOrganiserUI()` | 731 | "Organiser: X (you)" badge, organiser-only Share/Email/Poster/Download/Settings/Remove, and the **Claim this Hub** button for old Hubs. |
+| `updateOrganiserUI()` | 731 | "Organiser: X (you)" badge, organiser-only Share/Email/Poster/Download/Settings/Remove, the **Claim this Hub** button for old Hubs, and the Club Hub pass line under the Hub title when the organiser has no pass. |
 | `loadHubView()` | 934 | GET `group_meta`, sets `organiserName`, `auth` (from `is_organiser`), `claimable`, `allowMemberCalendars` and `addPolicyAvailable`, then renders the calendar grid. |
 | `openAddCalModal()` / `addCalendarToHub(cal, btn)` | 1087 / 1134 | **Add one of my calendars** picker: lists calendars you organise outside a Hub, then POST `add_calendar_to_group`. |
 | `initViewMode()` | 1155 | `Account.require()`, account badge, then `loadHubView()`. |
@@ -531,7 +532,7 @@ Profile page (`account.html`).
 | `linkCalendarToHub(c, h, btn)` / `unlinkCalendarFromHub(c, btn)` | 319 / 356 | POST `add_calendar_to_group` / `remove_calendar_from_group` from the picker, reloading the memberships. |
 | `leaveCalendar(c, title, btn)` | 377 | Confirms, POSTs `account_leave_calendar`, reloads the list and reports into `#calendarStatus`. The calendar stays for everyone else; opening the link again joins with a blank calendar. |
 | `deleteCalendar(c, title, btn)` | 395 | Confirms, POSTs `account_delete_calendar`, reloads the list. Deletes the calendar for everyone; cannot be undone. |
-| `loadPlanStatus()` | account.js | Free places in use, pass and extra calendars above the calendar list; hidden while payments are off. |
+| `loadPlanStatus()` | account.js | Plans card at the top of the signed-in profile, plus the header Plans button. Hidden while payments are off; the card and buy button stay hidden in the Android app. |
 | `loadMemberships()` | 414 | GET `account_memberships`: calendars (role, name, Hub, "Blocked" tag, row actions) and Hubs (organiser or opened). |
 | `renderMethods(methods)` / `loadMethods()` | 453 / 475 | **Ways to sign in** list with Remove (disabled when only one is left), then redraws the Add buttons. |
 | `removeMethod(m, btn)` | 481 | POST `account_remove_method`. |

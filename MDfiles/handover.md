@@ -6,7 +6,7 @@ Everything a new developer needs to understand, maintain, and extend When RU Fre
 
 ## Architecture Overview
 
-This is a no-framework, no-build-step web application. Core pages: index (create calendar), calendar (view/interact), hub (Hub create/list), go (open by code/URL), account (profile and sign-in setup), admin. One API file, one database.
+This is a no-framework, no-build-step web application. Core pages: index (create calendar), calendar (view/interact), hub (Hub create/list), go (open by code/URL), account (profile and sign-in setup), plans (buy an extra calendar or Club Hub pass), admin. One API file, one database.
 
 ```
 Browser                     Server
@@ -329,9 +329,9 @@ See the "Adding a Category" Word document. Two files: `CATEGORY_META` in calenda
 - **Copied colours:** `applyDefaultColors()` repaints the usual option colours by position. A copied colour that differs from its position's usual one gets `data-keep-color`, so it stays.
 - **Title and last date:** `update_calendar_details` (organiser, sensitive POST), from Calendar settings (`renderSettingsDetails()`, `saveSettingsDetails()`). The last date only moves later, so no answer is ever left outside the range. `calendarMaxEndDate()` (`includes/data.php`) is the one limit, used by the server check and returned as `max_end_date`. No migration.
 
-## Built: Paid plans (switched off)
+## Built: Paid plans
 
-Off until payments are switched on with links for `extra` and `pass`. Migration 019 has run. Sandbox Payment Links and the webhook secret are in live `config.php`, and payments are still off. After Admin > Setup > Payments is saved, that saved block wins for the on/off switch, numbers, prices and links. The webhook secret always stays in `config.php` and is never returned by `get_site_config` or shown in Admin. Terms and Privacy wording is published. Guide and FAQ plan notes stay hidden while payments are off; the user manual describes the plans for when they are on sale. Full Stripe setup: `stripe-setup.md`. Short list: `deployment.md`, "Switching payments on". Saved Payment Links must be the bare `https://buy.stripe.com/...` address; the site adds `client_reference_id`. The webhook payload must be Snapshot, not Thin. After any `config.php` edit, check `get_site_config` still returns JSON.
+Payments are on. Free use is the Admin free-calendar count (currently 2) and Max range from today. Migration 019 has run. After Admin > Setup > Payments is saved, that saved block wins for the on/off switch, numbers, prices and links. The webhook secret always stays in `config.php` and is never returned by `get_site_config` or shown in Admin. Terms and Privacy wording is published. While payments are on, Plans is on the home header (`#plansHeadLink`), the promo above the create form (`#plansPromo`), the quiet link above Create (`#plansNearCreate`), the Plans card at the top of the signed-in profile (`#planCard`), and the organiser line under a Hub title (`#hubPlanLine`). Buying stays on `plans.html`. Guide and FAQ plan notes, and all of those Plans links, stay hidden while payments are off and in the Android app. Full Stripe setup: `stripe-setup.md`. Short list: `deployment.md`, "Switching payments on". Saved Payment Links must be the bare `https://buy.stripe.com/...` address; the site adds `client_reference_id`. The webhook payload must be Snapshot, not Thin. After any `config.php` edit, check `get_site_config` still returns JSON.
 
 - **One decision:** `planDecide()` answers `covered`, `free`, `credit` or a refusal code, for both `create_calendar` and `update_calendar_details`. `planNeed()` in `index.js` repeats the rules only to explain them; change both together.
 - **Free place:** a calendar the account organises whose last date hasn't passed, without `paid_extra`, and not in a pass holder's Hub. "Today" is UTC+14, so nobody loses a day.

@@ -264,15 +264,10 @@ All files must use plain ASCII only. No em dashes, curly quotes, or Unicode char
 
 ## Switching payments on
 
-Full click-by-click steps are in [stripe-setup.md](stripe-setup.md). Payments stay off until launch.
+Full click-by-click steps are in [stripe-setup.md](stripe-setup.md). Payments are on. Plans is on the home header, above the create form, on the profile page, and on a Hub the organiser runs. Buying stays on `plans.html`. Nothing is offered in the Android app.
 
-Already done on live: migration 019, sandbox Payment Links, the sandbox webhook, the sandbox values in `config.php` with payments still off, Admin > Setup > Payments for prices, lengths, links and the on/off switch, and the published Terms and Privacy wording.
+Already done on live: migration 019, Payment Links, the webhook, Admin > Setup > Payments for prices, lengths, links and the on/off switch, and the published Terms and Privacy wording.
 
-Still to do before launch:
-
-1. Test in the sandbox: while payments are off, open a test buy link with `?client_reference_id=` and the account ID from Admin > Accounts. Use card `4242 4242 4242 4242`.
-2. Put the live webhook secret in `config.php`. Put the live Stripe links in Admin > Setup > Payments, or in `config.php` if Payments has never been saved there. Leave payments off. After saving `config.php`, check `https://whenrufree.net/api.php?action=get_site_config` still returns JSON.
-3. Check the Android app shows no prices or Plans links.
-4. On launch day, set founding clubs' pass dates in **Admin > Accounts**, then tick **Payments on** in Admin > Setup > Payments and save.
+To turn selling off, untick **Payments on** in Admin > Setup > Payments and save. To swap Stripe keys later, put the new webhook secret in `config.php` and the new links in Admin, then check `https://whenrufree.net/api.php?action=get_site_config` still returns JSON.
 
 Never put the signing secret in git, chat, Admin, or a screenshot. Refunds: refund in Stripe, then correct the account in Admin > Accounts. A paid notice with no matching account is logged as `PLAN_PURCHASE_UNMATCHED`. Turning payments off removes the limits and everything for sale; passes and extra calendars already bought are kept.

@@ -4,6 +4,14 @@ All notable changes to When RU Free, in reverse chronological order.
 
 ---
 
+## 2026-12-29 - Plans on the home, profile and Hub pages
+
+- While payments are on, Plans is on the home header, above the create form, on a Plans card at the top of the profile page, as a quiet link above Create, and under the title of a Hub the organiser runs. Buying stays on the Plans page
+- Those links stay hidden while payments are off, and in the Android app
+- Guide, FAQs and the user manual say where to find Plans
+
+---
+
 ## 2026-12-29 - Payment settings in Admin
 
 - **Admin > Setup > Payments** can turn payments on or off and change the free calendar count, paid days ahead, pass length, grace days, displayed prices, and Stripe Payment Links. The webhook secret stays in `config.php` and is never shown in Admin
