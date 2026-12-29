@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title>WhenRUFree Admin - When RU Free?</title>
-  <link rel="stylesheet" href="admin.css?v=20261229b">
+  <link rel="stylesheet" href="admin.css?v=20261229f">
 </head>
 <body>
 
@@ -609,6 +609,14 @@
             <input type="text" id="paidTipLinkIdInput" class="setup-input" maxlength="80" placeholder="plink_..." autocomplete="off">
           </div>
 
+          <h3 class="setup-subhead">Plan card bullet points</h3>
+          <p class="setup-hint-sm">
+            Shown on the home page and the Plans page. Untick a point to hide it. Leave the text blank to go back to the original wording.
+            These fill in the live numbers: <code>{free_calendars}</code>, <code>{free_days}</code>, <code>{paid_days}</code>,
+            <code>{pass_months}</code>, <code>{grace_days}</code>, <code>{hub_calendars}</code>.
+          </p>
+          <div id="paidPointsWrap" class="setup-plan-points"></div>
+
           <div class="setup-section-save">
             <button class="btn btn-primary btn-small js-save-config">
               <span class="material-symbols-outlined">save</span> Save
@@ -774,6 +782,6 @@
   <script src="admin-hubs.js?v=20261008b"></script>
   <script src="admin-accounts.js?v=20261229a"></script>
   <script src="admin-reports.js?v=20261017a"></script>
-  <script src="admin-setup.js?v=20261229e"></script>
+  <script src="admin-setup.js?v=20261229f"></script>
 </body>
 </html>

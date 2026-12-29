@@ -42,6 +42,8 @@ const paidPassLinkIdInput = document.getElementById('paidPassLinkIdInput');
 const paidTipLinkInput = document.getElementById('paidTipLinkInput');
 const paidTipLinkIdInput = document.getElementById('paidTipLinkIdInput');
 const paidStatusLine = document.getElementById('paidStatusLine');
+const paidPointsWrap = document.getElementById('paidPointsWrap');
+const PAID_POINT_PLANS = { free: 'Free', extra: 'Extra calendar', pass: '360 Hub pass' };
 const examplesWrap     = document.getElementById('examplesWrap');
 const addExampleBtn    = document.getElementById('addExampleBtn');
 
@@ -187,6 +189,60 @@ function getDefaultConfig() {
             tip: {price: '', link: '', link_id: ''}
         }
     };
+}
+
+/** One row per plan card bullet point: a show tick box and its wording. */
+function renderPaidPoints(points) {
+    if (!paidPointsWrap) return;
+    paidPointsWrap.innerHTML = '';
+    Object.entries(PAID_POINT_PLANS).forEach(([plan, name]) => {
+        const rows = Array.isArray(points?.[plan]) ? points[plan] : [];
+        if (rows.length === 0) return;
+        const group = document.createElement('fieldset');
+        group.className = 'setup-plan-point-group';
+        const legend = document.createElement('legend');
+        legend.textContent = name;
+        group.appendChild(legend);
+        rows.forEach((point, i) => {
+            const row = document.createElement('div');
+            row.className = 'setup-plan-point';
+            row.dataset.plan = plan;
+
+            const tick = document.createElement('label');
+            tick.className = 'setup-plan-point-tick';
+            const box = document.createElement('input');
+            box.type = 'checkbox';
+            box.checked = point.show !== false;
+            box.setAttribute('aria-label', `Show ${name} point ${i + 1}`);
+            tick.appendChild(box);
+
+            const text = document.createElement('input');
+            text.type = 'text';
+            text.className = 'setup-input';
+            text.maxLength = 140;
+            text.value = point.text || '';
+            text.setAttribute('aria-label', `${name} point ${i + 1}`);
+
+            row.append(tick, text);
+            group.appendChild(row);
+        });
+        paidPointsWrap.appendChild(group);
+    });
+}
+
+/** The edited bullet points, or undefined when none were loaded so the server keeps its own. */
+function readPaidPoints() {
+    const rows = paidPointsWrap ? Array.from(paidPointsWrap.querySelectorAll('.setup-plan-point')) : [];
+    if (rows.length === 0) return undefined;
+    const out = {};
+    rows.forEach(row => {
+        const plan = row.dataset.plan;
+        (out[plan] ||= []).push({
+            text: row.querySelector('input[type="text"]').value.trim(),
+            show: row.querySelector('input[type="checkbox"]').checked
+        });
+    });
+    return out;
 }
 
 function renderPaidStatus(status) {
@@ -761,6 +817,7 @@ function renderSetupEditor(cfg) {
     if (paidPassLinkIdInput) paidPassLinkIdInput.value = paid.pass?.link_id || '';
     if (paidTipLinkInput) paidTipLinkInput.value = paid.tip?.link || '';
     if (paidTipLinkIdInput) paidTipLinkIdInput.value = paid.tip?.link_id || '';
+    renderPaidPoints(paid.points);
 }
 
 // -------------------------
@@ -802,7 +859,8 @@ function readEditorConfig() {
             grace_days: Math.max(0, Math.min(365, Number.isFinite(parseInt(paidGraceDaysInput?.value, 10)) ? parseInt(paidGraceDaysInput.value, 10) : 30)),
             extra: readPaidProduct(paidExtraPriceInput, paidExtraLinkInput, paidExtraLinkIdInput, 'A$5'),
             pass: readPaidProduct(paidPassPriceInput, paidPassLinkInput, paidPassLinkIdInput, 'A$29'),
-            tip: readPaidProduct(null, paidTipLinkInput, paidTipLinkIdInput, '')
+            tip: readPaidProduct(null, paidTipLinkInput, paidTipLinkIdInput, ''),
+            points: readPaidPoints()
         }
     };
 }

@@ -21,6 +21,27 @@ const PLAN_FREE_CALENDARS = 3;
 const PLAN_GRACE_DAYS = 30;
 /** Oldest payment notice accepted, in seconds (Stripe's own default). */
 const PLAN_WEBHOOK_TOLERANCE = 300;
+const PLAN_POINT_MAX = 140;
+/** Bullet points on the plan cards. {name} is filled with that live number. */
+const PLAN_POINTS = [
+    'free' => [
+        '{free_calendars} calendars running at once',
+        'Dates up to {free_days} days ahead',
+        'Join as many calendars as you like',
+        'Voting, bookings, Hubs and every privacy mode',
+    ],
+    'extra' => [
+        'One more calendar on top of your free {free_calendars}',
+        'Dates up to {paid_days} days ahead',
+        'Only used when you need it, with no expiry',
+    ],
+    'pass' => [
+        'No set limit on the calendars you organise',
+        'Covers every calendar in your Hubs, whoever made it (up to {hub_calendars} in each Hub)',
+        'Dates up to {paid_days} days ahead',
+        'No automatic deletion while it runs, or for {grace_days} days after',
+    ],
+];
 
 function plansTablesReady(PDO $pdo): bool {
     static $cache = [];
@@ -65,6 +86,49 @@ function planCleanPrice(mixed $value, string $default): string {
     $s = str_replace(['<', '>', '"', "'"], '', $s);
     $s = mb_substr($s, 0, 20);
     return $s !== '' ? $s : $default;
+}
+
+/**
+ * One saved entry per default bullet point. Blank text falls back to the default wording.
+ * @return array<string, list<array{text: string, show: bool}>>
+ */
+function planCleanPoints(mixed $raw): array {
+    $raw = is_array($raw) ? $raw : [];
+    $out = [];
+    foreach (PLAN_POINTS as $plan => $defaults) {
+        $rows = is_array($raw[$plan] ?? null) ? $raw[$plan] : [];
+        $out[$plan] = [];
+        foreach ($defaults as $i => $default) {
+            $row = is_array($rows[$i] ?? null) ? $rows[$i] : [];
+            $text = is_string($row['text'] ?? null) ? $row['text'] : '';
+            $text = trim(preg_replace('/[\x00-\x1F\x7F]+/', ' ', $text) ?? '');
+            $text = trim(mb_substr($text, 0, PLAN_POINT_MAX));
+            $out[$plan][] = [
+                'text' => $text !== '' ? $text : $default,
+                'show' => ($row['show'] ?? true) !== false,
+            ];
+        }
+    }
+    return $out;
+}
+
+/**
+ * The bullet points people see, with the live numbers filled in.
+ * @param array<string, list<array{text: string, show: bool}>> $points
+ * @param array<string, int> $numbers
+ * @return array<string, list<string>>
+ */
+function planPointsShown(array $points, array $numbers): array {
+    $fill = [];
+    foreach ($numbers as $name => $value) $fill['{' . $name . '}'] = (string)$value;
+    $out = [];
+    foreach ($points as $plan => $rows) {
+        $out[$plan] = [];
+        foreach ($rows as $row) {
+            if ($row['show']) $out[$plan][] = strtr($row['text'], $fill);
+        }
+    }
+    return $out;
 }
 
 /** @return array{link: string, link_id: string, price: string}|null */
@@ -115,6 +179,7 @@ function plansConfig(array $config, ?PDO $pdo = null): array {
         'paid_days' => planClampInt($saved['paid_days'] ?? DATE_RANGE_MAX_DAYS, 1, DATE_RANGE_MAX_DAYS, DATE_RANGE_MAX_DAYS),
         'pass_months' => planClampInt($saved['pass_months'] ?? 12, 1, 36, 12),
         'grace_days' => planClampInt($saved['grace_days'] ?? PLAN_GRACE_DAYS, 0, 365, PLAN_GRACE_DAYS),
+        'points' => planCleanPoints($saved['points'] ?? null),
         'products' => $products,
     ];
     $settings['form'] = [
@@ -126,6 +191,7 @@ function plansConfig(array $config, ?PDO $pdo = null): array {
         'extra' => $formProducts['extra'],
         'pass' => $formProducts['pass'],
         'tip' => $formProducts['tip'],
+        'points' => $settings['points'],
     ];
     return $settings;
 }
@@ -312,6 +378,11 @@ function planPublicInfo(PDO $pdo, array $config, ?array $acct): array {
         'hub_calendars' => hubLimitsConfig($config)['max_calendars_per_hub'],
         'account' => null,
     ];
+    $numbers = [];
+    foreach (['free_calendars', 'free_days', 'paid_days', 'pass_months', 'grace_days', 'hub_calendars'] as $name) {
+        $numbers[$name] = (int)$info[$name];
+    }
+    $info['points'] = planPointsShown($settings['points'], $numbers);
     if ($acct !== null) $info['account'] = planStatus($pdo, (int)$acct['id']);
     return $info;
 }

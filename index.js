@@ -1669,6 +1669,19 @@ function fillPlansPromo(paid){
   setAll('.js-hub-calendars', parseInt(hubs, 10) >= 1 ? parseInt(hubs, 10) : '');
   setAll('.js-price-extra', extra);
   setAll('.js-price-pass', pass);
+  // Bullet points come from Admin > Setup > Payments, with the live numbers already filled in
+  const all = planInfo?.points;
+  if (!all) return;
+  document.querySelectorAll('#plansPromo ul[data-points]').forEach((list) => {
+    const points = all[list.dataset.points];
+    if (!Array.isArray(points)) return;
+    list.replaceChildren(...points.map((text) => {
+      const li = document.createElement('li');
+      li.textContent = text;
+      return li;
+    }));
+    list.hidden = points.length === 0;
+  });
 }
 
 function fillPlansHead(){

@@ -62,6 +62,19 @@ function renderPlans(plan, me) {
   setText('.js-hub-calendars', plan.hub_calendars);
   setText('.js-pass-months', plan.pass_months || 12);
   setText('.js-grace-days', plan.grace_days ?? 30);
+  // Bullet points come from Admin > Setup > Payments, with the live numbers already filled in
+  if (plan.points) {
+    document.querySelectorAll('.plan-card ul[data-points]').forEach((list) => {
+      const points = plan.points[list.dataset.points];
+      if (!Array.isArray(points)) return;
+      list.replaceChildren(...points.map((text) => {
+        const li = document.createElement('li');
+        li.textContent = text;
+        return li;
+      }));
+      list.hidden = points.length === 0;
+    });
+  }
   wireBuy('buyExtra', p.extra.link, me);
   wireBuy('buyPass', p.pass.link, me);
   showEl('planSignInNote', !plan.account);

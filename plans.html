@@ -9,7 +9,7 @@
   <title>Plans - When RU Free</title>
   <link rel="stylesheet" href="page.css">
   <link rel="stylesheet" href="account.css?v=20261228e">
-  <link rel="stylesheet" href="plans.css?v=20261228e">
+  <link rel="stylesheet" href="plans.css?v=20261229f">
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -39,7 +39,7 @@
           <section class="plan-card" aria-labelledby="planFreeTitle">
             <h2 id="planFreeTitle">Free</h2>
             <p class="plan-price">A$0</p>
-            <ul>
+            <ul data-points="free">
               <li><span class="js-free-calendars">3</span> calendars running at once</li>
               <li>Dates up to <span class="js-free-days">90</span> days ahead</li>
               <li>Join as many calendars as you like</li>
@@ -52,7 +52,7 @@
             <h2 id="planExtraTitle">Extra calendar</h2>
             <p class="plan-price js-price-extra">A$5</p>
             <p class="plan-small">One payment, one calendar</p>
-            <ul>
+            <ul data-points="extra">
               <li>One more calendar on top of your free <span class="js-free-calendars">3</span></li>
               <li>Dates up to <span class="js-paid-days">360</span> days ahead</li>
               <li>Only used when you need it, with no expiry</li>
@@ -65,7 +65,7 @@
             <h2 id="planPassTitle">360 Hub pass</h2>
             <p class="plan-price"><span class="js-price-pass">A$29</span> <span class="plan-per">for <span class="js-pass-months">12</span> months</span></p>
             <p class="plan-small">One payment, no auto-renewal</p>
-            <ul>
+            <ul data-points="pass">
               <li>No set limit on the calendars you organise</li>
               <li>Covers every calendar in your Hubs, whoever made it (up to <span class="js-hub-calendars">50</span> in each Hub)</li>
               <li>Dates up to <span class="js-paid-days">360</span> days ahead</li>
@@ -95,6 +95,6 @@
 
   <script src="passkey.js?v=20260927a"></script>
   <script src="account-core.js?v=20261228e"></script>
-  <script src="plans.js?v=20261229b"></script>
+  <script src="plans.js?v=20261229f"></script>
 </body>
 </html>

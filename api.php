@@ -3416,6 +3416,7 @@ if ($action === 'admin_save_config' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             'paid_days' => planClampInt($rawPaid['paid_days'] ?? DATE_RANGE_MAX_DAYS, 1, DATE_RANGE_MAX_DAYS, DATE_RANGE_MAX_DAYS),
             'pass_months' => planClampInt($rawPaid['pass_months'] ?? 12, 1, 36, 12),
             'grace_days' => planClampInt($rawPaid['grace_days'] ?? PLAN_GRACE_DAYS, 0, 365, PLAN_GRACE_DAYS),
+            'points' => planCleanPoints($rawPaid['points'] ?? ($previous['paid']['points'] ?? null)),
         ];
         foreach (['extra' => 'A$5', 'pass' => 'A$29', 'tip' => ''] as $key => $defaultPrice) {
             $row = is_array($rawPaid[$key] ?? null) ? $rawPaid[$key] : [];
