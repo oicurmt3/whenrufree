@@ -1,5 +1,6 @@
 # Secrets (config lives outside the webroot, but never commit a copy)
 config*.php
+!config.example.php
 .env*
 client_secret*.json
 
