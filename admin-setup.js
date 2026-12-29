@@ -876,6 +876,33 @@ function renderBackupStatus(status) {
     });
 }
 
+const backupNowBtn = document.getElementById('backupNowBtn');
+const backupNowStatus = document.getElementById('backupNowStatus');
+
+/** Makes a fresh server backup using the saved backup settings. */
+async function runBackupNow() {
+    const show = (msg, type) => {
+        backupNowStatus.textContent = msg;
+        backupNowStatus.className = 'setup-status' + (type ? ' setup-status-' + type : '');
+    };
+    if (currentConfig?.server_backup?.enabled === false) {
+        show('Tick Backups on and save first.', 'error');
+        return;
+    }
+    backupNowBtn.disabled = true;
+    show('Backing up...', '');
+    try {
+        const data = await apiRequest('admin_backup_now', 'POST', {});
+        renderBackupStatus(data.backup_status);
+        show('Backup saved.', 'ok');
+    } catch (e) {
+        show(e instanceof SyntaxError ? 'The backup did not finish. Reload from server to check.' : (e.message || 'Backup failed.'), 'error');
+    } finally {
+        backupNowBtn.disabled = false;
+    }
+}
+if (backupNowBtn && backupNowStatus) backupNowBtn.addEventListener('click', runBackupNow);
+
 /**
  * Read the current editor state into a config object.
  * @returns {object}

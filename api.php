@@ -3402,6 +3402,34 @@ if ($action === 'admin_get_config' && $_SERVER['REQUEST_METHOD'] === 'GET') {
     ]);
 }
 
+/** Admin only: make a fresh server backup now, without running any clean-up. */
+if ($action === 'admin_backup_now' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireAdminSession();
+    requireCsrf();
+    try {
+        enforceActionRateLimit($pdo, clientIp(), 'bkp' . gmdate('YmdH'), 12, 'Too many backups this hour. Try again later.');
+    } catch (PDOException $e) {
+        respond(503, ['status' => 'error', 'message' => 'Service temporarily unavailable. Try again shortly.']);
+    }
+    $settings = dbBackupSettings(siteConfigArray($pdo)['server_backup'] ?? null);
+    if (!$settings['enabled']) {
+        respond(409, ['status' => 'error', 'message' => 'Tick Backups on and save first']);
+    }
+    session_write_close();
+    ignore_user_abort(true);
+    @set_time_limit(300);
+    try {
+        // A separate connection keeps the dump's snapshot apart from this request's queries
+        dbBackupRun(pdo($config), $config, APP_CONFIG_PATH, $settings, true);
+    } catch (Throwable $e) {
+        logSecurityEvent('ADMIN_BACKUP', ['ok' => false]);
+        $known = $e instanceof RuntimeException && !$e instanceof PDOException;
+        respond(500, ['status' => 'error', 'message' => $known ? $e->getMessage() : 'Backup failed. Please try again.']);
+    }
+    logSecurityEvent('ADMIN_BACKUP', ['ok' => true]);
+    respond(200, ['status' => 'success', 'backup_status' => dbBackupStatus($config)]);
+}
+
 /**
  * Admin endpoint: validate and persist site config to the DB.
  * Requires admin session token + CSRF.

@@ -121,6 +121,7 @@ function isSensitivePostAction(string $action): bool {
         'set_organiser_marks',
         'update_calendar_details',
         'admin_set_plan',
+        'admin_backup_now',
         'account_update',
         'account_remove_method',
         'account_leave_calendar',

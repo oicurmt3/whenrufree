@@ -2,7 +2,8 @@
 /**
  * includes/db_backup.php - The site owner's whole-database and config.php backups.
  *
- * cleanup.php runs this before deleting anything. A gzipped SQL dump is written to
+ * cleanup.php runs this before deleting anything, and Admin has a Back up now button.
+ * A gzipped SQL dump is written to
  * ../whenrufree_backups. Locked copies can also go to Cloudflare R2, Google Drive and email,
  * each only when its config.php 'backup' values are filled in. Plain copies never leave the server.
  * tools/backup-tool.php (not uploaded) opens the locked copies.
@@ -372,8 +373,33 @@ function dbBackupDateOf(string $name): ?string {
     return preg_match('/^db_(\d{4}-\d{2}-\d{2})\.sql\.gz(\.enc)?$/', $name, $m) ? $m[1] : null;
 }
 
-function dbBackupRun(PDO $pdo, array $config, string $configPath, array $settings): array {
+/**
+ * Makes a backup, one run at a time.
+ * $fresh is the Admin "Back up now" button: it replaces today's copy and refuses when another run is busy.
+ * The clean-up job reuses today's copy and waits for a run in progress.
+ */
+function dbBackupRun(PDO $pdo, array $config, string $configPath, array $settings, bool $fresh = false): array {
     $dir = dbBackupDir($config);
+    if ($fresh && !$settings['enabled']) throw new RuntimeException('Tick Backups on and save first');
+    if (!$settings['enabled'] && !is_dir($dir)) return ['Skipped: switched off'];
+    dbBackupEnsureDir($dir);
+    $lock = @fopen($dir . '/.lock', 'c');
+    if ($lock === false) throw new RuntimeException('Could not lock the backup folder');
+    @chmod($dir . '/.lock', 0600);
+    try {
+        $got = flock($lock, LOCK_EX | LOCK_NB);
+        for ($i = 0; !$got && !$fresh && $i < 300; $i++) {
+            sleep(1);
+            $got = flock($lock, LOCK_EX | LOCK_NB);
+        }
+        if (!$got) throw new RuntimeException('A backup is already running. Try again in a minute.');
+        return dbBackupRunLocked($pdo, $config, $configPath, $settings, $dir, $fresh);
+    } finally {
+        fclose($lock);
+    }
+}
+
+function dbBackupRunLocked(PDO $pdo, array $config, string $configPath, array $settings, string $dir, bool $fresh): array {
     if (!$settings['enabled']) {
         if (is_dir($dir)) {
             foreach (glob($dir . '/db_*.sql.gz*') ?: [] as $f) @unlink($f);
@@ -391,12 +417,12 @@ function dbBackupRun(PDO $pdo, array $config, string $configPath, array $setting
     $log = [];
 
     $file = "{$dir}/db_{$today}.sql.gz";
-    if (!is_file($file)) {
+    if ($fresh || !is_file($file)) {
         $tmp = $file . '.tmp';
         try {
             dbBackupWrite($pdo, $tmp);
             @chmod($tmp, 0600);
-            if (!rename($tmp, $file)) throw new RuntimeException('Could not finish the backup');
+            if (!@rename($tmp, $file)) throw new RuntimeException('Could not finish the backup');
         } catch (Throwable $e) {
             @unlink($tmp);
             $state['db'] = ['ok' => false, 'at' => $now, 'note' => 'Backup failed'];
@@ -474,11 +500,11 @@ function dbBackupRun(PDO $pdo, array $config, string $configPath, array $setting
         });
     }
     if (dbBackupDriveReady($config)) {
-        $attempt('google_drive', function () use (&$state, $config, $dbName, $lockedBody, $sealed, $configName, $sent, $hash, $cutoff) {
+        $attempt('google_drive', function () use (&$state, $config, $dbName, $lockedBody, $sealed, $configName, $sent, $hash, $cutoff, $fresh) {
             $token = dbBackupDriveToken($config);
             $folder = dbBackupDriveFolder($token);
             $existing = dbBackupDriveList($token, "'{$folder}' in parents");
-            if (!in_array($dbName, array_column($existing, 'name'), true)) dbBackupDriveUpload($token, $folder, $dbName, $lockedBody);
+            if ($fresh || !in_array($dbName, array_column($existing, 'name'), true)) dbBackupDriveUpload($token, $folder, $dbName, $lockedBody);
             $newConfig = false;
             if ($sealed !== null && !$sent('google_drive')) {
                 dbBackupDriveUpload($token, $folder, $configName, $sealed);
@@ -487,7 +513,8 @@ function dbBackupRun(PDO $pdo, array $config, string $configPath, array $setting
             }
             foreach ($existing as $f) {
                 $d = dbBackupDateOf((string)$f['name']);
-                if (($d !== null && $d < $cutoff) || ($newConfig && str_starts_with((string)$f['name'], 'config_'))) {
+                if (($d !== null && $d < $cutoff) || ($fresh && (string)$f['name'] === $dbName)
+                    || ($newConfig && str_starts_with((string)$f['name'], 'config_'))) {
                     dbBackupDriveCall($token, 'DELETE', 'https://www.googleapis.com/drive/v3/files/' . rawurlencode((string)$f['id']));
                 }
             }

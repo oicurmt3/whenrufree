@@ -136,9 +136,11 @@ function requireToken(): string {
     return $t;
 }
 
+/** Explicit, known-good path to private config */
+const APP_CONFIG_PATH = '/home/perthrel/grape_private/config.php';
+
 function requireConfig(): array {
-    // Explicit, known-good path to private config
-    $configPath = '/home/perthrel/grape_private/config.php';
+    $configPath = APP_CONFIG_PATH;
 
     if (!is_file($configPath)) {
         respond(500, ['status' => 'error', 'message' => 'Server misconfigured']);

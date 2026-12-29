@@ -112,6 +112,23 @@ require_once __DIR__ . '/includes/data.php';
 require_once __DIR__ . '/includes/plans.php';
 require_once __DIR__ . '/includes/db_backup.php';
 
+// php cleanup.php --backup-only makes a fresh backup and deletes no calendars, Hubs or accounts.
+$args = array_slice($argv ?? [], 1);
+if ($args !== []) {
+    if ($args !== ['--backup-only']) {
+        fwrite(STDERR, "Usage: php cleanup.php [--backup-only]\n");
+        exit(1);
+    }
+    try {
+        $settings = dbBackupSettings(siteConfigArray($pdo)['server_backup'] ?? null);
+        foreach (dbBackupRun($pdo, $config, $configPath, $settings, true) as $line) echo "Backup: {$line}\n";
+        exit(0);
+    } catch (Throwable $e) {
+        fwrite(STDERR, 'ERROR making backup: ' . $e->getMessage() . "\n");
+        exit(1);
+    }
+}
+
 // -------------------------------------------------------------------------
 // Configuration Defaults
 // -------------------------------------------------------------------------

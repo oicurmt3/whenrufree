@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title>WhenRUFree Admin - When RU Free?</title>
-  <link rel="stylesheet" href="admin.css?v=20261229k">
+  <link rel="stylesheet" href="admin.css?v=20261229p">
 </head>
 <body>
 
@@ -652,7 +652,9 @@
             <h2><span class="material-symbols-outlined">backup</span> Backups</h2>
           </div>
           <p class="setup-hint">
-            The clean-up job saves a copy of the whole database to a private folder on this server before deleting anything.
+            The clean-up job saves a copy of the whole database and <code>config.php</code> to the private
+            <code>whenrufree_backups</code> folder on this server before deleting anything.
+            <b>Back up now</b> makes a copy straight away without deleting anything. A second backup on the same day replaces the first.
             Restore it through phpMyAdmin. Locked copies go to the places set up in <code>config.php</code>.
             Switching this off deletes the copies in that server folder on the next run.
           </p>
@@ -666,6 +668,12 @@
             <span class="setup-field-hint">1 - 30</span>
           </div>
           <ul id="backupStatusList" class="setup-backup-status"></ul>
+          <div class="setup-backup-now">
+            <button type="button" id="backupNowBtn" class="btn btn-ghost btn-small">
+              <span class="material-symbols-outlined" aria-hidden="true">backup</span> Back up now
+            </button>
+            <span id="backupNowStatus" class="setup-status" role="status"></span>
+          </div>
           <div class="setup-section-save">
             <button class="btn btn-primary btn-small js-save-config">
               <span class="material-symbols-outlined">save</span> Save
@@ -831,6 +839,6 @@
   <script src="admin-hubs.js?v=20261008b"></script>
   <script src="admin-accounts.js?v=20261229n"></script>
   <script src="admin-reports.js?v=20261017a"></script>
-  <script src="admin-setup.js?v=20261229n"></script>
+  <script src="admin-setup.js?v=20261229p"></script>
 </body>
 </html>
