@@ -32,9 +32,9 @@ Role column: "joined" = the account has a name on the calendar; "organiser" = th
 | `account_delete_calendar` | POST | Account | organiser | Delete `c` for everyone (organiser-audience reports go too; reports about you stay) |
 | `account_delete_hub` | POST | Account | Hub organiser | Delete `g`; its calendars are detached |
 | `export_results` | POST | Account | organiser | CSV of results (`scope` = `calendar` with `calendar`, `hub` with `hub`, or `all`); returns `filename`, `csv`, `calendars`, `skipped` |
-| `account_plan` | GET | - | - | Limits, card bullets, `pass_per` price text, what is on sale and, when signed in, this account's pass, extra calendars and use-by date, running calendars and Hubs used; `{enabled: false}` while payments are off |
-| `account_purchases` | GET | Account | - | This account's own purchases, newest first (up to 100): `product`, `amount_cents`, `currency`, `at` |
-| `stripe_webhook` | POST | Stripe signature | - | Stripe payment notice; no sign-in or CSRF. Setup: `stripe-setup.md` |
+| `account_plan` | GET | - | - | Limits, card bullets, `pass_per` price text, what is on sale and, when signed in, this account's pass and `pass_end`, extra calendars and use-by date, running calendars (`running`, `organised`) and Hubs used; `{enabled: false}` while payments are off |
+| `account_purchases` | GET | Account | - | This account's own purchases, newest first (up to 100): `product`, `amount_cents`, `currency`, `at`, `ref` (Stripe `pi_`, or `cs_` for older purchases) |
+| `stripe_webhook` | POST | Stripe signature | - | Stripe payment notice; no sign-in or CSRF. Saves the `pi_` reference; a repeated notice can fill in a missing one. Setup: `stripe-setup.md` |
 | `account_app_link_mint` | POST | Account | - | One-time code that hands this sign-in to the Android app (5 minutes) |
 | `account_app_link_exchange` | POST | - | - | App trades `code` for a session token; no CSRF |
 | `account_passkey_signup_begin` / `_finish` | POST | CSRF | - | Create an account with a passkey |
@@ -50,8 +50,8 @@ Role column: "joined" = the account has a name on the calendar; "organiser" = th
 | `report_user` | POST | Account | joined | Report someone (`user_id`, `reason`, optional `details`) to the organiser, or to the WhenRUFree admin when the report is about the organiser |
 | `calendar_reports` | GET | Account | organiser | Open member reports for this calendar, with who reported |
 | `decide_calendar_report` | POST | Account | organiser | `report_id` + `decision` dismiss / block / remove / escalate |
-| `calendar_meta` | GET | Account | - | Calendar config + `account: {profile_name, me, claimable}`, `hide_names`, `names_private`, `null_color`, `default_status`, `organiser_marks`, `max_end_date`, `finished`, `finished_before`, `can_export`, `reports_available`, `open_reports` |
-| `group_meta` | GET | Account | - | Hub listing (`g` param, not `c`) with `organiser_name`, `is_organiser`, `claimable`, `allow_member_calendars`, `add_policy_available`, `plan_covered`, `plan_full`, `can_export` |
+| `calendar_meta` | GET | Account | - | Calendar config + `account: {profile_name, me, claimable}`, `hide_names`, `names_private`, `null_color`, `default_status`, `organiser_marks`, `max_end_date`, `plan` (organiser, with `pass_end`), `finished`, `finished_before`, `can_export`, `reports_available`, `open_reports` |
+| `group_meta` | GET | Account | - | Hub listing (`g` param, not `c`) with `organiser_name`, `is_organiser`, `claimable`, `allow_member_calendars`, `add_policy_available`, `plan_covered`, `plan_end`, `plan_full`, `can_export` |
 | `create_group` | POST | Account | - | Create Hub (optional `organiser_name`, `access_emoji`, `allow_member_calendars`; adds stay organiser-only unless `allow_member_calendars` is sent); 403 `PLAN_HUBS` over the plan's Hub limit |
 | `set_group_add_policy` | POST | Account | Hub organiser | Who may add calendars: `allow` 1 = anyone with the link, 0 (default) = organiser only |
 | `set_group_title` | POST | Account | Hub organiser | Rename the Hub (`title`, 1-80 characters; whitespace collapsed, `<`/`>` stripped) |
@@ -60,7 +60,7 @@ Role column: "joined" = the account has a name on the calendar; "organiser" = th
 | `remove_calendar_from_group` | POST | Account | organiser or Hub organiser | Detach calendar from Hub |
 | `users` | GET | Account | - | List names (`mine`, `claimable`, `blocked` for the organiser) + `total`, `names_hidden` |
 | `availability` | GET | Account | - | Read availability (from/to params); blocked people left out |
-| `create_calendar` | POST | Account | - | Create calendar; the account is organiser (optional `admin_name`, `group_token`, `hide_names`, `null_color`, `default_status`); with `group_token` the Hub add policy applies; 403 `PLAN_PASS_FULL` when the pass is full |
+| `create_calendar` | POST | Account | - | Create calendar; the account is organiser (optional `admin_name`, `group_token`, `hide_names`, `null_color`, `default_status`); with `group_token` the Hub add policy applies; 403 `PLAN_PASS_FULL` when the pass is full; 403 `PLAN_PASS_DATES` past the pass end plus grace days |
 | `join_calendar` | POST | Account | - | Join with the profile name or a per-calendar `display_name` |
 | `rename_user` | POST | Account | joined (self) / organiser | Rename (`display_name`, or `use_profile` for yourself) |
 | `claim_name` | POST | Account | - | Claim an old name once with its PIN (`user_id`, `pin`) |
@@ -73,7 +73,7 @@ Role column: "joined" = the account has a name on the calendar; "organiser" = th
 | `choose_slot` | POST | Account | organiser | Lock in date+slot (freeze); not on a hidden day |
 | `unchoose_slot` | POST | Account | organiser | Reopen frozen calendar |
 | `set_bookings_closed` | POST | Account | organiser | Close (`closed` 1) or reopen (0) bookings on a booking calendar |
-| `update_calendar_details` | POST | Account | organiser | Change the title and/or move the last date later (`title`, `end_date`; up to `max_end_date`); a finished calendar can only be extended to `finished_before` or later |
+| `update_calendar_details` | POST | Account | organiser | Change the title and/or move the last date later (`title`, `end_date`; up to `max_end_date`); a finished calendar can only be extended to `finished_before` or later; 403 `PLAN_PASS_DATES` past a pass's cover |
 | `set_organiser_marks` | POST | Account | organiser | Show (`on` 1) or hide (0) your answers as a coloured slot edge on Open calendars (migration 010) |
 | `admin_login` | POST | CSRF | - | WhenRUFree admin login |
 | `admin_login_account` | POST | CSRF + account | - | WhenRUFree admin session for an account listed in `admin.account_ids` |

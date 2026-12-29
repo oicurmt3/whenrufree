@@ -4,6 +4,11 @@ All notable changes to When RU Free, in reverse chronological order.
 
 ---
 
+## 2026-12-29 - Stripe references and pass date cap
+
+- Each purchase in **Purchase history** shows a Stripe reference with a copy button: the `pi_` payment id (`purchases.payment_ref`, migration 021), or the `cs_` checkout id for older purchases. Resending an old webhook saves the `pi_` id
+- Calendars covered by a Monthly pass can end no later than the pass end plus the grace days (`PLAN_PASS_DATES`). Existing calendars keep their dates
+
 ## 2026-12-29 - Purchase history and editable price text
 
 - The Plans card on the profile page has a collapsible **Purchase history** listing each purchase with its date and amount (`account_purchases`)

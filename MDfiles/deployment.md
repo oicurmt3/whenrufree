@@ -63,6 +63,7 @@ ALTER TABLE calendars
 18. **App sign-in codes** - `migrations/018_app_link.sql` (creates `account_app_links`). Optional: `includes/app_link.php` creates the same table the first time a code is made, as long as the database user may create tables.
 19. **Paid plans** - `migrations/019_paid_plans.sql` (adds `accounts.pass_until`, `accounts.extra_credits`, `calendars.paid_extra` and the `purchases` table). Already run on live. Changes nothing for users until payments are switched on in Admin > Setup.
 20. **Extra calendar expiry** - `migrations/020_extra_credits.sql`. The site creates this table itself on first use, so running it is optional.
+21. **Purchase reference** - `migrations/021_purchase_reference.sql` (adds `purchases.payment_ref`). The site adds this column itself on first use, so running it is optional.
 
 And fix the known column width issue:
 

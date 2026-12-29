@@ -259,15 +259,15 @@ With payments on, a Monthly pass (and its grace days after) covers every calenda
 
 Works signed out. `{ status, enabled: false }` while payments are off (the Admin or config on/off flag, both paid links and migration 019 are all needed). Otherwise:
 
-**Response:** `{ status, enabled: true, products: { extra: {price, link}, pass: {price, link}, tip?: {price, link} }, free_calendars, free_days, paid_days, pass_months, grace_days, credit_days, free_hubs, pass_hubs, pass_calendars, today, hub_calendars, points: { free, extra, pass }, pass_per, account: { pass_until, has_pass, credits, credit_expires, running, pass_running, hubs, hub_limit } | null }`. The `extra` and `pass` links carry `client_reference_id` = the account number and are `null` when signed out. `today` is the date in UTC+14, which the free limits count from. `points` holds each card's visible bullets with numbers filled in. `pass_per` is the filled-in text after the pass price, or `null` when hidden. `credit_expires` is the soonest use-by date of the unused extra calendars, or `null`. `pass_running` is the number of calendars a pass is covering. `hubs` and `hub_limit` are the Hubs this account organises and may organise.
+**Response:** `{ status, enabled: true, products: { extra: {price, link}, pass: {price, link}, tip?: {price, link} }, free_calendars, free_days, paid_days, pass_months, grace_days, credit_days, free_hubs, pass_hubs, pass_calendars, today, hub_calendars, points: { free, extra, pass }, pass_per, account: { pass_until, has_pass, credits, credit_expires, running, organised, pass_running, hubs, hub_limit, pass_end } | null }`. The `extra` and `pass` links carry `client_reference_id` = the account number and are `null` when signed out. `today` is the date in UTC+14, which the free limits count from. `points` holds each card's visible bullets with numbers filled in. `pass_per` is the filled-in text after the pass price, or `null` when hidden. `credit_expires` is the soonest use-by date of the unused extra calendars, or `null`. `organised` counts every running calendar this account organises without an extra credit, including those in pass-covered Hubs. `pass_end` is `pass_until` plus `grace_days` while the pass is current, otherwise `null`. `pass_running` is the number of calendars a pass is covering. `hubs` and `hub_limit` are the Hubs this account organises and may organise.
 
 ### GET account_purchases
 
-Signed-in account only. The caller's own purchases, newest first, up to 100. The Stripe session id is never returned. `at` is a Unix timestamp. Tips have no account, so they are not included. **Response:** `{ status, purchases: [{ product, amount_cents, currency, at }] }`
+Signed-in account only. The caller's own purchases, newest first, up to 100. `ref` is the Stripe Payment Intent id (`pi_`), or the Checkout Session id (`cs_`) for purchases recorded before that was saved. `at` is a Unix timestamp. Tips have no account, so they are not included. **Response:** `{ status, purchases: [{ product, amount_cents, currency, at, ref }] }`
 
 ### POST stripe_webhook
 
-Called by Stripe. No sign-in or CSRF: the `Stripe-Signature` header must match `paid.webhook_secret` for the exact body and be under 5 minutes old (400 otherwise). Only `checkout.session.completed` and `checkout.session.async_payment_succeeded` count, and only paid one-off sessions from the configured `link_id`s; everything else answers 200 `ignored`. Each session is handled once. Works even while payments are off. Before migration 019: 503, so Stripe tries again. The Stripe destination must send the Snapshot payload, not Thin. Setup: `stripe-setup.md`. **Response:** `{ status, result: "done" | "repeat" | "ignored" }`
+Called by Stripe. No sign-in or CSRF: the `Stripe-Signature` header must match `paid.webhook_secret` for the exact body and be under 5 minutes old (400 otherwise). Only `checkout.session.completed` and `checkout.session.async_payment_succeeded` count, and only paid one-off sessions from the configured `link_id`s; everything else answers 200 `ignored`. Each session is handled once. The session's `payment_intent` is saved as `purchases.payment_ref`; a repeated notice fills it in if missing and credits nothing. Works even while payments are off. Before migration 019: 503, so Stripe tries again. The Stripe destination must send the Snapshot payload, not Thin. Setup: `stripe-setup.md`. **Response:** `{ status, result: "done" | "repeat" | "ignored" }`
 
 ### POST account_app_link_mint
 
@@ -354,7 +354,7 @@ Returns full calendar configuration and metadata.
 | finished | bool | `true` once the calendar has finished |
 | finished_before | string | Today in UTC-12; extending a finished calendar must reach this date |
 | can_export | bool | Organiser only: `export_results` is allowed for this calendar |
-| plan | object/null | Organiser only, while payments are on: `{max_end_date, free_end_date, credits}`. Dates after `free_end_date` use an extra calendar; `null` there means none is needed |
+| plan | object/null | Organiser only, while payments are on: `{max_end_date, free_end_date, credits, pass_end?}`. Dates after `free_end_date` use an extra calendar; `null` there means none is needed. `pass_end` is set when a pass's cover sets that limit |
 | chosen_date | string/null | Locked-in date (YYYY-MM-DD) or null |
 | chosen_slot | string/null | Locked-in slot ID or null |
 | group | object/null | `{token, title}` when calendar belongs to a Hub |
@@ -383,7 +383,7 @@ Opening a calendar with `from_hub=1&g=HUB_TOKEN` (matching its Hub) counts as Hu
 
 Hub listing (secret URL). Parameter: `g` (hub token). Also remembers the Hub on the account's profile page (`account_hubs`).
 
-**Response:** `{ group: {title, token, calendar_count, organiser_name, is_organiser, claimable, allow_member_calendars, add_policy_available, access: {available, enabled, inherited}, plan_covered, plan_full, can_export}, calendars: [{token, title, start_date, end_date, is_frozen, slot_capacity, last_activity, can_remove}] }`. `claimable` is `true` for an old Hub whose organiser PIN has not been claimed yet. `allow_member_calendars` says whether anyone with the link may add calendars; `add_policy_available` is `true` once migration 017 has run. `plan_covered` says whether a Monthly pass supplies places for calendars in the Hub (`null` while payments are off). `plan_full` is `true` when that pass has no room for another calendar. `can_export` is `true` when the Hub organiser can export results from this Hub. `can_remove` is `true` for the Hub organiser or for a calendar this account organises. `is_frozen` is also `true` for a booking calendar whose bookings are closed; `slot_capacity` is non-null for booking calendars.
+**Response:** `{ group: {title, token, calendar_count, organiser_name, is_organiser, claimable, allow_member_calendars, add_policy_available, access: {available, enabled, inherited}, plan_covered, plan_end, plan_full, can_export}, calendars: [{token, title, start_date, end_date, is_frozen, slot_capacity, last_activity, can_remove}] }`. `claimable` is `true` for an old Hub whose organiser PIN has not been claimed yet. `allow_member_calendars` says whether anyone with the link may add calendars; `add_policy_available` is `true` once migration 017 has run. `plan_covered` says whether a Monthly pass supplies places for calendars in the Hub (`null` while payments are off). `plan_end` is the last date that pass covers (pass end plus grace days), or `null`. `plan_full` is `true` when that pass has no room for another calendar. `can_export` is `true` when the Hub organiser can export results from this Hub. `can_remove` is `true` for the Hub organiser or for a calendar this account organises. `is_frozen` is also `true` for a booking calendar whose bookings are closed; `slot_capacity` is non-null for booking calendars.
 
 ### POST create_group
 
@@ -671,9 +671,10 @@ Only while payments are on. `create_calendar`, and `update_calendar_details` whe
 | `PLAN_CALENDARS` | The free calendar limit is already in use, with no pass or extra calendar |
 | `PLAN_CREDIT_CONFIRM` | It would use an extra calendar: send `use_credit: 1` to agree |
 | `PLAN_TOO_FAR` | Past the paid days-ahead limit, or longer than that limit in total |
+| `PLAN_PASS_DATES` | Last date is past the Monthly pass end plus grace days, and neither the free allowance nor an extra calendar covers it |
 | `PLAN_PASS_FULL` | The Monthly pass already covers `pass_calendars` running calendars. Also from `add_calendar_to_group` |
 
-A pass holder's Hub supplies a place for any calendar in it, but the paid days ahead need the organiser's own pass or an extra calendar. A calendar paid for with an extra calendar takes no pass place. `create_group` answers 403 `PLAN_HUBS` at the Hub limit. The soonest-expiring extra calendar is spent first.
+A pass holder's Hub supplies a place for any calendar in it, but the paid days ahead need the organiser's own pass or an extra calendar. A pass covers dates up to `pass_until` plus `grace_days`, within `paid_days`. Later dates are allowed only within the free limits while the account organises fewer than `free_calendars` running calendars, or with an extra calendar. A calendar paid for with an extra calendar takes no pass place. `create_group` answers 403 `PLAN_HUBS` at the Hub limit. The soonest-expiring extra calendar is spent first.
 
 ---
 

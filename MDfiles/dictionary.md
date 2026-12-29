@@ -145,6 +145,7 @@ One row per paid Stripe checkout (`migrations/019_paid_plans.sql`). No buyer nam
 | amount_cents | INT UNSIGNED | - | Amount paid |
 | currency | CHAR(3) | - | Lower case, e.g. `aud` |
 | created_at | DATETIME | - | When the notice arrived |
+| payment_ref | VARCHAR(255) ascii | NULL | Stripe Payment Intent id (`pi_`). Migration 021, added automatically by `planPaymentRefReady()`. NULL for older purchases, which show `stripe_session` instead |
 
 **Indexes:** PRIMARY KEY (`id`), UNIQUE `uq_purchases_session` (`stripe_session`), INDEX `idx_purchases_account` (`account_id`)
 

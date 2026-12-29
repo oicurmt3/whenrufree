@@ -158,7 +158,7 @@ The webhook secret always stays in `config.php`. It is never shown in Admin.
    - The tip link and ID, or leave the tip link blank to hide tips
 5. Save.
 
-Until you save Payments in Admin, the links in `config.php` are used. After that save, Admin wins, including a blank tip link. The free-calendar count, paid days, pass months and grace days come from Admin (defaults 3, 360, 12 and 30). Free calendars still end within Max range. Extra calendars last 30 days, Hubs are limited to 1 without a pass, and a pass covers 10 Hubs and 50 running calendars unless changed. The paid days ahead apply only to calendars the buyer organises; calendars others add to those Hubs keep their own date limit. Bullet points can use placeholders such as `{free_calendars}`, `{paid_days}`, `{credit_days}` and `{pass_calendars}`; the full list is on that page. **Text after price** under Monthly pass changes or hides the wording beside that price and accepts the same placeholders.
+Until you save Payments in Admin, the links in `config.php` are used. After that save, Admin wins, including a blank tip link. The free-calendar count, paid days, pass months and grace days come from Admin (defaults 3, 360, 12 and 30). Free calendars still end within Max range. Extra calendars last 30 days, Hubs are limited to 1 without a pass, and a pass covers 10 Hubs and 50 running calendars unless changed. The paid days ahead apply only to calendars the buyer organises; calendars others add to those Hubs keep their own date limit. Pass calendars can end no later than the grace days after the pass ends. Bullet points can use placeholders such as `{free_calendars}`, `{paid_days}`, `{credit_days}` and `{pass_calendars}`; the full list is on that page. **Text after price** under Monthly pass changes or hides the wording beside that price and accepts the same placeholders.
 
 The status line says whether the paid-plan tables are ready, whether the webhook secret is set, and whether selling is on.
 
@@ -230,6 +230,14 @@ Then tick **Payments on** in **Admin > Setup > Payments**, save, and check:
 Admin refuses to turn payments on if the extra or pass links are missing, migration 019 has not run, or the webhook secret is missing.
 
 To turn selling off again, untick **Payments on** and save. Limits and sale pages go away. Passes and extra calendars already bought are kept.
+
+---
+
+## Finding a purchase in Stripe
+
+Buyers see a reference on each purchase under **Purchase history** on their profile page. Search Stripe for a `pi_` reference, or paste a `cs_` reference into Workbench > Inspector.
+
+Purchases made before `pi_` references were saved show `cs_`. Within 15 days of the payment, open that `checkout.session.completed` event in Workbench > Webhooks > Event deliveries and click **Resend**. The site then saves the `pi_` reference without crediting the purchase again.
 
 ---
 
