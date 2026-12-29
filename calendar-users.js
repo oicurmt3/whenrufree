@@ -150,6 +150,10 @@ function applyMe(me){
 /** Opens the Join window when you have no name on this calendar yet. */
 function promptJoin(){
   if(state.currentUserId) return;
+  if(isCalendarFinished()){
+    showToast('This calendar has finished, so it is view only.');
+    return;
+  }
   openUserModal('add');
 }
 
@@ -220,12 +224,8 @@ function updateCurrentUserDisplay(){
     els.userSelectBtn.title = 'People';
   }
   markBadgeOrganiser(!!u && u.role === 'admin');
-  // Join banner until you have a name here
-  els.nameBanner.style.display = state.currentUserId ? 'none' : '';
-  if(isCalendarFinished() && !state.currentUserId){
-    els.nameBanner.querySelector('h3').textContent = 'You can still join';
-    els.nameBanner.querySelector('p').textContent = 'This calendar has finished, and joining adds it to your profile.';
-  }
+  // Join banner until you have a name here, unless the calendar has finished
+  els.nameBanner.style.display = (state.currentUserId || isCalendarFinished()) ? 'none' : '';
 }
 
 /** Account badge: organiser icon and tint while you organise this calendar. */
@@ -245,7 +245,7 @@ function markBadgeOrganiser(isOrganiser){
 /*** People modal: everyone on the calendar, your name first */
 function populateUserSelectModal(){
   els.userSelectList.innerHTML = '';
-  els.userSelectAddLink.style.display = state.currentUserId ? 'none' : '';
+  els.userSelectAddLink.style.display = (state.currentUserId || isCalendarFinished()) ? 'none' : '';
   const introText = document.getElementById('userSelectIntroText');
   if(state.namesHidden){
     const n = state.usersTotal;
@@ -264,7 +264,7 @@ function populateUserSelectModal(){
   }
 
   const isOrganiser = isCurrentUserOrganiser();
-  const canClaim = !state.currentUserId;
+  const canClaim = !state.currentUserId && !isCalendarFinished();
 
   // You first, then the organiser, then alphabetical
   const sortedUsers = [...state.users].sort((a, b) => {
@@ -839,7 +839,7 @@ function onUserSelectItemClick(userId){
     closeUserSelectModal();
     closeUserView();
     document.querySelector('.calendar-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  } else if(!state.currentUserId && u.claimable){
+  } else if(!state.currentUserId && u.claimable && !isCalendarFinished()){
     closeUserSelectModal();
     openClaimModal(u);
   } else if(canViewUser(u)){
@@ -1322,6 +1322,10 @@ async function saveOrganiserMarks(input){
 function openUserModal(mode){
   if(mode === 'add' && state.currentUserId) mode = 'rename';
   if(mode === 'rename' && !state.currentUserId) mode = 'add';
+  if(mode === 'add' && isCalendarFinished()){
+    showToast('This calendar has finished, so it is view only.');
+    return;
+  }
   const profileName = state.account?.profile_name || '';
   els.userModalError.style.display='none';
   els.userNameErr.style.display='none';
@@ -1405,6 +1409,10 @@ async function saveMyName(useProfile){
   els.userModalConfirm.disabled = true;
   try{
     if(mode==='add'){
+      if(isCalendarFinished()){
+        showUserModalError({ message: 'This calendar has finished, so it is view only.' }, 'Could not join this calendar.');
+        return;
+      }
       const res = await apiPost('join_calendar', { display_name: name === profileName ? '' : name });
       if(res.status!=='success'){
         if(res.code === 'ALREADY_JOINED'){ closeUserModal(); location.reload(); return; }
@@ -1447,6 +1455,10 @@ els.userClaimLink.addEventListener('click', (e) => {
 
 /*** Claim an old name (from before sign-in accounts) with its PIN, once */
 function openClaimModal(user){
+  if(isCalendarFinished()){
+    showToast('This calendar has finished, so it is view only.');
+    return;
+  }
   els.pinModalError.style.display='none';
   els.pinInput.value='';
   els.pinModalTitle.textContent = `Claim "${user.display_name}"`;

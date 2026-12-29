@@ -170,6 +170,7 @@ function calendarFinishedGate(PDO $pdo, string $action): void {
     static $writes = [
         'save', 'reset_user', 'reset_all', 'choose_slot', 'set_bookings_closed', 'save_date_filter',
         'save_rank_sort', 'save_organiser_message', 'set_organiser_marks', 'set_access_emoji',
+        'join_calendar', 'claim_name',
     ];
     if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !in_array($action, $writes, true)) return;
     $token = $_GET['c'] ?? '';
