@@ -281,7 +281,7 @@ Your calendar may be in one of three privacy modes:
 - **Hidden**: Only the organiser can see individual choices. You see aggregated counts only. Names are private by default; if the organiser ticked **Show everyone who has joined (but not their choices)**, the People list shows everyone who has joined, and otherwise it shows only you, the organiser and how many have joined.
 - **Blind**: Nobody can see individual choices, not even the organiser. True anonymity. Names are private too.
 
-The privacy mode is shown by an icon next to the calendar title (eye, hidden eye, or lock).
+The privacy mode is shown by an icon next to the calendar title (eye, hidden eye, or lock), on the same row as the category icons. On a narrow screen those icons stay together if the title wraps.
 
 ---
 

@@ -33,8 +33,8 @@ The calendar page is split into six classic scripts that share global scope (no 
 |----------|------|-------------|
 | `getStrengthPalette(n)` | calendar-core.js:107 | Returns array of 1-5 colours for position-based status colouring. |
 | `parseCategories(raw)` | calendar-core.js:146 | Parses category value (JSON array, plain string, or array) into validated keys. Max 3, defaults to `['groups']`. |
-| `setCalendarHeading(titleRaw, categoryRaw)` | calendar-core.js:177 | Sets h1 text and appends Material Symbol icons for each category. |
-| `updatePrivacyIndicator()` | calendar-core.js:204 | Creates/updates the lock/eye icon next to the calendar title. |
+| `setCalendarHeading(titleRaw, categoryRaw)` | calendar-core.js:177 | Sets h1 text and a `.title-icons` group of Material Symbol icons for each category, then `updatePrivacyIndicator()`. |
+| `updatePrivacyIndicator()` | calendar-core.js:208 | Creates/updates the lock/eye icon in `.title-icons`, so it stays on the same row as the category icons if the title wraps. |
 | `normaliseStatusOptions(raw)` | calendar-core.js:348 | Validates and normalises 1-5 status options with labels, colours, and weights. |
 | `applyStatusOptions(rawOptions)` | calendar-core.js:394 | Sets STATUS_OPTIONS, applies CSS variables, recalculates text colours, re-renders legend. |
 | `defaultSlotStatus()` / `effectiveSlotStatus(status)` | calendar-core.js:355 / 363 | The **Default option** (migrations/013): an un-answered Slot (status 0) displays `state.defaultStatus` when set. Defaults never count in Best Match -- only answers the person actually sent are ranked. |

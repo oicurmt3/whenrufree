@@ -4,6 +4,10 @@ All notable changes to When RU Free, in reverse chronological order.
 
 ---
 
+## 2026-12-29 - Title icons stay together on mobile
+
+- The privacy icon sits with the category icons in the calendar title. On a narrow screen they stay on one row if the title wraps
+
 ## 2026-12-29 - No joining a finished calendar
 
 - Once a calendar has finished, people who have not joined can still view it, but they cannot join or claim an old name. Extending the end date opens joining again
