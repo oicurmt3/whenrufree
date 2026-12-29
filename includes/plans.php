@@ -1,6 +1,6 @@
 <?php
 /**
- * includes/plans.php - Free limits, extra calendars, the Club Hub pass and Stripe payment notices.
+ * includes/plans.php - Free limits, extra calendars, the 360 Hub pass and Stripe payment notices.
  *
  * Everything here is off until migrations/019_paid_plans.sql has run and payments are switched on
  * in Admin > Setup (or, until that is saved, config.php paid.enabled). While it is off, no limit

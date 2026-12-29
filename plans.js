@@ -35,7 +35,7 @@ function showDraftLink() {
 function renderMine(a, plan) {
   if (!a) return;
   const parts = [];
-  if (a.has_pass) parts.push(`You have a Club Hub pass until ${longDate(a.pass_until)}. Buying another adds ${plan.pass_months || 12} months to that date.`);
+  if (a.has_pass) parts.push(`You have a 360 Hub pass until ${longDate(a.pass_until)}. Buying another adds ${plan.pass_months || 12} months to that date.`);
   if (a.credits) parts.push(`You have ${a.credits} extra calendar${a.credits === 1 ? '' : 's'} ready to use.`);
   byId('planMine').textContent = parts.join(' ');
   showEl('planMine', parts.length > 0);
@@ -99,7 +99,7 @@ async function showThanks(product, plan) {
   }
   renderMine(plan.account, plan);
   text.textContent = product === 'pass'
-    ? `Thank you! Your Club Hub pass runs until ${longDate(plan.account.pass_until)}.`
+    ? `Thank you! Your 360 Hub pass runs until ${longDate(plan.account.pass_until)}.`
     : 'Thank you! Your extra calendar is ready to use.';
 }
 

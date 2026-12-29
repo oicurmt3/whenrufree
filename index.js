@@ -1637,9 +1637,25 @@ async function loadPlanInfo(){
 
 function fillPlansPromo(paid){
   const free = planInfo?.free_calendars ?? paid?.free_calendars;
-  const n = parseInt(free, 10);
-  const el = document.getElementById('plansFreeCount');
-  if (el && n >= 1) el.textContent = String(n);
+  const days = planInfo?.free_days ?? paid?.free_days;
+  const months = planInfo?.pass_months ?? paid?.pass_months;
+  const extra = planInfo?.products?.extra?.price ?? paid?.extra_price;
+  const pass = planInfo?.products?.pass?.price ?? paid?.pass_price;
+  const setAll = (selector, value) => {
+    if (value === undefined || value === null || value === '') return;
+    document.querySelectorAll(`#plansPromo ${selector}`).forEach((node) => { node.textContent = String(value); });
+  };
+  setAll('.js-free-calendars', parseInt(free, 10) >= 1 ? parseInt(free, 10) : '');
+  setAll('.js-free-days', parseInt(days, 10) >= 1 ? parseInt(days, 10) : '');
+  setAll('.js-pass-months', parseInt(months, 10) >= 1 ? parseInt(months, 10) : '');
+  setAll('.js-price-extra', extra);
+  setAll('.js-price-pass', pass);
+}
+
+function fillPlansHead(){
+  const link = document.getElementById('plansHeadLink');
+  if (!link) return;
+  link.textContent = planInfo?.account?.has_pass ? '360 Hub' : 'Upgrade';
 }
 
 async function initPlans(features, paid){
@@ -1655,6 +1671,7 @@ async function initPlans(features, paid){
   });
   await loadPlanInfo();
   fillPlansPromo(paid);
+  fillPlansHead();
 }
 
 /**

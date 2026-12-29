@@ -39,7 +39,7 @@ An organiser signs in, creates a calendar with custom time slots, date ranges, a
 - Up to 17 category icons (Material Symbols Outlined)
 - Calendar Hubs: one private link lists multiple calendars; calendars are added by the Hub organiser only unless the organiser turns on "Let other people add their own calendars"; managed by the account that created it
 - WhenRUFree admin panel: opens with the admin password, or straight away for accounts listed in `config.php` `admin.account_ids`; manages calendars, Hubs, accounts, reports, permanent retention, site config and payment settings, and can create test users to open in this browser (no separate sign-in)
-- Paid extras: a set number of free calendars at once (2 unless Admin changes it), each ending within Max range, an extra calendar, a Club Hub pass, and a tip. Prices, lengths and the on/off switch are in Admin > Setup. Terms and Privacy cover them. While payments are on, Plans is on the home header, above the create form, on the profile page, and on a Hub you organise. Buying is on the Plans page. Links and help notes stay hidden while payments are off, and nothing is offered in the Android app
+- Paid extras: a set number of free calendars at once (2 unless Admin changes it), each ending within Max range, an extra calendar, a 360 Hub pass, and a tip. Prices, lengths and the on/off switch are in Admin > Setup. Terms and Privacy cover them. While payments are on, the home header shows Upgrade or 360 Hub, plan cards sit above the create form, and Plans is also on the profile page and on a Hub you organise. Buying is on the Plans page. Links and help notes stay hidden while payments are off, and nothing is offered in the Android app
 
 ## Tech Stack
 

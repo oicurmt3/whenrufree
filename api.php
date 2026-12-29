@@ -1310,7 +1310,7 @@ if ($action === 'group_meta' && $_SERVER['REQUEST_METHOD'] === 'GET') {
             'allow_member_calendars' => hubAllowsMemberCalendars($grp),
             'add_policy_available' => hubAddPolicyColumnReady($pdo),
             'access' => accessPublicInfo($pdo, accessRequirementForGroup(accessGroupRow($pdo, $token) ?? [])),
-            // Whether a Club Hub pass covers this Hub; null while payments are off
+            // Whether a 360 Hub pass covers this Hub; null while payments are off
             'plan_covered' => plansEnabled($pdo, $config) ? planHubCovered($pdo, $groupId) : null,
         ],
         'calendars' => $calendars,
@@ -3437,7 +3437,7 @@ if ($action === 'admin_save_config' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $extraOk = planCleanProduct($paid['extra'], 'A$5') !== null;
             $passOk = planCleanProduct($paid['pass'], 'A$29') !== null;
             if (!$extraOk || !$passOk) {
-                respond(400, ['status' => 'error', 'message' => 'Turn payments on only after the extra calendar and Club Hub pass links and plink_ IDs are filled in']);
+                respond(400, ['status' => 'error', 'message' => 'Turn payments on only after the extra calendar and 360 Hub pass links and plink_ IDs are filled in']);
             }
             if (!plansTablesReady($pdo)) {
                 respond(400, ['status' => 'error', 'message' => 'Run migrations/019_paid_plans.sql before turning payments on']);

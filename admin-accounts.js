@@ -128,7 +128,7 @@ async function setAccountPlan(accountId, btn) {
     const acct = adminAccounts.find(a => a.id === accountId);
     if (!acct) return;
     const who = acct.username || '#' + acct.id;
-    const until = prompt(`Club Hub pass for ${who}: last day, as YYYY-MM-DD.\n\nLeave blank for no pass.`, acct.pass_until || '');
+    const until = prompt(`360 Hub pass for ${who}: last day, as YYYY-MM-DD.\n\nLeave blank for no pass.`, acct.pass_until || '');
     if (until === null) return;
     const credits = prompt(`Extra calendars for ${who} (0 to 99):`, String(acct.extra_credits));
     if (credits === null) return;

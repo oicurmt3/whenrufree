@@ -4,6 +4,14 @@ All notable changes to When RU Free, in reverse chronological order.
 
 ---
 
+## 2026-12-29 - Home plan cards and 360 Hub
+
+- The home page shows a mini plan grid: Free, Extra calendar and 360 Hub
+- The home header shows **Upgrade**, or **360 Hub** when that account has a current pass
+- Club Hub pass is now called **360 Hub**
+
+---
+
 ## 2026-12-29 - Free dates stay on Max range
 
 - Ordinary calendars still end within **Max date range** in Admin > Setup > Dates, payments on or off. Live that is 90 days

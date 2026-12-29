@@ -416,7 +416,7 @@ function daysUntil(date) {
   return Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(new Date().toISOString().slice(0, 10))) / 86400000);
 }
 
-/** Free places in use, the Club Hub pass and extra calendars. Hidden while payments are off. */
+/** Free places in use, the 360 Hub pass and extra calendars. Hidden while payments are off. */
 async function loadPlanStatus() {
   const r = await Account.getJson('account_plan');
   if (!r.ok || !r.data.enabled) return;
@@ -429,10 +429,10 @@ async function loadPlanStatus() {
   if (a.has_pass) {
     const left = daysUntil(a.pass_until);
     if (left <= 30) {
-      parts.push(`Your Club Hub pass ends on ${formatDay(a.pass_until)}. It doesn't renew by itself.`);
+      parts.push(`Your 360 Hub pass ends on ${formatDay(a.pass_until)}. It doesn't renew by itself.`);
       linkText = `Renew for another ${r.data.pass_months || 12} months`;
     } else {
-      parts.push(`Club Hub pass until ${formatDay(a.pass_until)}.`);
+      parts.push(`360 Hub pass until ${formatDay(a.pass_until)}.`);
     }
   } else {
     parts.push(a.running > r.data.free_calendars
@@ -440,7 +440,7 @@ async function loadPlanStatus() {
       : `${a.running} of ${r.data.free_calendars} free calendars running.`);
     const grace = r.data.grace_days ?? 30;
     if (a.pass_until && daysUntil(a.pass_until) >= -grace) {
-      parts.push(`Your Club Hub pass ended on ${formatDay(a.pass_until)}. Normal clean-up starts again ${grace} days after that.`);
+      parts.push(`Your 360 Hub pass ended on ${formatDay(a.pass_until)}. Normal clean-up starts again ${grace} days after that.`);
       linkText = `Renew for another ${r.data.pass_months || 12} months`;
     }
   }
@@ -591,7 +591,7 @@ function initSignOutAndDelete() {
     if (r.ok && r.data.calendars.length) lines.push(`Calendars you organise that will be deleted for everyone: ${r.data.calendars.join(', ')}.`);
     if (r.ok && r.data.hubs.length) lines.push(`Hubs you organise that will be deleted (their calendars stay): ${r.data.hubs.join(', ')}.`);
     if (!lines.length) lines.push('You do not organise any calendars or Hubs.');
-    if (r.ok && r.data.pass_until) lines.push(`Your Club Hub pass (until ${formatDay(r.data.pass_until)}) will be lost.`);
+    if (r.ok && r.data.pass_until) lines.push(`Your 360 Hub pass (until ${formatDay(r.data.pass_until)}) will be lost.`);
     if (r.ok && r.data.extra_credits) lines.push(`Unused extra calendars that will be lost: ${r.data.extra_credits}.`);
     lines.forEach((t) => {
       const p = document.createElement('p');

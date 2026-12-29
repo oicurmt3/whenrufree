@@ -39,7 +39,7 @@
     </style>
 
   <!-- Page styles -->
-  <link rel="stylesheet" href="index.css?v=20261229b">
+  <link rel="stylesheet" href="index.css?v=20261229c">
   <link rel="stylesheet" href="emoji.css?v=20260926b">
   <link rel="stylesheet" href="account.css?v=20261229b">
 </head>
@@ -48,7 +48,7 @@
     <div class="acct-page-head">
       <h1><span class="material-symbols-outlined" style="vertical-align:middle;padding-bottom:5px;">calendar_month</span> When RU Free?</h1>
       <div class="home-head-actions">
-        <a id="plansHeadLink" class="plans-head-link hideme" href="plans.html">Plans</a>
+        <a id="plansHeadLink" class="plans-head-link hideme" href="plans.html">Upgrade</a>
         <span id="accountBadge"></span>
       </div>
     </div>
@@ -64,9 +64,23 @@
       <strong>Creating calendar for Hub:</strong> <span id="hubContextTitle"></span>
     </div>
 
-    <div id="plansPromo" class="plans-promo hideme">
-      <p>Joining is free. Organisers can run <span id="plansFreeCount">3</span> calendars at once. Extra calendars and a Club Hub pass are on the Plans page.</p>
-      <a class="btn btn-primary plans-promo-btn" href="plans.html">See plans</a>
+    <div id="plansPromo" class="plan-grid plan-grid-mini hideme">
+      <a class="plan-card" href="plans.html">
+        <h2>Free</h2>
+        <p class="plan-price">A$0</p>
+        <p><span class="js-free-calendars">3</span> calendars at once</p>
+        <p>Dates up to <span class="js-free-days">90</span> days ahead</p>
+      </a>
+      <a class="plan-card" href="plans.html">
+        <h2>Extra calendar</h2>
+        <p class="plan-price js-price-extra">A$5</p>
+        <p>One more calendar, or later dates</p>
+      </a>
+      <a class="plan-card plan-card-main" href="plans.html">
+        <h2>360 Hub</h2>
+        <p class="plan-price"><span class="js-price-pass">A$29</span> <span class="plan-per">for <span class="js-pass-months">12</span> months</span></p>
+        <p>Every calendar you organise and in your Hubs</p>
+      </a>
     </div>
 
 
@@ -410,7 +424,7 @@ celebration
     <!-- Create -->
     <!-- Free limit reached, or an extra calendar about to be used (hidden while payments are off) -->
     <div id="planNote" class="info-box hideme" role="status"></div>
-    <p id="plansNearCreate" class="hint plans-near-create hideme">Need an extra calendar, later dates, or a Club Hub pass? <a href="plans.html">See plans</a>.</p>
+    <p id="plansNearCreate" class="hint plans-near-create hideme">Need an extra calendar, later dates, or 360 Hub? <a href="plans.html">See plans</a>.</p>
     <div class="row">
       <button id="createBtn" class="btn btn-primary">Create New Calendar</button>
     </div>
@@ -493,6 +507,6 @@ celebration
   <script src="account-core.js?v=20261228e" defer></script>
   <script src="emoji.js?v=20261008b" defer></script>
   <script src="save-kit.js?v=20261228a" defer></script>
-  <script src="index.js?v=20261229b" defer></script>
+  <script src="index.js?v=20261229c" defer></script>
 </body>
 </html>

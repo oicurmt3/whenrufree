@@ -14,7 +14,7 @@ WhenRUFree values are shown like this: **WhenRUFree:** `value`.
 ## What this sets up
 
 - Extra calendar: **WhenRUFree:** `A$5` once, unless changed in Admin > Setup
-- Club Hub pass: **WhenRUFree:** `A$29` for 12 months, one-off, no auto-renewal, unless changed in Admin > Setup
+- 360 Hub pass: **WhenRUFree:** `A$29` for 12 months, one-off, no auto-renewal, unless changed in Admin > Setup
 - Tip: the buyer chooses the amount
 
 The site sends the buyer to Stripe. After payment, Stripe tells the site, and the site adds the purchase to the signed-in account. Card details never reach this server.
@@ -57,10 +57,10 @@ Open **Payment Links** (search the dashboard for "Payment links" if the menu has
 5. After the payment: redirect to **WhenRUFree:** `https://whenrufree.net/plans.html?paid=extra`
 6. Create the link.
 
-### Club Hub pass
+### 360 Hub pass
 
 1. New payment link.
-2. Product named something like `Club Hub pass`.
+2. Product named something like `360 Hub pass`.
 3. Price: `29.00` **AUD**, one-off. Do not choose a recurring / monthly price.
 4. Quantity: `1`. Turn adjustable quantity off.
 5. Redirect: **WhenRUFree:** `https://whenrufree.net/plans.html?paid=pass`
@@ -147,7 +147,7 @@ The webhook secret always stays in `config.php`. It is never shown in Admin.
 4. Check or fill in:
    - Free calendars running at once
    - Paid calendars: days ahead
-   - Club Hub pass length (months)
+   - 360 Hub pass length (months)
    - Days after a pass ends before normal clean-up
    - Displayed prices, Stripe Payment Links and `plink_...` IDs for the extra calendar and the pass
    - The tip link and ID, or leave the tip link blank to hide tips
@@ -239,7 +239,7 @@ Refund in Stripe, then correct the account in **Admin > Accounts**. The site doe
 - [ ] Migration 019 run
 - [ ] Sandbox on
 - [ ] Extra calendar link: A$5 AUD, quantity 1, adjustable quantity off, redirect `?paid=extra`
-- [ ] Club Hub pass link: A$29 AUD, one-off, quantity 1, adjustable quantity off, redirect `?paid=pass`
+- [ ] 360 Hub pass link: A$29 AUD, one-off, quantity 1, adjustable quantity off, redirect `?paid=pass`
 - [ ] Tip link: customer chooses the amount, AUD, redirect `?paid=tip`
 - [ ] Each Payment Link is the bare `https://buy.stripe.com/...` address
 - [ ] Each link ID starts with `plink_`
