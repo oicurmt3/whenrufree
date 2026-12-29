@@ -17,6 +17,14 @@
   --acct-radius: 10px;
 }
 
+/* Text links stay plain until hover; button-style links never underline. */
+a { text-decoration: none; }
+@media (hover: hover) {
+  a:hover:not(.btn):not(.btn-pill):not(.acct-btn):not(.acct-badge):not(.category-link):not(.plans-head-link):not(.use-template-btn):not(.skip-link):not(.hub-link):not(.hub-cal-link) {
+    text-decoration: underline;
+  }
+}
+
 body.acct-locked {
   overflow: hidden;
 }
@@ -93,7 +101,6 @@ body.acct-locked {
 
 .acct-links a {
   color: inherit;
-  text-decoration: underline;
 }
 
 /* ---------- Buttons (shape and size shared; colour by function) ---------- */
@@ -642,7 +649,6 @@ body.acct-locked {
 .acct-empty a {
   color: var(--acct-primary);
   font-weight: 600;
-  text-decoration: underline;
 }
 
 .acct-danger-zone {

@@ -35,6 +35,14 @@
   font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 }
 
+/* Text links stay plain until hover; button-style links never underline. */
+a { text-decoration: none; }
+@media (hover: hover) {
+  a:hover:not(.btn):not(.btn-pill):not(.acct-btn):not(.acct-badge):not(.category-link):not(.plans-head-link):not(.use-template-btn):not(.skip-link):not(.hub-link):not(.hub-cal-link) {
+    text-decoration: underline;
+  }
+}
+
 html, body {
   margin: 0;
   padding: 0;

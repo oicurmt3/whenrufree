@@ -57,11 +57,15 @@
     }
     .go-btn:hover{background:#303f9f;}
     .go-footer{margin-top:20px;font-size:0.82rem;color:#999;}
-    .go-footer a{color:#666;text-decoration:underline;}
+    a{text-decoration:none;}
+    @media (hover: hover) {
+      a:hover:not(.acct-badge){text-decoration:underline;}
+    }
+    .go-footer a{color:#666;}
     .go-account{margin-top:12px;display:flex;justify-content:center;}
     .go-account:has(#accountBadge:empty){display:none;}
   </style>
-  <link rel="stylesheet" href="../account.css?v=20261229k">
+  <link rel="stylesheet" href="../account.css?v=20261229z">
 </head>
 <body>
   <div class="go-card">
