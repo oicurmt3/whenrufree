@@ -480,10 +480,14 @@ body.acct-locked {
 }
 .acct-purchases[open] summary::before { transform: rotate(45deg); }
 .acct-purchases summary:focus-visible { outline: 3px solid #9fa8da; outline-offset: 2px; }
-.acct-purchases .acct-list { max-height: 320px; overflow-y: auto; }
+.acct-purchases .acct-list { max-height: 320px; overflow-y: auto; padding-right: 10px; }
 .acct-purchases .acct-item-body { flex: 1 1 auto; }
 .acct-purchases .acct-item-body strong { color: var(--acct-text); }
 .acct-purchase-amount { flex: none; font-weight: 600; white-space: nowrap; }
+.acct-purchases .acct-list li { flex-wrap: wrap; row-gap: 2px; }
+.acct-purchase-ref { display: flex; align-items: center; gap: 8px; flex: 1 0 100%; min-width: 0; }
+.acct-purchase-code { min-width: 0; overflow-wrap: anywhere; }
+#planCard .acct-purchase-ref .acct-btn { width: 44px; flex: none; }
 
 .acct-field {
   display: flex;

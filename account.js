@@ -535,6 +535,24 @@ function formatAmount(cents, currency) {
   }
 }
 
+/** The Stripe payment reference with a copy button, to quote when asking about a purchase. */
+function purchaseRef(ref) {
+  const row = document.createElement('span');
+  row.className = 'acct-purchase-ref';
+  const code = document.createElement('span');
+  code.className = 'acct-item-sub acct-purchase-code';
+  code.textContent = `Ref: ${ref}`;
+  row.append(code, iconButton('content_copy', 'acct-btn-secondary', `Copy reference ${ref}`, async () => {
+    try {
+      await navigator.clipboard.writeText(ref);
+      showToast('Reference copied to clipboard');
+    } catch (e) {
+      prompt('Copy this reference:', ref);
+    }
+  }));
+  return row;
+}
+
 /** Past purchases under the Plans card. Stays hidden until there is at least one. */
 async function loadPurchases() {
   purchasesLoaded = true;
@@ -557,6 +575,7 @@ async function loadPurchases() {
       amount.className = 'acct-purchase-amount';
       amount.textContent = formatAmount(p.amount_cents, p.currency);
       li.append(body, amount);
+      if (p.ref) li.appendChild(purchaseRef(p.ref));
       return li;
     }));
     $('purchaseCount').textContent = `(${rows.length})`;

@@ -630,22 +630,46 @@ function planPublicInfo(PDO $pdo, array $config, ?array $acct): array {
     return $info;
 }
 
+/** Adds purchases.payment_ref (migrations/021) on first use. Call outside a transaction. */
+function planPaymentRefReady(PDO $pdo): bool {
+    static $cache = [];
+    $key = spl_object_id($pdo);
+    if (isset($cache[$key])) return $cache[$key];
+    try {
+        $pdo->query('SELECT payment_ref FROM purchases LIMIT 0');
+        return $cache[$key] = true;
+    } catch (PDOException $e) {
+        if ($pdo->inTransaction()) return false;
+    }
+    try {
+        $pdo->exec('ALTER TABLE `purchases` ADD COLUMN IF NOT EXISTS `payment_ref` VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin NULL DEFAULT NULL');
+        return $cache[$key] = true;
+    } catch (PDOException $e) {
+        return $cache[$key] = false;
+    }
+}
+
 /**
- * This account's own purchases, newest first. The Stripe session id stays on the server.
- * @return list<array{product: string, amount_cents: int, currency: string, at: int}>
+ * This account's own purchases, newest first. The Stripe session id stays on the server;
+ * ref is the Payment Intent id the buyer can quote, or null for older purchases.
+ * @return list<array{product: string, amount_cents: int, currency: string, at: int, ref: ?string}>
  */
 function planPurchases(PDO $pdo, int $accountId): array {
     if (!plansTablesReady($pdo)) return [];
-    $stmt = $pdo->prepare(
-        'SELECT product, amount_cents, currency, UNIX_TIMESTAMP(created_at) AS at FROM purchases
-         WHERE account_id = :aid ORDER BY created_at DESC, id DESC LIMIT 100'
-    );
+    $stmt = planPaymentRefReady($pdo)
+        ? $pdo->prepare(
+            'SELECT product, amount_cents, currency, UNIX_TIMESTAMP(created_at) AS at, payment_ref AS ref FROM purchases
+             WHERE account_id = :aid ORDER BY created_at DESC, id DESC LIMIT 100')
+        : $pdo->prepare(
+            'SELECT product, amount_cents, currency, UNIX_TIMESTAMP(created_at) AS at, NULL AS ref FROM purchases
+             WHERE account_id = :aid ORDER BY created_at DESC, id DESC LIMIT 100');
     $stmt->execute([':aid' => $accountId]);
     return array_map(static fn (array $r): array => [
         'product' => (string)$r['product'],
         'amount_cents' => (int)$r['amount_cents'],
         'currency' => strtoupper((string)$r['currency']),
         'at' => (int)$r['at'],
+        'ref' => $r['ref'] !== null && $r['ref'] !== '' ? (string)$r['ref'] : null,
     ], $stmt->fetchAll(PDO::FETCH_ASSOC));
 }
 
@@ -691,6 +715,10 @@ function planRecordCheckout(PDO $pdo, array $config, array $session): string {
     $accountId = $product !== 'tip' && preg_match('/^[1-9]\d{0,17}$/', $ref) ? (int)$ref : null;
 
     $creditsReady = planCreditsReady($pdo);
+    $refReady = planPaymentRefReady($pdo);
+    $intent = $session['payment_intent'] ?? null;
+    if (is_array($intent)) $intent = $intent['id'] ?? null;
+    $paymentRef = is_string($intent) && preg_match('/^pi_[A-Za-z0-9_]{1,252}$/', $intent) ? $intent : null;
     $onSale = plansEnabled($pdo, $config);
     $pdo->beginTransaction();
     try {
@@ -716,6 +744,10 @@ function planRecordCheckout(PDO $pdo, array $config, array $session): string {
             if ((string)$e->getCode() !== '23000') throw $e;
             $pdo->rollBack();
             return 'repeat';
+        }
+        if ($refReady && $paymentRef !== null) {
+            $pdo->prepare('UPDATE purchases SET payment_ref = :ref WHERE stripe_session = :s')
+                ->execute([':ref' => $paymentRef, ':s' => $sessionId]);
         }
         if ($accountId !== null && $product === 'extra') {
             $pdo->prepare('UPDATE accounts SET extra_credits = extra_credits + 1 WHERE id = :id')->execute([':id' => $accountId]);
