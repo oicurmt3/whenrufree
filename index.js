@@ -2239,7 +2239,7 @@ function guardFormUntilSignedIn(me) {
   const CONTROLS = 'input, textarea, select, button, label, summary, [role="button"], [tabindex]:not([tabindex="-1"])';
   const ask = (e) => {
     const target = e.target.closest(CONTROLS);
-    if (!target || !card.contains(target) || target.closest('a, #accountBadge')) return;
+    if (!target || !card.contains(target) || target.closest('a, #accountBadge, #plansPromoClose')) return;
     e.preventDefault();
     e.stopPropagation();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
