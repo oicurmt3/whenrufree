@@ -77,7 +77,7 @@ While **Payments on** is ticked, joining is still free. An organiser can run a s
 - Tap the **Share** icon in the header to copy or share the calendar link.
 - Or open your profile page: every calendar you organise has **Poster**, **Copy link** and **Share** buttons, the same as when you created it.
 - The link looks like: `whenrufree.net/calendar.html?c=3PNpKJTs`
-- The link is the invite: anyone signed in who has it can view the calendar and join.
+- The link is the invite: anyone signed in who has it can view the calendar, and can join while it is still running.
 - If you set an access emoji, it is added to the copied, shared, emailed and printed link so people know which one to pick.
 
 ### Access Emoji
@@ -106,7 +106,7 @@ As the organiser, you can:
 
 ### Finished Calendars
 
-Once a calendar's last date has passed everywhere, it becomes view only for everyone. Past dates are shown automatically.
+Once a calendar's last date has passed everywhere, it becomes view only for everyone. Past dates are shown automatically. People who have not joined can still view it, but they cannot join or claim an old name. If the organiser extends the end date, joining works again.
 
 - **Extend end date**: pick a later last date to open the calendar again. Everyone's answers are kept. A decided calendar has to be reopened first.
 - **Make a new calendar like this**: shown when the calendar can't be extended any further.
@@ -161,7 +161,7 @@ index.html?template=1&title=...&category=...&slots=...&statuses=...&range=1week
 
 Add `&cap=1` (people per slot, 1-20) to make a booking calendar, and optionally `&per=2` (bookings per person, counted per day; `0` = no limit, default 1) and `&total=1` (count `per` across the whole calendar instead). With `cap`, the first `statuses` label becomes the booking label.
 
-Add `&privacy=open|hidden|blind` to preset the privacy mode (booking calendars fall back from Blind to Hidden), and `&names=hidden` (private names, the Hidden default) or `&names=visible` (Hidden with **Show everyone who has joined**). The access emoji is never put in a link: pick it on the create page. There is no join setting: the link is the invite and anyone signed in with it can join.
+Add `&privacy=open|hidden|blind` to preset the privacy mode (booking calendars fall back from Blind to Hidden), and `&names=hidden` (private names, the Hidden default) or `&names=visible` (Hidden with **Show everyone who has joined**). The access emoji is never put in a link: pick it on the create page. There is no join setting: the link is the invite and anyone signed in with it can join while the calendar is still running.
 
 The Templates page has ready-made booking examples (interviews, parent-teacher nights, workshops, tours, volunteer rosters, court hire, hot desks, gym, school-run seats, pet care, holiday house, shared car, meeting room) in its Bookings section.
 

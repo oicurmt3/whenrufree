@@ -310,7 +310,7 @@ See the "Adding a Category" Word document. Two files: `CATEGORY_META` in calenda
 
 ## Built: Block and private names
 
-- **Joining** needs nothing beyond the link: any signed-in account with the URL can open and join a calendar or Hub. The link is the only access control.
+- **Joining** needs nothing beyond the link: any signed-in account with the URL can open a calendar or Hub, and can join a calendar while it is still running. The link is the only access control.
 - **Gate:** `membersGate()` runs right after `accessGate()`, for calendar-scoped actions only (the target from `accessRequestTarget()` must resolve to `calendar`, so `?g=` and other targets pass). Exempt: `csrf_token`, `diag`, `access_check` and every `admin_*`. It resolves the calendar id from the token and refuses a blocked account with 403 `BLOCKED`; `Account.handleApiError()` shows the non-dismissible panel (`Account.showBlocked()`).
 - **Blocking:** `users.blocked` (migration 009) blocks one person on one calendar; `membersCalendarBlocked()` is the single check. Blocked people are hidden from other members in `users`, and their answers are left out of `availability`, the summary and Best Match. On booking calendars their bookings still count towards capacity and they stay listed.
 - **Block, delete and report:** `manage_calendar_user` (calendar organiser, not on other organisers) is one call for the whole Manage person menu: `blocked` (1 block, 0 unblock), `delete` (1), and an optional report (`report_reason`, `report_details`). Applied in a fixed order - report first (while the name and account still exist), then the block, then the delete - so a report sent alongside a delete is never lost.
@@ -353,7 +353,7 @@ See the "Adding a Category" Word document. Two files: `CATEGORY_META` in calenda
 
 ## Built: Finished calendars and removing filtered days
 
-- **Finished:** `calendarFinished()` is true once `end_date` is before today in UTC-12 (`calendarFinishedBefore()`). `calendarFinishedGate()` in `api.php` refuses the listed writes with 403 `CALENDAR_FINISHED`; add any new calendar write action to that list. `calendarTouch()` updates `last_activity` only while a calendar is running, so joining or tidying a finished calendar doesn't delay deletion.
+- **Finished:** `calendarFinished()` is true once `end_date` is before today in UTC-12 (`calendarFinishedBefore()`). `calendarFinishedGate()` in `api.php` refuses the listed writes with 403 `CALENDAR_FINISHED`, including `join_calendar` and `claim_name`; add any new calendar write action to that list. `calendarTouch()` updates `last_activity` only while a calendar is running. The page hides the join banner and Join link, and refuses `promptJoin()` / claim, once `state.finished` is true.
 - **Reopening:** `update_calendar_details` only accepts a later `end_date` at or after `finished_before` on a finished calendar.
 - **Browser:** `state.finished` drives `#finishedBanner` and hides the editing controls. Show past dates from `init()`.
 - **Removing days:** `save_date_filter` deletes answers on newly hidden days in one transaction. It needs `confirm_remove` = 1 when anyone else has joined. `calendarFilter()` / `calendarFilterHides()` read the filter on the server; `save` and `choose_slot` respect it. The page applies changes only after the server answers.

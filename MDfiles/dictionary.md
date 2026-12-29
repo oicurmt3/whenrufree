@@ -265,7 +265,7 @@ Names on a calendar. Each belongs to an account, except old names from before ac
 
 **Business rules:**
 - Each calendar has exactly one organiser (the account that created it; stored as the database role `admin`)
-- A claimable name has `account_id` NULL and a `pin_hash`. `claim_name` checks the PIN once, sets `account_id`, clears `pin_hash`
+- A claimable name has `account_id` NULL and a `pin_hash`. `claim_name` checks the PIN once, sets `account_id`, clears `pin_hash`. Claiming is refused once the calendar has finished
 - After 5 wrong PINs in a row the claim locks for 5 minutes, then 15 minutes, then 2 hours, then 2 days (repeats); `lockout_level` goes up by one each time and `failed_attempts` restarts at 0
 - A successful claim or WhenRUFree admin Unlock sets `lockout_level` back to 0; so does `cleanup.php` after 30 days without a lockout
 - Changing the profile name updates every row with `name_custom` = 0 (a calendar where that name is taken keeps the old one)

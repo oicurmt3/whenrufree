@@ -52,7 +52,7 @@ The calendar page is split into six classic scripts that share global scope (no 
 | `canViewUser(u)` | calendar-core.js:358 | True when you can open `u`'s calendar read only from the People list: not yourself, not blocked, not a booking calendar, and `shouldShowRoster()`. |
 | `ensureCsrfToken()` | calendar-core.js:736 | Fetches and caches CSRF token. Called before every POST. |
 | `applyMe(me)` | calendar-users.js:112 | Sets `state.auth` / `state.currentUserId` from `calendar_meta.account.me` (your name here), or clears them when you have not joined. |
-| `promptJoin()` | calendar-users.js:130 | Opens the Join window when you have not joined yet. Used by slot taps, booking taps and banners. |
+| `promptJoin()` | calendar-users.js:151 | Opens the Join window when you have not joined yet. On a finished calendar it toasts that the calendar is view only. Used by slot taps, booking taps and banners. |
 | `ensureAuthedForUser(userId)` | calendar-users.js:746 | Returns your auth for `userId`, or calls `promptJoin()` and throws. |
 
 ### Utilities
@@ -108,7 +108,7 @@ The calendar page is split into six classic scripts that share global scope (no 
 
 | Function | File:Line | Description |
 |----------|------|-------------|
-| `updateCurrentUserDisplay()` | calendar-users.js:196 | Header state for your name here: People button tooltip ("People and your name (NAME)"), `markBadgeOrganiser()`, and the join banner. (The old `#currentUserDisplay` name label was removed; the account badge covers it.) |
+| `updateCurrentUserDisplay()` | calendar-users.js:216 | Header state for your name here: People button tooltip ("People and your name (NAME)"), `markBadgeOrganiser()`, and the join banner until you have a name, unless the calendar has finished. (The old `#currentUserDisplay` name label was removed; the account badge covers it.) |
 | `markBadgeOrganiser(isOrganiser)` | calendar-users.js:212 | While you organise this calendar, the account badge gets `.is-organiser` (dark, like the organiser's avatar in People), the `admin_panel_settings` icon and ", organiser of this calendar" in its label. |
 | `updateSubmitButtonState()` | calendar-users.js:310 | Toggles submit button between "Save"/"Saved"/"Saving" states. |
 | `setLoading(isLoading, message)` | calendar-users.js:331 | Shows/hides loading overlay. |
@@ -189,7 +189,7 @@ The calendar page is split into six classic scripts that share global scope (no 
 
 | Function | File:Line | Description |
 |----------|------|-------------|
-| `updateCurrentUserDisplay()` | calendar-users.js:206 | Header state for your name here: People button tooltip and `has-user` / `People and your name (NAME)` state, organiser marker from `markBadgeOrganiser()`, and the join banner until you have a name on this calendar. |
+| `updateCurrentUserDisplay()` | calendar-users.js:216 | Header state for your name here: People button tooltip and `has-user` / `People and your name (NAME)` state, organiser marker from `markBadgeOrganiser()`, and the join banner until you have a name on this calendar, unless it has finished. |
 | `populateUserSelectModal()` | calendar-users.js:231 | People list: your name first with "(you)" and a `person_edit` button (`.user-select-edit`) that opens rename, one `more_vert` button (`.user-select-manage`) per other person for the organiser that opens the Manage person modal, blocked rows dimmed (avatar and name only) with "Blocked", "Yours from before? Tap to claim it" on old PIN names while you have not joined, and an eye button (`.user-select-view`, `visibility` / `visibility_off`, `aria-pressed`) on people `canViewUser()` allows that calls `toggleUserView()`; the one being viewed also shows "Showing". When names are private, an intro line says "Names are private on this calendar. N people have joined/booked." Clickable rows get `is-clickable`. |
 | `toggleUserView(u)` | calendar-users.js:561 | Eye button or row tap: shows `u`'s Slots (closes the People list, `openUserView()`), or if already viewing them, `closeUserView()` and redraws the list, which stays open. |
 | `setViewBarText(u)` | calendar-users.js:168 | Sets `#viewBarText` to "Viewing NAME" (name in bold, via `textContent`). |
@@ -206,16 +206,16 @@ The calendar page is split into six classic scripts that share global scope (no 
 | `decideCalendarReport(reportId, decision, btn)` | calendar-users.js:786 | Confirms in plain words, POSTs `decide_calendar_report` (`dismiss` / `block` / `remove` / `escalate`), updates the badge, reloads the list and, for block / remove, `refreshPeopleAndViews()`. |
 | `refreshPeopleAndViews()` | calendar-users.js:359 | Reloads users and availability, then redraws the People list, grid and rankings (after block / unblock / delete / report). |
 | `openManageModal(u)` .. `applyManageChoices()` | calendar-users.js:377 .. 519 | Manage person (organiser): Block/Unblock two-way toggle starting on the person's current status, Delete checkbox, Report dropdown (`state.reportReasons`, from `meta.calendar.report_reasons`) and optional details. `updateManageState()` enables **Confirm choices** once a delete, report or block change is pending; `manageChoiceLines()` builds the review lines, dropping the block line when a delete is chosen and only showing it when access really changes. `applyManageChoices()` POSTs `manage_calendar_user`, toasts the outcome and calls `refreshPeopleAndViews()`. |
-| `onUserSelectItemClick(userId)` | calendar-users.js:561 | Your own name closes the list and `closeUserView()` (back to your own Slots; only the `person_edit` button renames); a claimable old name opens `openClaimModal()`; anyone `canViewUser()` allows calls `toggleUserView()`. |
-| `openUserModal(mode)` | calendar-users.js:1055 | Join (`'add'`, profile name prefilled, claim hint when old names exist) or rename (`'rename'`, with **Use my profile name**). |
+| `onUserSelectItemClick(userId)` | calendar-users.js:834 | Your own name closes the list and `closeUserView()` (back to your own Slots; only the `person_edit` button renames); a claimable old name opens `openClaimModal()` unless the calendar has finished; anyone `canViewUser()` allows calls `toggleUserView()`. |
+| `openUserModal(mode)` | calendar-users.js:1322 | Join (`'add'`, profile name prefilled, claim hint when old names exist) or rename (`'rename'`, with **Use my profile name**). Join is refused on a finished calendar. |
 | `closeUserModal()` | calendar-users.js:1081 | Closes the join / rename modal. |
 | `validateName(name)` | calendar-users.js:1082 | Validates a name (1-32 chars, letters, numbers, spaces, `'` and `-`). |
 | `validatePin4(s)` | calendar-users.js:1088 | Returns true if string is exactly 4 digits (claim modal). |
 | `showUserModalError(res, fallback)` | calendar-users.js:1091 | Error line in the join / rename modal. |
 | `afterMyNameChanged()` | calendar-users.js:1102 | Reloads users and refreshes the header, People list and rankings after a join, rename or claim. |
 | `becomeUser(user)` | calendar-users.js:1115 | Sets `state.auth` / `state.currentUserId` to a name you just joined or claimed, restores pending changes. |
-| `saveMyName(useProfile)` | calendar-users.js:1123 | POST `join_calendar` (add) or `rename_user` (rename, or `use_profile`). Handles `NAME_TAKEN` / `ALREADY_JOINED`. |
-| `openClaimModal(user)` | calendar-users.js:1182 | "Claim your old name" window (`#pinModal`): 4-digit PIN, POST `claim_name`, then `becomeUser()`. Shows lockout messages. |
+| `saveMyName(useProfile)` | calendar-users.js:1394 | POST `join_calendar` (add) or `rename_user` (rename, or `use_profile`). Handles `NAME_TAKEN` / `ALREADY_JOINED` / `CALENDAR_FINISHED`. |
+| `openClaimModal(user)` | calendar-users.js:1457 | "Claim your old name" window (`#pinModal`): 4-digit PIN, POST `claim_name`, then `becomeUser()`. Shows lockout messages. Refused on a finished calendar. |
 | `wirePinToggle(inputEl, btnEl)` | calendar-users.js:1220 | Show/hide toggle for the claim PIN field. |
 | `showInfoModal()` | calendar-grid.js:428 | Shows the "Join first" prompt modal. |
 | `closeInfoModal()` | calendar-grid.js:434 | Closes the info modal. |

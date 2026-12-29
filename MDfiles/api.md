@@ -10,7 +10,7 @@ Concise endpoint list for `api.php?action=...&c=TOKEN`. Endpoints are in `api.ph
 - Everything except `csrf_token`, `diag`, `get_site_config`, `account_*`, `oauth_*` and `admin_*` needs a signed-in account with a username and profile name (401 `ACCOUNT_REQUIRED`, 403 `ACCOUNT_SETUP`)
 - Calendars / Hubs with an access emoji: the organiser, people with a name on the calendar and accounts that picked it before pass; others add `X-Access-Grant` (grants from `access_check`, comma-separated, max 3) or get 403 `ACCESS_REQUIRED`
 - Block: a person the organiser has blocked on a calendar is refused everywhere on it (403 `BLOCKED`); their answers are left out of views and Best Match
-- Finished calendars (`end_date` before today in UTC-12): `save`, `reset_user`, `reset_all`, `choose_slot`, `set_bookings_closed`, `save_date_filter`, `save_rank_sort`, `save_organiser_message`, `set_organiser_marks` and `set_access_emoji` answer 403 `CALENDAR_FINISHED`
+- Finished calendars (`end_date` before today in UTC-12): `save`, `reset_user`, `reset_all`, `choose_slot`, `set_bookings_closed`, `save_date_filter`, `save_rank_sort`, `save_organiser_message`, `set_organiser_marks`, `set_access_emoji`, `join_calendar` and `claim_name` answer 403 `CALENDAR_FINISHED`
 
 ## Endpoints
 
@@ -61,9 +61,9 @@ Role column: "joined" = the account has a name on the calendar; "organiser" = th
 | `users` | GET | Account | - | List names (`mine`, `claimable`, `blocked` for the organiser) + `total`, `names_hidden` |
 | `availability` | GET | Account | - | Read availability (from/to params); blocked people left out |
 | `create_calendar` | POST | Account | - | Create calendar; the account is organiser (optional `admin_name`, `group_token`, `hide_names`, `null_color`, `default_status`); with `group_token` the Hub add policy applies; 403 `PLAN_PASS_FULL` when the pass is full; 403 `PLAN_PASS_DATES` past the pass end plus grace days |
-| `join_calendar` | POST | Account | - | Join with the profile name or a per-calendar `display_name` |
+| `join_calendar` | POST | Account | - | Join with the profile name or a per-calendar `display_name`. Refused once the calendar has finished |
 | `rename_user` | POST | Account | joined (self) / organiser | Rename (`display_name`, or `use_profile` for yourself) |
-| `claim_name` | POST | Account | - | Claim an old name once with its PIN (`user_id`, `pin`) |
+| `claim_name` | POST | Account | - | Claim an old name once with its PIN (`user_id`, `pin`). Refused once the calendar has finished |
 | `save` | POST | Account | joined (self) / organiser | Save availability changes (days hidden by the date filter are ignored; booking calendars: capacity checks, returns `rejected`) |
 | `reset_user` | POST | Account | joined (self) / organiser | Delete user's availability |
 | `reset_all` | POST | Account | organiser | Delete ALL availability |
@@ -130,7 +130,7 @@ Role column: "joined" = the account has a name on the calendar; "organiser" = th
 - Names: letters, numbers, spaces, `'` and `-`, up to 32 characters, unique per calendar; one name per account per calendar
 - Usernames: 3-20 lowercase letters, numbers or `_`, unique, private
 - Privacy: 0=open, 1=hidden, 2=blind; names are private on blind, and on hidden unless `hide_names` is 0 (default 1)
-- Joining: anyone signed in with the link can join; the link is the only access control
+- Joining: anyone signed in with the link can join while the calendar is still running; the link is the only access control
 - Reports: `audience` is `organiser` (member reporting a member) or `super` (anything involving the organiser); one open report per reporter and person, then a cooldown (default 30 days)
 - Un-answered colour: `null_color` = one of five greys for slots nobody has answered (migration 012); availability calendars only
 - Default option: `default_status` = 1..N option every slot starts on, or null for un-answered (migration 013); availability calendars only

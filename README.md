@@ -17,14 +17,14 @@ An organiser signs in, creates a calendar with custom time slots, date ranges, a
 - Profile page: edit your name, manage sign-in methods, see all your calendars and Hubs, sign out, delete your account; organisers can print a poster, copy or share the link, move a calendar to a Hub or delete it, delete a Hub they organise, and members can leave one (their name and choices are removed)
 - No PINs: the unique link is the invite, and who you are comes from your account. Names and Hubs from before accounts can be claimed once with their old PIN
 - Optional access emoji: the organiser picks 1 of 35 emoji for a calendar or Hub as an invite confirmation; each account picks it once (calendars in a Hub use the Hub's emoji unless they have their own)
-- Anyone signed in with the link can open and join a calendar or Hub; the link is the only access control, so share it only with people you trust
+- Anyone signed in with the link can open a calendar or Hub; they can join a calendar while it is still running. The link is the only access control, so share it only with people you trust
 - Organisers can block anyone on a calendar; their access is paused and their answers are left out until unblocked
 - Reporting: any member can report another member to the organiser (who sees who reported and decides silently, blocks, removes or escalates); a report about the organiser goes straight to the WhenRUFree admin, so it can never be dismissed by the person it is about
 - Three privacy modes: Open (everyone sees all), Hidden (only organiser sees individual choices), Blind (nobody sees individual choices). Names are private on Blind, and on Hidden unless the organiser ticks "Show everyone who has joined (but not their choices)"
 - Customisable time slots (6 by default), status options (1-5 with colours and weights), and date ranges (up to 360 days). The limits are set in Admin > Setup; options never go above 5 or dates above 360 days
 - Tick an option as the default (every slot starts there), or leave all options unticked and pick one of five greys for slots nobody has answered
 - Date filtering: organiser can show/hide specific dates for participants; hiding a date deletes everyone's answers for it after a confirmation
-- Finished calendars: after the last date a calendar is view only until the organiser extends it
+- Finished calendars: after the last date a calendar is view only until the organiser extends it. People who have not joined can still view it, but they cannot join or claim an old name
 - Auto-ranked "Best Match" analysis with expandable rosters
 - See anyone's calendar read only from the People list, following the same privacy rules as the Best Match names
 - The organiser's answers show as a coloured slot edge on Open calendars; the organiser can turn it off in Calendar settings

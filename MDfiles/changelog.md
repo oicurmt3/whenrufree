@@ -4,6 +4,11 @@ All notable changes to When RU Free, in reverse chronological order.
 
 ---
 
+## 2026-12-29 - No joining a finished calendar
+
+- Once a calendar has finished, people who have not joined can still view it, but they cannot join or claim an old name. Extending the end date opens joining again
+- `join_calendar` and `claim_name` answer 403 `CALENDAR_FINISHED` on a finished calendar. The join banner and People **Join** link stay hidden
+
 ## 2026-12-29 - Free and Corporate
 
 - Plans are Free limits plus a contact-only **Corporate** plan. Extra calendar and Monthly pass checkout are gone. Corporate is arranged by contacting the WhenRUFree admin, who sets that account's end date

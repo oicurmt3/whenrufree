@@ -137,7 +137,7 @@ Hub organiser only. CSRF + `g`. Body: `emoji` (0-34 or `null`). Deletes existing
 
 Implemented in `includes/members.php`; the `blocked` and `hide_names` columns need `migrations/009_invite_only.sql` (reported as `features.hide_names`).
 
-- **Joining:** anyone signed in with the link can open and join a calendar or Hub. The link is the only access control.
+- **Joining:** anyone signed in with the link can open a calendar or Hub, and can join a calendar while it is still running. The link is the only access control.
 - **Gate:** runs after the access emoji gate, for calendar-scoped actions only. A person the organiser has blocked on that calendar gets HTTP 403 `{ code: "BLOCKED", message }` everywhere on it. Exempt actions: `csrf_token`, `diag`, `access_check` and every `admin_*` action.
 - **Blocking:** `users.blocked` blocks one person on one calendar. Their availability is left out of `availability` and its `summary` (not on booking calendars, where their bookings still hold their places), and other members don't see them in `users`. Set or cleared from the Manage person menu, which keeps their answers.
 - **Private names:** `calendars.hide_names` (Hidden calendars only) makes members see only themselves, the organisers and a total; it is the Hidden default and the organiser opts out by ticking **Show everyone who has joined (but not their choices)**. Blind calendars always hide names. Reported as `names_hidden` by `users`.
@@ -309,7 +309,7 @@ Redirect URIs to register with the providers: `{base_url}/api.php?action=oauth_g
 
 ## Calendars and Hubs
 
-**Finished calendars:** a calendar whose `end_date` is before today in UTC-12 is finished. `save`, `reset_user`, `reset_all`, `choose_slot`, `set_bookings_closed`, `save_date_filter`, `save_rank_sort`, `save_organiser_message`, `set_organiser_marks` and `set_access_emoji` answer 403 `CALENDAR_FINISHED`. Other actions keep working and no longer update its `last_activity`. Calendars without an `end_date` never finish.
+**Finished calendars:** a calendar whose `end_date` is before today in UTC-12 is finished. `save`, `reset_user`, `reset_all`, `choose_slot`, `set_bookings_closed`, `save_date_filter`, `save_rank_sort`, `save_organiser_message`, `set_organiser_marks`, `set_access_emoji`, `join_calendar` and `claim_name` answer 403 `CALENDAR_FINISHED`. Other actions keep working and no longer update its `last_activity`. Calendars without an `end_date` never finish.
 
 ### GET csrf_token
 
@@ -524,7 +524,7 @@ Names use letters, numbers, spaces, `'` and `-` (up to 32 characters) and are un
 
 CSRF + `c`. Body: optional `display_name` (blank = the profile name; anything else is a per-calendar name with `name_custom = 1`).
 
-**Response:** `{ status, user: { id, display_name, role: "member", name_custom } }`. Errors: 409 `ALREADY_JOINED`, 409 `NAME_TAKEN` (that name is already on the calendar).
+**Response:** `{ status, user: { id, display_name, role: "member", name_custom } }`. Errors: 409 `ALREADY_JOINED`, 409 `NAME_TAKEN` (that name is already on the calendar), 403 `CALENDAR_FINISHED`.
 
 ### POST rename_user
 
@@ -536,7 +536,7 @@ CSRF + `c`, joined. Body: `user_id` (defaults to your own) and `display_name`, o
 
 Claims an old name (created before accounts) once, with its PIN. CSRF + `c`. Body: `user_id`, `pin`. The account must not already have a name on the calendar. The name, its role and its availability then belong to the account and the PIN hash is deleted.
 
-**Response:** `{ status, user: { id, display_name, role, name_custom } }`. Wrong PIN: 401 `Wrong PIN`; locked: 429 `ACCOUNT_LOCKED`; 409 `ALREADY_CLAIMED` or `ALREADY_JOINED`.
+**Response:** `{ status, user: { id, display_name, role, name_custom } }`. Wrong PIN: 401 `Wrong PIN`; locked: 429 `ACCOUNT_LOCKED`; 409 `ALREADY_CLAIMED` or `ALREADY_JOINED`; 403 `CALENDAR_FINISHED`.
 
 ---
 
