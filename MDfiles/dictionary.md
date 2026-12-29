@@ -14,7 +14,7 @@ One row per person. Created by `migrations/007_accounts.sql`. No email, real nam
 | created_at | DATETIME | - | Created |
 | last_seen_at | DATETIME | - | Last use (updated at most once a day with the session renewal) |
 | created_by_admin | TINYINT(1) | 0 | 1 = a test user added from the WhenRUFree admin panel: it has no sign-in method of its own and can only be opened by the WhenRUFree admin. `migrations/015_admin_test_users.sql` |
-| pass_until | DATE | NULL | Last day of the 360 Hub pass. Migration 019 |
+| pass_until | DATE | NULL | Last day of the Monthly pass. Migration 019 |
 | extra_credits | INT UNSIGNED | 0 | Extra calendars bought and not used yet. Migration 019. Kept equal to the count in the `extra_credits` table |
 
 **Indexes:** PRIMARY KEY (`id`), UNIQUE `uq_accounts_username` (`username`), INDEX `idx_accounts_last_seen` (`last_seen_at`)

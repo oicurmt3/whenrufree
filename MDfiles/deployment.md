@@ -286,7 +286,7 @@ All files must use plain ASCII only. No em dashes, curly quotes, or Unicode char
 
 ## Switching payments on
 
-Full click-by-click steps are in [stripe-setup.md](stripe-setup.md). Payments are on. The home header shows Upgrade or 360 Hub. The green Plans panel sits above the create form, and an X hides it. Plans is also on the profile page and on a Hub the organiser runs. Buying stays on `plans.html`. Nothing is offered in the Android app.
+Full click-by-click steps are in [stripe-setup.md](stripe-setup.md). Payments are on. The home header shows Upgrade or Monthly pass. The green Plans panel sits above the create form, and an X hides it. Plans is also on the profile page and on a Hub the organiser runs. Buying stays on `plans.html`. Nothing is offered in the Android app.
 
 Already done on live: migration 019, Payment Links, the webhook, Admin > Setup > Payments for prices, lengths, links and the on/off switch, and the published Terms and Privacy wording.
 

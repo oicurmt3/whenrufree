@@ -4,6 +4,10 @@ All notable changes to When RU Free, in reverse chronological order.
 
 ---
 
+## 2026-12-29 - Monthly pass
+
+- The 360 Hub pass is renamed **Monthly pass** across the site, including the home page header, the Plans page, Admin and the help pages
+
 ## 2026-12-29 - Plan limits and calendar lifecycle
 
 - Unused extra calendars expire 30 days after they are bought unless Admin changes it. Credits bought before this never expire

@@ -253,7 +253,7 @@ CSRF; sensitive POST; 30 an hour per account. Body: `scope` = `calendar` with `c
 
 **Response:** `{ status, filename, csv, calendars, skipped }`. `csv` is UTF-8 with a BOM and the columns Hub, Calendar, Date, Time slot, Person, Answer, Count, Decided. Blind calendars give totals under "Everyone". Blocked people's answers are left out except on booking calendars, and hidden days are skipped. Cells starting with `= + - @` are made safe for spreadsheets. `skipped` is how many Hub calendars others organise. Errors: 403 `EXPORT_PLAN` with payments on and nothing exportable, 404 nothing to export, 400 over 200 calendars.
 
-With payments on, a 360 Hub pass (and its grace days after) covers every calendar the account organises, and an extra calendar covers only the calendar it paid for.
+With payments on, a Monthly pass (and its grace days after) covers every calendar the account organises, and an extra calendar covers only the calendar it paid for.
 
 ### GET account_plan
 
@@ -379,7 +379,7 @@ Opening a calendar with `from_hub=1&g=HUB_TOKEN` (matching its Hub) counts as Hu
 
 Hub listing (secret URL). Parameter: `g` (hub token). Also remembers the Hub on the account's profile page (`account_hubs`).
 
-**Response:** `{ group: {title, token, calendar_count, organiser_name, is_organiser, claimable, allow_member_calendars, add_policy_available, access: {available, enabled, inherited}, plan_covered, plan_full, can_export}, calendars: [{token, title, start_date, end_date, is_frozen, slot_capacity, last_activity, can_remove}] }`. `claimable` is `true` for an old Hub whose organiser PIN has not been claimed yet. `allow_member_calendars` says whether anyone with the link may add calendars; `add_policy_available` is `true` once migration 017 has run. `plan_covered` says whether a 360 Hub pass covers the Hub (`null` while payments are off). `plan_full` is `true` when that pass has no room for another calendar. `can_export` is `true` when the Hub organiser can export results from this Hub. `can_remove` is `true` for the Hub organiser or for a calendar this account organises. `is_frozen` is also `true` for a booking calendar whose bookings are closed; `slot_capacity` is non-null for booking calendars.
+**Response:** `{ group: {title, token, calendar_count, organiser_name, is_organiser, claimable, allow_member_calendars, add_policy_available, access: {available, enabled, inherited}, plan_covered, plan_full, can_export}, calendars: [{token, title, start_date, end_date, is_frozen, slot_capacity, last_activity, can_remove}] }`. `claimable` is `true` for an old Hub whose organiser PIN has not been claimed yet. `allow_member_calendars` says whether anyone with the link may add calendars; `add_policy_available` is `true` once migration 017 has run. `plan_covered` says whether a Monthly pass covers the Hub (`null` while payments are off). `plan_full` is `true` when that pass has no room for another calendar. `can_export` is `true` when the Hub organiser can export results from this Hub. `can_remove` is `true` for the Hub organiser or for a calendar this account organises. `is_frozen` is also `true` for a booking calendar whose bookings are closed; `slot_capacity` is non-null for booking calendars.
 
 ### POST create_group
 
@@ -667,7 +667,7 @@ Only while payments are on. `create_calendar`, and `update_calendar_details` whe
 | `PLAN_CALENDARS` | The free calendar limit is already in use, with no pass or extra calendar |
 | `PLAN_CREDIT_CONFIRM` | It would use an extra calendar: send `use_credit: 1` to agree |
 | `PLAN_TOO_FAR` | Past the paid days-ahead limit, or longer than that limit in total |
-| `PLAN_PASS_FULL` | The 360 Hub pass already covers `pass_calendars` running calendars. Also from `add_calendar_to_group` |
+| `PLAN_PASS_FULL` | The Monthly pass already covers `pass_calendars` running calendars. Also from `add_calendar_to_group` |
 
 `create_group` answers 403 `PLAN_HUBS` at the Hub limit. The soonest-expiring extra calendar is spent first.
 
