@@ -1724,9 +1724,13 @@ function planNeed(){
   const s = startDate.value, e = endDate.value;
   const dated = !!s && !!e && s <= e;
   if (dated && (e > addDays(planInfo.today, planInfo.paid_days) || daysBetween(s, e) >= planInfo.paid_days)) return 'too_far';
-  if (hubContext.planCovered) return hubContext.planFull ? 'pass_full' : 'covered';
-  if (acct.has_pass) return (acct.pass_running || 0) >= (planInfo.pass_calendars || 50) ? 'pass_full' : 'covered';
+  if (acct.has_pass) {
+    const full = hubContext.planCovered ? hubContext.planFull : (acct.pass_running || 0) >= (planInfo.pass_calendars || 50);
+    return full ? 'pass_full' : 'covered';
+  }
   const freeDates = !dated || (e <= addDays(planInfo.today, planInfo.free_days) && daysBetween(s, e) <= planInfo.free_days);
+  // A pass holder's Hub supplies a place; longer dates still need the organiser's own plan
+  if (hubContext.planCovered && freeDates) return hubContext.planFull ? 'pass_full' : 'covered';
   if (freeDates && acct.running < planInfo.free_calendars) return 'free';
   if (acct.credits > 0) return 'credit';
   return freeDates ? 'calendars' : 'dates';

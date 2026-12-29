@@ -41,7 +41,7 @@ const PLAN_POINTS = [
     ],
     'pass' => [
         'Up to {pass_calendars} calendars running across up to {pass_hubs} Hubs, whoever made them',
-        'Calendars others add to your Hubs get {paid_days} days ahead too',
+        'Calendars others add to your Hubs do not use up their free places',
         'Dates up to {paid_days} days ahead',
         'No automatic deletion while it runs, or for {grace_days} days after',
         'Export your results to a spreadsheet',
@@ -50,10 +50,13 @@ const PLAN_POINTS = [
 
 /** Earlier default wording. A saved bullet still equal to this follows the new default. */
 const PLAN_POINTS_OLD = [
-    'extra' => [2 => 'Only used when you need it, with no expiry'],
+    'extra' => [2 => ['Only used when you need it, with no expiry']],
     'pass' => [
-        0 => 'No set limit on the calendars you organise',
-        1 => 'Covers every calendar in your Hubs, whoever made it (up to {hub_calendars} in each Hub)',
+        0 => ['No set limit on the calendars you organise'],
+        1 => [
+            'Covers every calendar in your Hubs, whoever made it (up to {hub_calendars} in each Hub)',
+            'Calendars others add to your Hubs get {paid_days} days ahead too',
+        ],
     ],
 ];
 
@@ -167,7 +170,7 @@ function planCleanPoints(mixed $raw): array {
             $text = is_string($row['text'] ?? null) ? $row['text'] : '';
             $text = trim(preg_replace('/[\x00-\x1F\x7F]+/', ' ', $text) ?? '');
             $text = trim(mb_substr($text, 0, PLAN_POINT_MAX));
-            if ($text === (PLAN_POINTS_OLD[$plan][$i] ?? null)) $text = '';
+            if (in_array($text, PLAN_POINTS_OLD[$plan][$i] ?? [], true)) $text = '';
             $out[$plan][] = [
                 'text' => $text !== '' ? $text : $default,
                 'show' => ($row['show'] ?? true) !== false,
@@ -296,7 +299,7 @@ function planAddDays(string $date, int $days): string {
     return gmdate('Y-m-d', strtotime($date . 'T00:00:00Z') + $days * 86400);
 }
 
-/** Whether this Hub's organiser has a pass, which covers every calendar in it. */
+/** Whether this Hub's organiser has a pass, which gives every calendar in it a place. */
 function planHubCovered(PDO $pdo, ?int $groupId): bool {
     if ($groupId === null) return false;
     $stmt = $pdo->prepare(
@@ -495,15 +498,17 @@ function planPaidEnd(PDO $pdo, string $start, array $config = []): string {
 /**
  * How a calendar with these dates would be allowed.
  * @param array $status planStatus()
- * @param bool $covered In a pass holder's Hub, or already paid for
+ * @param bool $paid Already paid for with an extra calendar
  * @param bool $hasPlace It already holds a free place (a running calendar being extended)
+ * @param bool $hubPlace In a pass holder's Hub, which supplies a place but not the longer dates
  * @return string 'covered' | 'free' | 'credit', or the reason it is refused:
  *                'PLAN_TOO_FAR' | 'PLAN_DATES' | 'PLAN_CALENDARS'
  */
-function planDecide(PDO $pdo, array $status, string $start, string $end, bool $covered, bool $hasPlace = false): string {
+function planDecide(PDO $pdo, array $status, string $start, string $end, bool $paid, bool $hasPlace = false, bool $hubPlace = false): string {
     if ($end > planPaidEnd($pdo, $start)) return 'PLAN_TOO_FAR';
-    if ($covered || $status['has_pass']) return 'covered';
+    if ($paid || $status['has_pass']) return 'covered';
     $freeDates = $end <= planFreeEnd($pdo, $start);
+    if ($freeDates && $hubPlace) return 'covered';
     $freeCalendars = plansConfig([], $pdo)['free_calendars'];
     if ($freeDates && ($hasPlace || $status['running'] < $freeCalendars)) return 'free';
     if ($status['credits'] > 0) return 'credit';
@@ -556,10 +561,11 @@ function planCalendarLimits(PDO $pdo, array $cal, int $accountId): array {
     $end = (string)$cal['end_date'];
     $status = planStatus($pdo, $accountId, false, (int)$cal['id']);
     $paidEnd = max($end, planPaidEnd($pdo, $start));
-    if ($status['has_pass'] || (int)$cal['paid_extra'] === 1 || planHubCovered($pdo, $cal['group_id'] !== null ? (int)$cal['group_id'] : null)) {
+    if ($status['has_pass'] || (int)$cal['paid_extra'] === 1) {
         return ['max_end_date' => $paidEnd, 'free_end_date' => null, 'credits' => $status['credits']];
     }
-    $hasPlace = $end >= planToday() || $status['running'] < plansConfig([], $pdo)['free_calendars'];
+    $hasPlace = $end >= planToday() || $status['running'] < plansConfig([], $pdo)['free_calendars']
+        || planHubCovered($pdo, $cal['group_id'] !== null ? (int)$cal['group_id'] : null);
     $freeEnd = $hasPlace ? max($end, planFreeEnd($pdo, $start)) : $end;
     return [
         'max_end_date' => $status['credits'] > 0 ? $paidEnd : $freeEnd,
