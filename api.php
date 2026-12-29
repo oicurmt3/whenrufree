@@ -245,6 +245,11 @@ if ($action === 'account_plan' && $_SERVER['REQUEST_METHOD'] === 'GET') {
     respond(200, ['status' => 'success'] + planPublicInfo($pdo, $config, $acct));
 }
 
+if ($action === 'account_purchases' && $_SERVER['REQUEST_METHOD'] === 'GET') {
+    $acct = requireAccount($pdo);
+    respond(200, ['status' => 'success', 'purchases' => planPurchases($pdo, (int)$acct['id'])]);
+}
+
 // Stripe reports a payment. No sign-in or CSRF token: Stripe signs the body instead. Purchases are
 // honoured even while paid.enabled is false, because the buyer has already paid.
 if ($action === 'stripe_webhook' && $_SERVER['REQUEST_METHOD'] === 'POST') {

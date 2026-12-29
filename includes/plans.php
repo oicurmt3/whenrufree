@@ -630,6 +630,25 @@ function planPublicInfo(PDO $pdo, array $config, ?array $acct): array {
     return $info;
 }
 
+/**
+ * This account's own purchases, newest first. The Stripe session id stays on the server.
+ * @return list<array{product: string, amount_cents: int, currency: string, at: int}>
+ */
+function planPurchases(PDO $pdo, int $accountId): array {
+    if (!plansTablesReady($pdo)) return [];
+    $stmt = $pdo->prepare(
+        'SELECT product, amount_cents, currency, UNIX_TIMESTAMP(created_at) AS at FROM purchases
+         WHERE account_id = :aid ORDER BY created_at DESC, id DESC LIMIT 100'
+    );
+    $stmt->execute([':aid' => $accountId]);
+    return array_map(static fn (array $r): array => [
+        'product' => (string)$r['product'],
+        'amount_cents' => (int)$r['amount_cents'],
+        'currency' => strtoupper((string)$r['currency']),
+        'at' => (int)$r['at'],
+    ], $stmt->fetchAll(PDO::FETCH_ASSOC));
+}
+
 // -------------------------
 // Stripe payment notices
 // -------------------------

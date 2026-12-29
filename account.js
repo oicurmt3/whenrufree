@@ -520,6 +520,50 @@ async function loadPlanStatus() {
   cardLink.textContent = linkText;
   show('planCardLink', !inApp);
   show('planCard', !inApp);
+  if (!inApp && !purchasesLoaded) loadPurchases();
+}
+
+let purchasesLoaded = false;
+const PURCHASE_NAMES = { extra: 'Extra calendar', pass: 'Monthly pass', tip: 'Tip' };
+
+function formatAmount(cents, currency) {
+  if (currency === 'AUD') return `A$${(cents / 100).toFixed(2)}`;
+  try {
+    return new Intl.NumberFormat('en-AU', { style: 'currency', currency }).format(cents / 100);
+  } catch (e) {
+    return `${(cents / 100).toFixed(2)} ${currency}`;
+  }
+}
+
+/** Past purchases under the Plans card. Stays hidden until there is at least one. */
+async function loadPurchases() {
+  purchasesLoaded = true;
+  try {
+    const r = await Account.getJson('account_purchases');
+    const rows = r.ok && Array.isArray(r.data.purchases) ? r.data.purchases : [];
+    if (!r.ok) purchasesLoaded = false;
+    $('purchaseList').replaceChildren(...rows.map((p) => {
+      const li = document.createElement('li');
+      const body = document.createElement('span');
+      body.className = 'acct-item-body';
+      const name = document.createElement('strong');
+      name.textContent = PURCHASE_NAMES[p.product] || 'Purchase';
+      const day = document.createElement('span');
+      day.className = 'acct-item-sub';
+      const when = new Date(p.at * 1000);
+      day.textContent = `${when.getDate()} ${MONTHS[when.getMonth()]} ${when.getFullYear()}`;
+      body.append(name, day);
+      const amount = document.createElement('span');
+      amount.className = 'acct-purchase-amount';
+      amount.textContent = formatAmount(p.amount_cents, p.currency);
+      li.append(body, amount);
+      return li;
+    }));
+    $('purchaseCount').textContent = `(${rows.length})`;
+    show('purchaseHistory', rows.length > 0);
+  } catch (e) {
+    purchasesLoaded = false;
+  }
 }
 
 async function loadMemberships() {
