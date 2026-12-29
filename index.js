@@ -1635,10 +1635,26 @@ async function loadPlanInfo(){
   }
 }
 
+const PLANS_PROMO_HIDDEN = 'wruf_plans_promo_hidden';
+
+function plansPromoWasHidden(){
+  try { return sessionStorage.getItem(PLANS_PROMO_HIDDEN) === '1'; }
+  catch (e) { return false; }
+}
+
+function hidePlansPromo(){
+  const wrap = document.getElementById('plansPromo');
+  if (wrap) wrap.classList.add('hideme');
+  try { sessionStorage.setItem(PLANS_PROMO_HIDDEN, '1'); } catch (e) {}
+}
+
 function fillPlansPromo(paid){
   const free = planInfo?.free_calendars ?? paid?.free_calendars;
   const days = planInfo?.free_days ?? paid?.free_days;
+  const paidDays = planInfo?.paid_days ?? paid?.paid_days;
   const months = planInfo?.pass_months ?? paid?.pass_months;
+  const grace = planInfo?.grace_days ?? paid?.grace_days;
+  const hubs = planInfo?.hub_calendars;
   const extra = planInfo?.products?.extra?.price ?? paid?.extra_price;
   const pass = planInfo?.products?.pass?.price ?? paid?.pass_price;
   const setAll = (selector, value) => {
@@ -1647,7 +1663,10 @@ function fillPlansPromo(paid){
   };
   setAll('.js-free-calendars', parseInt(free, 10) >= 1 ? parseInt(free, 10) : '');
   setAll('.js-free-days', parseInt(days, 10) >= 1 ? parseInt(days, 10) : '');
+  setAll('.js-paid-days', parseInt(paidDays, 10) >= 1 ? parseInt(paidDays, 10) : '');
   setAll('.js-pass-months', parseInt(months, 10) >= 1 ? parseInt(months, 10) : '');
+  setAll('.js-grace-days', parseInt(grace, 10) >= 0 ? parseInt(grace, 10) : '');
+  setAll('.js-hub-calendars', parseInt(hubs, 10) >= 1 ? parseInt(hubs, 10) : '');
   setAll('.js-price-extra', extra);
   setAll('.js-price-pass', pass);
 }
@@ -1666,6 +1685,9 @@ async function initPlans(features, paid){
     const el = document.getElementById(id);
     if (el) el.classList.remove('hideme');
   });
+  if (plansPromoWasHidden()) hidePlansPromo();
+  const closeBtn = document.getElementById('plansPromoClose');
+  if (closeBtn) closeBtn.addEventListener('click', hidePlansPromo);
   document.querySelectorAll('#plansHeadLink, #plansPromo a, #plansNearCreate a').forEach((a) => {
     a.addEventListener('click', saveDraft);
   });
