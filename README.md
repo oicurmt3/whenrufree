@@ -14,7 +14,7 @@ An organiser signs in, creates a calendar with custom time slots, date ranges, a
 
 - Sign in with Google (openid only), Facebook (user ID only) or a passkey (fingerprint, face or screen lock). Only a keyed hash of the provider's ID is stored - never an email, name or photo
 - Private unique username; a profile name used on calendars by default, with a per-calendar override
-- Profile page: edit your name, manage sign-in methods, see all your calendars and Hubs, sign out, delete your account; organisers can print a poster, copy or share the link, move a calendar to a Hub or delete it, and members can leave one (their name and choices are removed)
+- Profile page: edit your name, manage sign-in methods, see all your calendars and Hubs, sign out, delete your account; organisers can print a poster, copy or share the link, move a calendar to a Hub or delete it, delete a Hub they organise, and members can leave one (their name and choices are removed)
 - No PINs: the unique link is the invite, and who you are comes from your account. Names and Hubs from before accounts can be claimed once with their old PIN
 - Optional access emoji: the organiser picks 1 of 35 emoji for a calendar or Hub as an invite confirmation; each account picks it once (calendars in a Hub use the Hub's emoji unless they have their own)
 - Anyone signed in with the link can open and join a calendar or Hub; the link is the only access control, so share it only with people you trust
@@ -23,7 +23,8 @@ An organiser signs in, creates a calendar with custom time slots, date ranges, a
 - Three privacy modes: Open (everyone sees all), Hidden (only organiser sees individual choices), Blind (nobody sees individual choices). Names are private on Blind, and on Hidden unless the organiser ticks "Show everyone who has joined (but not their choices)"
 - Customisable time slots (6 by default), status options (1-5 with colours and weights), and date ranges (up to 360 days). The limits are set in Admin > Setup; options never go above 5 or dates above 360 days
 - Tick an option as the default (every slot starts there), or leave all options unticked and pick one of five greys for slots nobody has answered
-- Date filtering: organiser can show/hide specific dates for participants
+- Date filtering: organiser can show/hide specific dates for participants; hiding a date deletes everyone's answers for it after a confirmation
+- Finished calendars: after the last date a calendar is view only until the organiser extends it
 - Auto-ranked "Best Match" analysis with expandable rosters
 - See anyone's calendar read only from the People list, following the same privacy rules as the Best Match names
 - The organiser's answers show as a coloured slot edge on Open calendars; the organiser can turn it off in Calendar settings
@@ -34,12 +35,14 @@ An organiser signs in, creates a calendar with custom time slots, date ranges, a
 - Auto-save with manual save fallback
 - Template URLs for pre-configured calendars
 - Google Calendar and ICS export from rank cards
+- CSV export of results for one calendar, all calendars or a Hub (with payments on: extra calendars and 360 Hub pass holders)
 - Mobile-responsive with 44x44px touch targets
 - Automatic cleanup of inactive calendars, Hubs and accounts (configurable retention)
+- Site owner backups: the cleanup job saves a copy of the database (and `config.php`) to a private server folder, with optional encrypted copies on Cloudflare R2, Google Drive and email
 - Up to 17 category icons (Material Symbols Outlined)
 - Calendar Hubs: one private link lists multiple calendars; calendars are added by the Hub organiser only unless the organiser turns on "Let other people add their own calendars"; managed by the account that created it
-- WhenRUFree admin panel: opens with the admin password, or straight away for accounts listed in `config.php` `admin.account_ids`; manages calendars, Hubs, accounts, reports, permanent retention, site config and payment settings, and can create test users to open in this browser (no separate sign-in)
-- Paid extras: a set number of free calendars at once (2 unless Admin changes it), each ending within Max range, an extra calendar, a 360 Hub pass, and a tip. Prices, lengths and the on/off switch are in Admin > Setup. Terms and Privacy cover them. While payments are on, the home header shows Upgrade or 360 Hub. The full plan grid sits above the create form, and an X hides it. Plans is also on the profile page and on a Hub you organise. Buying is on the Plans page. Links and help notes stay hidden while payments are off, and nothing is offered in the Android app
+- WhenRUFree admin panel: opens with the admin password, or straight away for accounts listed in `config.php` `admin.account_ids`; manages calendars, Hubs, accounts, reports, permanent retention, site config, payment settings, plan card bullet points and backups, and can create test users to open in this browser (no separate sign-in)
+- Paid extras: a set number of free calendars at once (2 unless Admin changes it), each ending within Max range, one Hub without a pass, an extra calendar to use within 30 days, a 360 Hub pass for up to 50 calendars across 10 Hubs, and a tip. Prices, lengths and the on/off switch are in Admin > Setup. Terms and Privacy cover them. While payments are on, the home header shows Upgrade or 360 Hub. A compact green Plans panel with the plan cards sits above the create form, and an X hides it. Plans is also on the profile page and on a Hub you organise. Buying is on the Plans page. Links and help notes stay hidden while payments are off, and nothing is offered in the Android app
 
 ## Tech Stack
 
@@ -72,8 +75,10 @@ account.css      - Sign-in panel, badge and profile page styles
 passkey.js       - Passkey browser helper (window.Passkey)
 emoji.js         - Access emoji list, picker, gate popup and grant storage (window.AccessEmoji)
 emoji.css        - Access emoji picker / gate styles
-includes/        - Server-only PHP helpers for api.php (http, data, security, sessions, hubs, accounts, oauth, webauthn, lockout, access, booking, members, reports, app_link, plans); blocked by .htaccess
+export.js        - Results spreadsheet download for the profile, calendar and Hub pages (window.ResultsExport)
+includes/        - Server-only PHP helpers for api.php (http, data, security, sessions, hubs, accounts, oauth, webauthn, lockout, access, booking, members, reports, app_link, plans, export, db_backup); blocked by .htaccess
 migrations/      - SQL migrations (blocked from the web)
+tools/           - Owner-only backup helpers (backup-tool.php, copy-backups.ps1); kept in git, never uploaded
 admin.html       - WhenRUFree admin panel
 admin-*.js       - Admin panel logic, 5 files loaded in order: core, calendars, hubs, accounts, setup
 admin.css        - Admin panel styles
@@ -103,6 +108,7 @@ robots.txt       - Search engine directives
 - `account_hubs` - Hubs an account has opened (profile page list)
 - `account_app_links` - Hashed one-time codes that hand a browser sign-in to the Android app
 - `purchases` - One row per paid Stripe checkout: session ID, account, product, amount and date
+- `extra_credits` - One row per unused extra calendar, with its use-by date
 - `calendars` - Calendar configuration and metadata (`group_id` FK when in a Hub; `hide_names`, `show_organiser_marks`)
 - `groups` - Hub metadata, organiser account (`organiser_account_id`), who may add calendars (`allow_member_calendars`) and, until claimed, the old organiser PIN hash
 - `users` - Names per calendar (`account_id`, `name_custom`, role, `blocked`; old unclaimed names still have a PIN hash)

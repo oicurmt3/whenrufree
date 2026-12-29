@@ -88,7 +88,8 @@
       <b>Who can add calendars:</b> Hubs are closed by default, so only the organiser adds calendars. Switch on <b>Let other people add their own calendars</b> when creating the Hub, or change it any time in <b>Settings</b> on the Hub page. When it is off, everyone else sees the calendar list without the add and create buttons.
     </p>
     <p>
-      <b>Renaming a Hub:</b> the organiser can change the Hub's name at any time in <b>Settings</b>. Hubs with no activity for <span class="js-hub-retention-days">40</span> days are deleted automatically, but not while a calendar in them still has dates to come. The calendars in a deleted Hub are not deleted with it.
+      <b>Renaming a Hub:</b> the organiser can change the Hub's name at any time in <b>Settings</b>. Hubs with no activity for <span class="js-hub-retention-days">40</span> days are deleted automatically, but not while a calendar in them still has dates to come. The calendars in a deleted Hub are not deleted with it. To delete a Hub yourself, tap the red <span class="material-symbols-outlined icon-inline">delete</span> delete button beside it on your <a href="account.html">profile page</a>.
+      <span class="js-plans-link hide">While plans are on sale, you can organise up to <span class="js-free-hubs">1</span> <span data-one="Hub" data-many="Hubs">Hub</span> on the free plan.</span>
     </p>
     <p>
       Hub URL format: <code>hub.html?g=Ab12Cd34</code>. Use the <a href="go/">Go page</a> to open a calendar or Hub by pasting a code or full link.
@@ -445,7 +446,7 @@
       </li>
       <li>
         <b>Show or hide dates</b> (if applicable)<br>
-        If you chose "Only chosen" or "All except" mode, tap a date header to switch that date on or off. Bright means participants can see the date; dimmed with a crossed-out eye means they can't. Every header is a button while a filter is on, and the line above the dates tells you how many dates participants can see. Your changes auto-save.
+        If you chose "Only chosen" or "All except" mode, tap a date header to switch that date on or off. Bright means participants can see the date; dimmed with a crossed-out eye means they can't. Every header is a button while a filter is on, and the line above the dates tells you how many dates participants can see. Each change is saved straight away. Hiding a date deletes everyone's answers or bookings for that day, and you are asked to confirm first once other people have joined. Showing the date again does not bring them back. Choose your dates before you share the link where you can.
       </li>
       <li>
         <b>Share the link</b><br>
@@ -566,7 +567,7 @@
       <tr>
         <td><b>Date Filter</b></td>
         <td><span class="material-symbols-outlined icon-inline">filter_alt</span></td>
-        <td>Tap a date header to show or hide that date for participants when using "Only chosen" or "All except" mode. Bright = visible to them, dimmed = hidden.</td>
+        <td>Tap a date header to show or hide that date for participants when using "Only chosen" or "All except" mode. Bright = visible to them, dimmed = hidden. Hiding a date deletes everyone's answers for that day. Days can't be changed once a calendar is decided or finished.</td>
       </tr>
       <tr>
         <td><b>Sort Rankings</b></td>
@@ -617,6 +618,11 @@
         <td><b>Add to a Hub</b></td>
         <td><span class="material-symbols-outlined icon-inline">hub</span></td>
         <td>On your profile page, beside each calendar you organise. Add the calendar to a Hub, move it to another one, or take it out.</td>
+      </tr>
+      <tr>
+        <td><b>Export results</b></td>
+        <td><span class="material-symbols-outlined icon-inline">download</span></td>
+        <td>Downloads a spreadsheet (CSV) of the results for one calendar, all your calendars, or the ones you organise in a Hub. Find it on your profile page, in the calendar's <b>Settings</b> and in a Hub's <b>Settings</b>. Blind calendars export totals only. In the Android app, open the website in your browser to export. <span class="js-plans-link hide">While plans are on sale, export comes with the calendars you paid for as an extra calendar, and with a 360 Hub pass for as long as it runs and <span class="js-grace-days">30</span> days after.</span></td>
       </tr>
       <tr>
         <td><b>Delete calendar</b></td>
@@ -722,9 +728,9 @@
       <li><b>Choose a clear title</b> - helps participants know what they're responding to</li>
       <li><b>Share widely</b> - send reminders to people who haven't responded</li>
       <li><b>Check the rankings</b> - the "Best Match" section automatically finds optimal times</li>
-      <li><b>Export results</b> - use the Google Calendar or .ics download to save the final decision</li>
+      <li><b>Export results</b> - use the Google Calendar or .ics download to save the final decision, or <b>Export results</b> in Settings to download all the results as a spreadsheet</li>
       <li><b>Lock it in</b> - once everyone has responded, use the Choose button to finalise and freeze the calendar</li>
-      <li><b>Keep what you need</b> - a calendar is never deleted automatically before its last date, but it can go once <span class="js-retention-days" data-default="40">40</span> days have passed since then with no saves</li>
+      <li><b>Keep what you need</b> - a calendar is never deleted automatically before its last date, but it becomes view only after that date and is deleted automatically once <span class="js-retention-days" data-default="40">40</span> days have passed since then with no saves</li>
     </ul>
 
     <!-- LIMITATIONS -->
@@ -857,7 +863,8 @@
       <div class="faq-answer">
         <p>A calendar is deleted automatically once its last date was more than <span class="js-retention-days" data-default="40">40</span> days ago
         and nobody has saved for <span class="js-retention-days" data-default="40">40</span> days. It is never deleted automatically before its last date.
-        Export any results you want to keep before then.</p>
+        WhenRUFree does not keep backups for you, so save anything you want to keep.</p>
+        <p>Once its last date has passed everywhere, a calendar is finished and becomes view only for everyone. The organiser can tap <b>Extend end date</b> to add more days and open it again, if the calendar still has room. Otherwise they can tap <b>Make a new calendar like this</b>.</p>
         <p class="js-plans-link hide">A current 360 Hub pass, and the <span class="js-grace-days">30</span> days after it ends, keeps the calendars and Hubs it covers. A calendar made with an extra calendar still follows the normal deletion rules after its last date.</p>
       </div>
     </div>
@@ -868,7 +875,7 @@
         <span class="material-symbols-outlined faq-icon">expand_more</span>
       </div>
       <div class="faq-answer">
-        <p>Some of them. In <b>Settings</b> (gear) the organiser can change the title and move the last date later. If the calendar is decided, reopen it before adding dates.
+        <p>Some of them. In <b>Settings</b> (gear) the organiser can change the title and move the last date later. If the calendar is decided, reopen it before adding dates. A finished calendar can only have its last date extended.
         The first date, slots, options and privacy mode are fixed; to change those, copy the calendar from your profile page and create a new one.</p>
         <p>The organiser can also change the access emoji, their coloured edge, their message, which dates are shown and which Hub it is in.</p>
       </div>
@@ -1048,18 +1055,18 @@
     <div class="js-plans-link hide">
     <h2 id="plans"><span class="material-symbols-outlined">sell</span> Plans</h2>
     <p>
-      Joining a calendar is always free. Organisers can run <b><span class="js-free-calendars">3</span> calendars</b> at once, each ending within <span class="js-max-days">90</span> days of today.
-      When a calendar finishes, its place is free to use again. Existing calendars stay as they are.
+      Joining a calendar is always free. Organisers can run <b><span class="js-free-calendars">3</span> <span data-one="calendar">calendars</span></b> at once, each ending within <span class="js-max-days">90</span> days of today, and organise up to <span class="js-free-hubs">1</span> <span data-one="Hub" data-many="Hubs">Hub</span>.
+      When a calendar finishes, its place is free to use again. Existing calendars and Hubs stay as they are.
     </p>
     <ul>
-      <li><b>Extra calendar (<span class="js-price-extra">A$5</span> once):</b> one more calendar, or dates up to <span class="js-paid-days">360</span> days ahead. It is used up when you create or extend that calendar, and does not come back if you delete it.</li>
-      <li><b>360 Hub pass (<span class="js-price-pass">A$29</span> for <span class="js-pass-months">12</span> months):</b> one payment, no auto-renewal. It covers every calendar you organise and every calendar in your Hubs. Buying another before it ends adds <span class="js-pass-months">12</span> months. After it ends there are <span class="js-grace-days">30</span> days before those calendars and Hubs go back to the normal deletion rules.</li>
+      <li><b>Extra calendar (<span class="js-price-extra">A$5</span> once):</b> one more calendar, or dates up to <span class="js-paid-days">360</span> days ahead. Use it within <span class="js-credit-days">30</span> <span data-one="day">days</span> of buying, or it expires. It is used up when you create or extend that calendar, and does not come back if you delete it. You can export that calendar's results.</li>
+      <li><b>360 Hub pass (<span class="js-price-pass">A$29</span> for <span class="js-pass-months">12</span> months):</b> one payment, no auto-renewal. It covers up to <span class="js-pass-calendars">50</span> <span data-one="calendar">calendars</span> running at once across up to <span class="js-pass-hubs">10</span> <span data-one="Hub">Hubs</span>, counting the calendars you organise and the ones others add to your Hubs. Calendars others add to your Hubs can also go up to <span class="js-paid-days">360</span> days ahead, and you can export the results of calendars you organise. Buying another before it ends adds <span class="js-pass-months">12</span> months. After it ends there are <span class="js-grace-days">30</span> days before those calendars and Hubs go back to the normal deletion rules.</li>
       <li><b>Tip:</b> optional. You choose the amount, and you get nothing extra for it.</li>
     </ul>
     <p>
       Prices and buy buttons are on the <a href="plans.html">Plans</a> page. You pay on Stripe's website. We never see your card details.
       While plans are on sale, the home page shows the Free, Extra calendar and 360 Hub cards. Use the X to hide them. The buy buttons open Plans. You can also open Plans from <b>Upgrade</b> or <b>360 Hub</b> in the home page header, the line above the create form, the Plans card on your profile page, or a Hub you organise. The footer link is still there.
-      Your profile page shows free places in use, any extra calendars, and a pass end date.
+      Your profile page shows the calendars and Hubs you are using, any extra calendars and their use-by date, and a pass end date.
       Refunds are in the <a href="terms.html">Terms</a>. Nothing is offered for sale in the Android app.
     </p>
     </div>
@@ -1090,6 +1097,6 @@
       <a class="btn btn-ghost btn-small js-back" href="index.html" style="text-decoration:none;">&lt;- Back</a>
     </div>
   </div>
-  <script src="page-ui.js?v=20261229k"></script>
+  <script src="page-ui.js?v=20261229m"></script>
 </body>
 </html>

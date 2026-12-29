@@ -28,6 +28,7 @@ Tap your name in the top corner of any page to open your profile (`account.html`
 - See your **private username**. It is created for you at sign-up and never changes. Only you and the WhenRUFree admin can see it; it is never shown on calendars.
 - See all your **calendars** and **Hubs** - handy if you lose a link. A calendar where the organiser blocked you shows "Blocked".
 - For each calendar **you organise**, use the icon buttons beside its name: **Poster** (a printable page with the code, link and access emoji), **Copy link**, **Share**, **Hub** (add it to a Hub, move it or take it out) and the red **Delete**, which removes the calendar for everyone and stops the link working. Hold the pointer over an icon to see what it does.
+- For each Hub **you organise**, the red **Delete** removes that Hub. The calendars in it stay and still work at their own links.
 - Leave a calendar you have joined with **Leave calendar** (beside the name): it removes your name and every choice you made, and the calendar stays for everyone else. Leaving and deleting both ask you to confirm first.
 - **Sign out** of this device.
 - **Delete your account**: shows what will be removed (the calendars and Hubs you organise, and your names on other calendars), then asks you to type your username. Unused extra calendars and the rest of a pass are lost.
@@ -64,13 +65,13 @@ If you used When RU Free with a PIN before accounts, you can claim your old name
 
 ### Plans
 
-While plans are on sale, joining is still free. An organiser can run a set number of calendars at once (2 unless the WhenRUFree admin changes it), each ending within the Max range setting of today. When a calendar finishes, its place is free again. Existing calendars stay as they are. The Plans page, Guide and FAQs show the current prices and lengths.
+While plans are on sale, joining is still free. An organiser can run a set number of calendars at once (2 unless the WhenRUFree admin changes it), each ending within the Max range setting of today. When a calendar finishes, its place is free again. Without a pass you can organise 1 Hub. Existing calendars and Hubs stay as they are. The Plans page, Guide and FAQs show the current prices and lengths.
 
-- **Extra calendar** (A$5 once unless changed): one more calendar, or dates further ahead than a free calendar. It is used up when you create or extend that calendar, and does not come back if you delete it.
-- **360 Hub pass** (A$29 for 12 months unless changed): one payment, no auto-renewal. It covers every calendar you organise and every calendar in your Hubs. Buying another before it ends adds the same length again. After it ends there is a grace period (30 days unless changed) before those calendars and Hubs go back to the normal deletion rules. A current pass also keeps those calendars and Hubs from the usual inactivity deletion.
+- **Extra calendar** (A$5 once unless changed): one more calendar, or dates further ahead than a free calendar. Use it within 30 days of buying unless changed, or it expires. It is used up when you create or extend that calendar, and does not come back if you delete it. You can export that calendar's results.
+- **360 Hub pass** (A$29 for 12 months unless changed): one payment, no auto-renewal. It covers up to 50 calendars running at once across up to 10 Hubs unless changed, counting the calendars you organise and the ones others add to your Hubs. Calendars in your Hubs get the paid dates ahead too. You can export results while it runs and during the grace period. Buying another before it ends adds the same length again. After it ends there is a grace period (30 days unless changed) before those calendars and Hubs go back to the normal deletion rules. A current pass also keeps those calendars and Hubs from the usual inactivity deletion.
 - **Tip**: optional. You choose the amount.
-- Buy from the **Plans** page. While plans are on sale, the home page shows the Free, Extra calendar and 360 Hub cards. Use the X to hide them. The buy buttons open Plans. You can also open it from **Upgrade** or **360 Hub** in the home page header, the line above the create form, the Plans card at the top of your profile page, or the line under the title of a Hub you organise. Guide, FAQs and the home page footer also link there. You pay on Stripe's website. The site never sees your card details.
-- The Plans card on your profile page shows free places in use, unused extra calendars and a pass end date.
+- Buy from the **Plans** page. While plans are on sale, the home page shows the Free, Extra calendar and 360 Hub cards in a small green **Plans** panel. Use the X to hide them. The buy buttons open Plans. You can also open it from **Upgrade** or **360 Hub** in the home page header, the line above the create form, the Plans card at the top of your profile page, or the line under the title of a Hub you organise. Guide, FAQs and the home page footer also link there. You pay on Stripe's website. The site never sees your card details.
+- The Plans card on your profile page shows the calendars and Hubs you are using, unused extra calendars and their use-by date, and a pass end date.
 - If you change your mind, email admin@whenrufree.net within 14 days for a refund of an unused extra calendar, or a pass you have not used. Tips are not refundable, except where the law requires it. See the Terms and the Privacy Policy.
 - Nothing is offered for sale in the Android app.
 
@@ -97,7 +98,7 @@ As the organiser, you can:
 - **Use a calendar again**: On your profile page, tap the **calendar with an arrow** button beside it. The create page opens with the same settings and blank dates. People, answers, your message and the access emoji are not copied.
 - **Add a message**: Tap the message area below the rankings to leave a note for participants (max 250 characters).
 - **Change sort order**: Toggle between "By Match" (highest score first) and "By Date" (chronological) in the analysis panel. Your choice is saved as the default for all users.
-- **Filter dates**: If you chose "only" or "except" mode, tap date column headers to select/deselect which dates participants can see. Changes auto-save.
+- **Filter dates**: If you chose "only" or "except" mode, tap date column headers to select/deselect which dates participants can see. Each change is saved straight away. Hiding a date deletes everyone's answers or bookings for that day. Once others have joined you are asked to confirm first, and showing the date again does not bring them back. Days can't be changed while a calendar is decided or finished.
 - **Block users**: In the People list, tap the **more** menu next to a name to open **Manage person**. Choose **Block** and confirm: that person sees "The organiser has blocked you from this calendar" and their answers are left out of the calendar and Best Match (bookings still hold their places). Choose **Unblock** the same way to restore them; nothing is deleted.
 - **Delete or report a person**: the same **Manage person** menu can delete someone (permanently) or send a report to the WhenRUFree admin. You can combine the choices; a review step shows exactly what will happen before you apply it.
 - **Reports from your people**: when a member reports another member, a **flag** button appears in the header with a count. Open it to see who reported whom, the reason and any details. You can **Dismiss** it (silent: the reporter is not told and the person is unchanged), **Block** or **Remove** the person, or **Send to WhenRUFree admin**. Reports about you never appear there: they go straight to the WhenRUFree admin.
@@ -105,6 +106,23 @@ As the organiser, you can:
 - **Rename**: Open the **People** list and tap the **person edit** icon on your own line (listed first) to change your name on this calendar, or tap **Use my profile name** to follow your profile name again.
 - **Your coloured edge**: on Open calendars, your own answers show as a coloured left edge on everyone's time slots. If you don't want to steer people's choices, open **Settings** (gear) and untick **Show my answers on everyone's calendar**. People can still see your answers in Best Match and the People list.
 - **See someone's calendar**: in the People list, tap the **eye** icon beside a name to view their Slots, read only; tap it again (eye crossed out) to hide them. On Hidden calendars only you can do this.
+
+### Finished Calendars
+
+Once a calendar's last date has passed everywhere, it becomes view only for everyone. Past dates are shown automatically.
+
+- **Extend end date**: pick a later last date to open the calendar again. Everyone's answers are kept. A decided calendar has to be reopened first.
+- **Make a new calendar like this**: shown when the calendar can't be extended any further.
+- You can still manage people, leave, delete, move the calendar between Hubs and export results.
+
+### Exporting Results
+
+WhenRUFree does not keep backups for you, so save anything you want to keep.
+
+- **Export results** downloads a spreadsheet (CSV). Use the download button beside a calendar or Hub on your profile page, **Export all calendars** there, or **Export results** in a calendar's or Hub's **Settings**.
+- A Hub export holds the calendars you organise in that Hub. Blind calendars export totals only. One export holds up to 200 calendars.
+- While plans are on sale, export comes with calendars paid for as an extra calendar and with a 360 Hub pass.
+- In the Android app, open the website in your browser to export.
 
 ### Choosing a Final Slot
 
@@ -165,7 +183,7 @@ A **Hub** gives your group one link to find all related calendars (e.g. club fix
 
 **Managing a Hub**
 
-- The account that created the Hub is its organiser. Open the Hub signed in to that account to get Share, Email, Poster, Download, **Settings** (who can add calendars, and the Hub's access emoji) and removing calendars from the Hub
+- The account that created the Hub is its organiser. Open the Hub signed in to that account to get Share, Email, Poster, Download, **Settings** (the Hub's name, who can add calendars, the Hub's access emoji and exporting results) and removing calendars from the Hub
 - An old Hub (created with a PIN before accounts) shows **Claim this Hub**; see "Names and Hubs from Before Accounts"
 - Anyone signed in with the Hub link can open the Hub and its calendars
 - **Who can add calendars:** Hubs only take calendars from their organiser until you flip **Let other people add their own calendars** on in **Settings**. When it is off, everyone else sees the calendar list without the add and create buttons, and the calendar page's Hub bar refuses the add
@@ -178,6 +196,10 @@ A **Hub** gives your group one link to find all related calendars (e.g. club fix
 **Removing a calendar from a Hub**
 
 - The Hub organiser (on the Hub page), or the calendar's own organiser (from the Hub page row labelled **Remove**, or from the profile page's **Move to a Hub** window using the delete icon on the current Hub)
+
+**Deleting a Hub**
+
+- On your profile page, tap the red **Delete** beside the Hub and confirm. Its calendars are kept
 
 ### Go to code or link
 
@@ -269,7 +291,7 @@ The privacy mode is shown by an icon next to the calendar title (eye, hidden eye
 ## Tips
 
 - Sign out on shared computers (profile page > **Sign out**).
-- Calendars are deleted automatically once their last date and their last save are both more than a set number of days ago, so never before the event. Hubs are deleted after a period with no activity, but not while a calendar in them still has dates to come (40 days each unless changed in Admin > Setup; the Guide and FAQ show the current numbers). Calendars in a deleted Hub stay. The organiser can ask the WhenRUFree admin to make either permanent. While plans are on sale, a current 360 Hub pass and the grace days after it ends also keep the calendars and Hubs it covers. The Guide and FAQ show the current number.
+- Calendars become view only after their last date, and are deleted automatically once their last date and their last save are both more than a set number of days ago, so never before the event. Hubs are deleted after a period with no activity, but not while a calendar in them still has dates to come (40 days each unless changed in Admin > Setup; the Guide and FAQ show the current numbers). Calendars in a deleted Hub stay. The organiser can ask the WhenRUFree admin to make either permanent. While plans are on sale, a current 360 Hub pass and the grace days after it ends also keep the calendars and Hubs it covers. The Guide and FAQ show the current number.
 - Accounts with no calendars or Hubs are deleted after 2 years without use.
 - Slot and option names support letters, numbers, spaces, apostrophes, and hyphens. Max 20 characters.
 - Names support letters, numbers, spaces, apostrophes, and hyphens. Max 32 characters.

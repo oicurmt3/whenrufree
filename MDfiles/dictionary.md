@@ -15,7 +15,7 @@ One row per person. Created by `migrations/007_accounts.sql`. No email, real nam
 | last_seen_at | DATETIME | - | Last use (updated at most once a day with the session renewal) |
 | created_by_admin | TINYINT(1) | 0 | 1 = a test user added from the WhenRUFree admin panel: it has no sign-in method of its own and can only be opened by the WhenRUFree admin. `migrations/015_admin_test_users.sql` |
 | pass_until | DATE | NULL | Last day of the 360 Hub pass. Migration 019 |
-| extra_credits | INT UNSIGNED | 0 | Extra calendars bought and not used yet. Migration 019 |
+| extra_credits | INT UNSIGNED | 0 | Extra calendars bought and not used yet. Migration 019. Kept equal to the count in the `extra_credits` table |
 
 **Indexes:** PRIMARY KEY (`id`), UNIQUE `uq_accounts_username` (`username`), INDEX `idx_accounts_last_seen` (`last_seen_at`)
 
@@ -150,6 +150,21 @@ One row per paid Stripe checkout (`migrations/019_paid_plans.sql`). No buyer nam
 
 ---
 
+## Table: extra_credits
+
+One row per unused extra calendar (`migrations/020_extra_credits.sql`, created automatically by `planCreditsReady()`). The soonest-expiring credit is spent first.
+
+| Column | Type | Default | Description |
+|--------|------|---------|-------------|
+| id | BIGINT UNSIGNED | AUTO_INCREMENT | Primary key |
+| account_id | BIGINT UNSIGNED | - | FK to accounts.id (CASCADE on delete) |
+| expires_on | DATE | NULL | Last day it can be used. NULL = never expires |
+| created_at | DATETIME | - | When the row was added |
+
+**Indexes:** PRIMARY KEY (`id`), INDEX `idx_extra_credits_account` (`account_id`, `expires_on`)
+
+---
+
 ## Table: calendars
 
 Core configuration for each scheduling calendar.
@@ -169,7 +184,7 @@ Core configuration for each scheduling calendar.
 | end_date | DATE | NULL | Calendar end date. Max 360 days from start |
 | exclude_weekends | TINYINT(1) | 0 | 1 = hide Saturday/Sunday columns |
 | date_filter_mode | VARCHAR(10) | 'all' | "all" (no filter), "only" (show selected), "except" (hide selected) |
-| date_filter_dates | TEXT | NULL | JSON array of YYYY-MM-DD strings selected by organiser |
+| date_filter_dates | TEXT | NULL | JSON array of YYYY-MM-DD strings selected by organiser. Answers on hidden days are removed |
 | is_private | TINYINT(1) | 0 | 0=open, 1=hidden, 2=blind. Controls roster visibility |
 | start_month | CHAR(7) | NULL | YYYY-MM for start_date (query optimisation) |
 | end_month | CHAR(7) | NULL | YYYY-MM for end_date (query optimisation) |
@@ -191,7 +206,7 @@ Core configuration for each scheduling calendar.
 | show_organiser_marks | TINYINT(1) | 1 | Open calendars: 1 = the organiser's answers show as a coloured left edge on everyone's slots, 0 = hidden. The organiser changes it in Calendar settings (`set_organiser_marks`). Migration 010 |
 | null_color | CHAR(7) | NULL | Availability calendars: `#rrggbb` fill for slots nobody has answered, one of five greys (`#000000`, `#404040`, `#808080`, `#bfbfbf`, `#ffffff`), NULL = the default light grey (`#bfbfbf`). NULL on booking calendars. Migration 012 |
 | default_status | TINYINT UNSIGNED | NULL | Availability calendars: 1..N status option every slot starts on (the create page's **Default option** checkbox), NULL = slots start un-answered. NULL on booking calendars. Migration 013 |
-| paid_extra | TINYINT(1) | 0 | 1 = made or extended with an extra calendar, so it uses no free place. Migration 019 |
+| paid_extra | TINYINT(1) | 0 | 1 = made or extended with an extra calendar, so it uses no free or pass place and can be exported. Migration 019 |
 
 **Indexes:**
 - PRIMARY KEY (`id`)
@@ -498,3 +513,13 @@ Per-IP request throttling.
 - Access emoji hourly caps use `aw{YYYYMMDDHH}` (wrong picks, default 20/hour) and `nf{YYYYMMDDHH}` (unknown calendar/Hub codes, default 30/hour)
 - Known race condition on concurrent upserts (acceptable at current scale)
 - Pruned by cleanup.php (default: entries older than 60 minutes)
+
+---
+
+## site_config JSON
+
+`site_config.config_json` holds the Admin > Setup values.
+
+- `paid`: `enabled`, `free_calendars`, `paid_days`, `pass_months`, `grace_days`, `credit_days`, `free_hubs`, `pass_hubs`, `pass_calendars`, the `extra`, `pass` and `tip` products, and `points` (`free`, `extra`, `pass`: `[{text, show}]`)
+- `server_backup`: `enabled` and `keep_days` (1-30)
+- `retention`, `slots`, `options`, `dates` and the other Setup sections

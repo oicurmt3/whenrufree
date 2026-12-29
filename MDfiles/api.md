@@ -10,6 +10,7 @@ Concise endpoint list for `api.php?action=...&c=TOKEN`. Endpoints are in `api.ph
 - Everything except `csrf_token`, `diag`, `get_site_config`, `account_*`, `oauth_*` and `admin_*` needs a signed-in account with a username and profile name (401 `ACCOUNT_REQUIRED`, 403 `ACCOUNT_SETUP`)
 - Calendars / Hubs with an access emoji: the organiser, people with a name on the calendar and accounts that picked it before pass; others add `X-Access-Grant` (grants from `access_check`, comma-separated, max 3) or get 403 `ACCESS_REQUIRED`
 - Block: a person the organiser has blocked on a calendar is refused everywhere on it (403 `BLOCKED`); their answers are left out of views and Best Match
+- Finished calendars (`end_date` before today in UTC-12): `save`, `reset_user`, `reset_all`, `choose_slot`, `set_bookings_closed`, `save_date_filter`, `save_rank_sort`, `save_organiser_message`, `set_organiser_marks` and `set_access_emoji` answer 403 `CALENDAR_FINISHED`
 
 ## Endpoints
 
@@ -24,12 +25,14 @@ Role column: "joined" = the account has a name on the calendar; "organiser" = th
 | `account_logout` | POST | CSRF | - | Sign out on this device |
 | `account_methods` | GET | Account | - | List Google / Facebook / passkey methods |
 | `account_remove_method` | POST | Account | - | Remove one method (`type`, `id`); never the last |
-| `account_memberships` | GET | Account | - | Calendars and Hubs for the profile page; organiser rows add `created_at`, `booking`, `access_emoji`, `access_hub` |
+| `account_memberships` | GET | Account | - | Calendars and Hubs for the profile page; organiser rows add `created_at`, `booking`, `access_emoji`, `access_hub`, `can_export`; organised Hubs and the reply itself add `can_export` |
 | `account_delete_preview` | GET | Account | - | What deleting the account would remove |
 | `account_delete` | POST | Account | - | Delete account and everything it owns (`confirm` = username) |
 | `account_leave_calendar` | POST | Account | joined | Remove your own name and choices from `c`; the calendar stays |
 | `account_delete_calendar` | POST | Account | organiser | Delete `c` for everyone (organiser-audience reports go too; reports about you stay) |
-| `account_plan` | GET | - | - | Free limits, what is on sale and, when signed in, this account's pass, extra calendars and running count; `{enabled: false}` while payments are off |
+| `account_delete_hub` | POST | Account | Hub organiser | Delete `g`; its calendars are detached |
+| `export_results` | POST | Account | organiser | CSV of results (`scope` = `calendar` with `calendar`, `hub` with `hub`, or `all`); returns `filename`, `csv`, `calendars`, `skipped` |
+| `account_plan` | GET | - | - | Limits, card bullets, what is on sale and, when signed in, this account's pass, extra calendars and use-by date, running calendars and Hubs used; `{enabled: false}` while payments are off |
 | `stripe_webhook` | POST | Stripe signature | - | Stripe payment notice; no sign-in or CSRF. Setup: `stripe-setup.md` |
 | `account_app_link_mint` | POST | Account | - | One-time code that hands this sign-in to the Android app (5 minutes) |
 | `account_app_link_exchange` | POST | - | - | App trades `code` for a session token; no CSRF |
@@ -46,35 +49,35 @@ Role column: "joined" = the account has a name on the calendar; "organiser" = th
 | `report_user` | POST | Account | joined | Report someone (`user_id`, `reason`, optional `details`) to the organiser, or to the WhenRUFree admin when the report is about the organiser |
 | `calendar_reports` | GET | Account | organiser | Open member reports for this calendar, with who reported |
 | `decide_calendar_report` | POST | Account | organiser | `report_id` + `decision` dismiss / block / remove / escalate |
-| `calendar_meta` | GET | Account | - | Calendar config + `account: {profile_name, me, claimable}`, `hide_names`, `names_private`, `null_color`, `default_status`, `organiser_marks`, `max_end_date`, `reports_available`, `open_reports` |
-| `group_meta` | GET | Account | - | Hub listing (`g` param, not `c`) with `organiser_name`, `is_organiser`, `claimable`, `allow_member_calendars`, `add_policy_available` |
-| `create_group` | POST | Account | - | Create Hub (optional `organiser_name`, `access_emoji`, `allow_member_calendars`; adds stay organiser-only unless `allow_member_calendars` is sent) |
+| `calendar_meta` | GET | Account | - | Calendar config + `account: {profile_name, me, claimable}`, `hide_names`, `names_private`, `null_color`, `default_status`, `organiser_marks`, `max_end_date`, `finished`, `finished_before`, `can_export`, `reports_available`, `open_reports` |
+| `group_meta` | GET | Account | - | Hub listing (`g` param, not `c`) with `organiser_name`, `is_organiser`, `claimable`, `allow_member_calendars`, `add_policy_available`, `plan_covered`, `plan_full`, `can_export` |
+| `create_group` | POST | Account | - | Create Hub (optional `organiser_name`, `access_emoji`, `allow_member_calendars`; adds stay organiser-only unless `allow_member_calendars` is sent); 403 `PLAN_HUBS` over the plan's Hub limit |
 | `set_group_add_policy` | POST | Account | Hub organiser | Who may add calendars: `allow` 1 = anyone with the link, 0 (default) = organiser only |
 | `set_group_title` | POST | Account | Hub organiser | Rename the Hub (`title`, 1-80 characters; whitespace collapsed, `<`/`>` stripped) |
 | `claim_hub` | POST | Account | - | Claim an old Hub once with its organiser PIN (`g`, `pin`) |
-| `add_calendar_to_group` | POST | Account | organiser | Attach calendar to Hub; 403 `HUB_ADDS_CLOSED` unless the Hub organiser or `allow_member_calendars` is on |
+| `add_calendar_to_group` | POST | Account | organiser | Attach calendar to Hub; 403 `HUB_ADDS_CLOSED` unless the Hub organiser or `allow_member_calendars` is on; 403 `PLAN_PASS_FULL` when the Hub's pass is full |
 | `remove_calendar_from_group` | POST | Account | organiser or Hub organiser | Detach calendar from Hub |
 | `users` | GET | Account | - | List names (`mine`, `claimable`, `blocked` for the organiser) + `total`, `names_hidden` |
 | `availability` | GET | Account | - | Read availability (from/to params); blocked people left out |
-| `create_calendar` | POST | Account | - | Create calendar; the account is organiser (optional `admin_name`, `group_token`, `hide_names`, `null_color`, `default_status`); with `group_token` the Hub add policy applies |
+| `create_calendar` | POST | Account | - | Create calendar; the account is organiser (optional `admin_name`, `group_token`, `hide_names`, `null_color`, `default_status`); with `group_token` the Hub add policy applies; 403 `PLAN_PASS_FULL` when the pass is full |
 | `join_calendar` | POST | Account | - | Join with the profile name or a per-calendar `display_name` |
 | `rename_user` | POST | Account | joined (self) / organiser | Rename (`display_name`, or `use_profile` for yourself) |
 | `claim_name` | POST | Account | - | Claim an old name once with its PIN (`user_id`, `pin`) |
-| `save` | POST | Account | joined (self) / organiser | Save availability changes (booking calendars: capacity checks, returns `rejected`) |
+| `save` | POST | Account | joined (self) / organiser | Save availability changes (days hidden by the date filter are ignored; booking calendars: capacity checks, returns `rejected`) |
 | `reset_user` | POST | Account | joined (self) / organiser | Delete user's availability |
 | `reset_all` | POST | Account | organiser | Delete ALL availability |
-| `save_date_filter` | POST | Account | organiser | Update date filter selections |
+| `save_date_filter` | POST | Account | organiser | Update date filter selections; deletes answers on newly hidden days (`confirm_remove` 1 when others have joined). Returns `dates`, `removed_days` |
 | `save_rank_sort` | POST | Account | organiser | Set score/date sort order |
 | `save_organiser_message` | POST | Account | organiser | Update organiser note |
-| `choose_slot` | POST | Account | organiser | Lock in date+slot (freeze) |
+| `choose_slot` | POST | Account | organiser | Lock in date+slot (freeze); not on a hidden day |
 | `unchoose_slot` | POST | Account | organiser | Reopen frozen calendar |
 | `set_bookings_closed` | POST | Account | organiser | Close (`closed` 1) or reopen (0) bookings on a booking calendar |
-| `update_calendar_details` | POST | Account | organiser | Change the title and/or move the last date later (`title`, `end_date`; up to `max_end_date`) |
+| `update_calendar_details` | POST | Account | organiser | Change the title and/or move the last date later (`title`, `end_date`; up to `max_end_date`); a finished calendar can only be extended to `finished_before` or later |
 | `set_organiser_marks` | POST | Account | organiser | Show (`on` 1) or hide (0) your answers as a coloured slot edge on Open calendars (migration 010) |
 | `admin_login` | POST | CSRF | - | WhenRUFree admin login |
 | `admin_login_account` | POST | CSRF + account | - | WhenRUFree admin session for an account listed in `admin.account_ids` |
-| `admin_get_config` | GET | WhenRUFree admin | super | Setup form, including Stripe links; never the webhook secret |
-| `admin_save_config` | POST | WhenRUFree admin | super | Save Setup, including payment settings |
+| `admin_get_config` | GET | WhenRUFree admin | super | Setup form, including Stripe links, plan limits, bullet points with defaults, `server_backup` and `backup_status`; never the webhook secret |
+| `admin_save_config` | POST | WhenRUFree admin | super | Save Setup, including payment settings, plan bullets and `server_backup` |
 | `admin_calendars` | GET | WhenRUFree admin | super | List all calendars (includes optional Hub fields) |
 | `admin_set_permanent` | POST | WhenRUFree admin | super | Toggle never_expires |
 | `admin_delete_calendar` | POST | WhenRUFree admin | super | Delete calendar |
@@ -89,7 +92,7 @@ Role column: "joined" = the account has a name on the calendar; "organiser" = th
 | `admin_set_access_emoji` | POST | WhenRUFree admin | super | Remove a calendar's or Hub's emoji (`kind`, `id`) |
 | `admin_accounts` | GET | WhenRUFree admin | super | Account totals and list (optional `q` username prefix) |
 | `admin_delete_account` | POST | WhenRUFree admin | super | Delete an account (`account_id`) |
-| `admin_set_plan` | POST | WhenRUFree admin | super | Set an account's pass end date and extra calendars (`account_id`, `pass_until`, `extra_credits`) |
+| `admin_set_plan` | POST | WhenRUFree admin | super | Set an account's pass end date and extra calendars (`account_id`, `pass_until`, `extra_credits`); new credits get an expiry while payments are on |
 | `admin_test_users` | GET | WhenRUFree admin | super | Test users created from the panel (migration 015) |
 | `admin_create_test_user` | POST | WhenRUFree admin | super | Create test users (`username`, `display_name`, optional `count` 1-10) |
 | `admin_delete_test_users` | POST | WhenRUFree admin | super | Delete every test user |
@@ -107,9 +110,9 @@ Role column: "joined" = the account has a name on the calendar; "organiser" = th
 | 200 | Success |
 | 400 | Validation error (`USERNAME_INVALID`, `USERNAME_RESERVED`, `NAME_INVALID`, `CONFIRM_MISMATCH`) |
 | 401 | Not signed in (`ACCOUNT_REQUIRED`), wrong old PIN when claiming, or wrong access emoji (`ACCESS_WRONG`, with `attempts_left`) |
-| 403 | Account setup unfinished (`ACCOUNT_SETUP`), not joined (`NOT_JOINED`), account admin sign-in off or not allowed (`ADMIN_ACCOUNT_OFF`, `NOT_ADMIN`), CSRF failure or insufficient role, calendar frozen, bookings closed (`BOOKINGS_CLOSED`), access emoji needed (`ACCESS_REQUIRED`, `HUB_ACCESS_REQUIRED`), or blocked (`BLOCKED`) |
+| 403 | Account setup unfinished (`ACCOUNT_SETUP`), not joined (`NOT_JOINED`), account admin sign-in off or not allowed (`ADMIN_ACCOUNT_OFF`, `NOT_ADMIN`), CSRF failure or insufficient role, calendar frozen, calendar finished (`CALENDAR_FINISHED`), plan limits (`PLAN_*`), export not on this plan (`EXPORT_PLAN`), bookings closed (`BOOKINGS_CLOSED`), access emoji needed (`ACCESS_REQUIRED`, `HUB_ACCESS_REQUIRED`), or blocked (`BLOCKED`) |
 | 404 | Calendar/user/action not found, person not on this calendar, or passkey not linked to any account (`NO_PASSKEY`) |
-| 409 | `ALREADY_JOINED`, `NAME_TAKEN`, `USERNAME_TAKEN`, `ALREADY_CLAIMED`, `LAST_METHOD`, `PASSKEY_EXISTS`, `PASSKEY_LIMIT`, `ALREADY_REPORTED` |
+| 409 | `ALREADY_JOINED`, `NAME_TAKEN`, `USERNAME_TAKEN`, `ALREADY_CLAIMED`, `LAST_METHOD`, `PASSKEY_EXISTS`, `PASSKEY_LIMIT`, `ALREADY_REPORTED`, `CALENDAR_DECIDED`, `FILTER_CONFIRM` |
 | 410 | A report's person has already left the calendar (dismiss it instead of blocking or removing) |
 | 429 | Rate limited, old name / Hub locked after wrong PINs (`ACCOUNT_LOCKED`), too many wrong emoji picks (`ACCESS_LOCKED`), or too many unknown codes |
 | 500 | Server misconfiguration (e.g. missing `accounts.pepper`) |
@@ -118,7 +121,7 @@ Role column: "joined" = the account has a name on the calendar; "organiser" = th
 ## Data Conventions
 
 - Calendar token: `?c=TOKEN` on all calendar-scoped requests
-- Hub token: `?g=TOKEN` on `group_meta`, `claim_hub`, Hub emoji calls, and Hub pages
+- Hub token: `?g=TOKEN` on `group_meta`, `claim_hub`, `account_delete_hub`, Hub emoji calls, and Hub pages
 - Dates: YYYY-MM-DD strings
 - Availability status: integer (0=null/clear, 1..N=status option)
 - Roles: "organiser" (the creator/manager; stored as the database role `admin`) or "member" (participant)

@@ -97,6 +97,16 @@
 
     <div class="faq-item">
       <div class="faq-question">
+        How do I delete my Hub?
+        <span class="material-symbols-outlined faq-icon">expand_more</span>
+      </div>
+      <div class="faq-answer">
+        <p>On your <a href="account.html">profile page</a>, tap the red delete button beside the Hub and confirm. The calendars in it are kept and still work at their own links.</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">
         I lost my Hub link &mdash; can you recover it?
         <span class="material-symbols-outlined faq-icon">expand_more</span>
       </div>
@@ -193,7 +203,7 @@
       </div>
       <div class="feature-card">
         <h4><span class="material-symbols-outlined">settings</span> Change title, add dates</h4>
-        <p>In Settings (gear) on the calendar, fix the title or move the last date later. Everyone's answers are kept.</p>
+        <p>In Settings (gear) on the calendar, fix the title or move the last date later. Everyone's answers are kept. If the calendar has finished, tap <b>Extend end date</b> to open it again.</p>
       </div>
       <div class="feature-card">
         <h4><span class="material-symbols-outlined">delete</span> Delete calendar</h4>
@@ -386,7 +396,8 @@
       <div class="faq-answer">
         <p>A calendar is deleted automatically once its last date was more than <span class="js-retention-days" data-default="40">40</span> days ago
         and nobody has saved for <span class="js-retention-days" data-default="40">40</span> days. It is never deleted automatically before its last date.
-        Export any results you want to keep before then.</p>
+        WhenRUFree does not keep backups for you, so save anything you want to keep.</p>
+        <p>Once its last date has passed everywhere, a calendar is finished and becomes view only for everyone. The organiser can tap <b>Extend end date</b> to add more days and open it again, if the calendar still has room. Otherwise they can tap <b>Make a new calendar like this</b>.</p>
         <p>Hubs with no activity for <span class="js-hub-retention-days">40</span> days are deleted too, but not while a calendar in them still has dates to come. The calendars in a deleted Hub are not deleted with it.</p>
         <p class="js-plans-link hide">A current 360 Hub pass, and the <span class="js-grace-days">30</span> days after it ends, keeps the calendars and Hubs it covers.</p>
       </div>
@@ -394,11 +405,22 @@
     
     <div class="faq-item">
       <div class="faq-question">
+        Can I export my results?
+        <span class="material-symbols-outlined faq-icon">expand_more</span>
+      </div>
+      <div class="faq-answer">
+        <p>WhenRUFree does not keep backups for you, so save anything you want to keep. <b>Export results</b> downloads a spreadsheet (CSV) of the results for one calendar, all your calendars, or the ones you organise in a Hub. Find it on your profile page, in the calendar's <b>Settings</b> and in a Hub's <b>Settings</b>. Blind calendars export totals only. In the Android app, open the website in your browser to export.</p>
+        <p class="js-plans-link hide">While plans are on sale, export comes with the calendars you paid for as an extra calendar, and with a 360 Hub pass for as long as it runs and <span class="js-grace-days">30</span> days after.</p>
+      </div>
+    </div>
+
+    <div class="faq-item">
+      <div class="faq-question">
         Can I edit the calendar settings after creation?
         <span class="material-symbols-outlined faq-icon">expand_more</span>
       </div>
       <div class="faq-answer">
-        <p>Some of them. In <b>Settings</b> (gear) the organiser can change the title and move the last date later. If the calendar is decided, reopen it before adding dates.</p>
+        <p>Some of them. In <b>Settings</b> (gear) the organiser can change the title and move the last date later. If the calendar is decided, reopen it before adding dates. A finished calendar can only have its last date extended.</p>
         <p>The first date, slots, options, default option, un-answered colour, privacy mode and booking settings are fixed. To change those, copy the calendar from your profile page and create a new one.</p>
         <p>The organiser can also change the access emoji, their coloured edge, their message, which dates are shown and which Hub it is in.</p>
       </div>
@@ -445,7 +467,7 @@
           <li><b><span class="material-symbols-outlined icon-inline">event_available</span> Only chosen</b> - Participants see only the dates the organiser switches on. After creating the calendar, the organiser taps date headers to show or hide each date.</li>
           <li><b><span class="material-symbols-outlined icon-inline">event_busy</span> All except</b> - Participants see all dates except the ones the organiser switches off. Useful for blocking out dates that are already taken.</li>
         </ul>
-        <p>The organiser always sees all dates so they can manage their selections. Dates participants can see stay bright, hidden dates are dimmed and marked with a crossed-out eye. A line above the dates shows how many dates participants can see. Date filter changes auto-save to the server.</p>
+        <p>The organiser always sees all dates so they can manage their selections. Dates participants can see stay bright, hidden dates are dimmed and marked with a crossed-out eye. A line above the dates shows how many dates participants can see. Each change is saved straight away. Hiding a date deletes everyone's answers or bookings for that day, so you are asked to confirm first once other people have joined. Showing it again does not bring them back. Days can't be changed once a calendar is decided or finished.</p>
       </div>
     </div>
     
@@ -549,7 +571,7 @@
         <span class="material-symbols-outlined faq-icon">expand_more</span>
       </div>
       <div class="faq-answer">
-        <p>Yes, for joining and for running up to <span class="js-free-calendars">3</span> calendars at once, each ending within <span class="js-max-days">90</span> days of today. When a calendar finishes, its place is free again. People who only vote never need to pay.</p>
+        <p>Yes, for joining and for running up to <span class="js-free-calendars">3</span> <span data-one="calendar">calendars</span> at once, each ending within <span class="js-max-days">90</span> days of today. When a calendar finishes, its place is free again. You can also organise up to <span class="js-free-hubs">1</span> <span data-one="Hub" data-many="Hubs">Hub</span>. People who only vote never need to pay.</p>
       </div>
     </div>
 
@@ -559,7 +581,7 @@
         <span class="material-symbols-outlined faq-icon">expand_more</span>
       </div>
       <div class="faq-answer">
-        <p>An <b>extra calendar</b> (<span class="js-price-extra">A$5</span> once) for one more calendar, or dates up to <span class="js-paid-days">360</span> days ahead. A <b>360 Hub pass</b> (<span class="js-price-pass">A$29</span> for <span class="js-pass-months">12</span> months, no auto-renewal) covers every calendar you organise and every calendar in your Hubs. You can also leave a tip. See the <a href="plans.html">Plans</a> page. You pay on Stripe's website.</p>
+        <p>An <b>extra calendar</b> (<span class="js-price-extra">A$5</span> once) for one more calendar, or dates up to <span class="js-paid-days">360</span> days ahead, to use within <span class="js-credit-days">30</span> <span data-one="day">days</span> of buying. A <b>360 Hub pass</b> (<span class="js-price-pass">A$29</span> for <span class="js-pass-months">12</span> months, no auto-renewal) covers up to <span class="js-pass-calendars">50</span> <span data-one="calendar">calendars</span> running at once across up to <span class="js-pass-hubs">10</span> <span data-one="Hub">Hubs</span>, whoever made those calendars. Both let you export results to a spreadsheet. You can also leave a tip. See the <a href="plans.html">Plans</a> page. You pay on Stripe's website.</p>
       </div>
     </div>
 
@@ -632,6 +654,6 @@
       <a class="btn btn-ghost btn-small js-back" href="index.html" style="text-decoration:none;">&lt;- Back</a>
     </div>
   </div>
-  <script src="page-ui.js?v=20261229k"></script>
+  <script src="page-ui.js?v=20261229m"></script>
 </body>
 </html>

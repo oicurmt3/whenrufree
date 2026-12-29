@@ -18,7 +18,7 @@ index.html  ----POST----->  api.php?action=create_calendar
 calendar.html <--GET----    users, availability, api_rate_limit)
   calendar-*.js (6 files)     |
   calendar.css                |
-                           cleanup.php (cron, daily)
+                           cleanup.php (cron, weekly on live)
 account.html
   account.js, save-kit.js  Google / Facebook (oauth_start -> provider
 every page:                  -> oauth_google / oauth_facebook)
@@ -99,6 +99,8 @@ When an organiser locks in a date+slot, the calendar enters a "frozen" state. Th
 | `includes/members.php` | Block and private names: `membersGate()`, `membersCalendarBlocked()`, `membersNamesHidden()` (see below) |
 | `includes/app_link.php` | One-time codes that hand a browser sign-in to the Android app: `appLinkMint()`, `appLinkExchange()` (see `app-link.html`) |
 | `includes/plans.php` | Free limits, extra calendars, 360 Hub pass and Stripe notices: `plansEnabled()`, `planStatus()`, `planDecide()`, `planRecordCheckout()` (see below) |
+| `includes/export.php` | CSV results export: `exportAccess()`, `exportBuild()` |
+| `includes/db_backup.php` | Site owner backups run by `cleanup.php`: `dbBackupRun()`, `dbBackupStatus()` |
 | `includes/reports.php` | Reports: `reportReasons()`, `reportAudienceFor()` (who decides), `reportCreate()`, `reportList()` (WhenRUFree admin), `reportListForOrganiser()`, `reportsOpenCount*()`, `reportRecentId()` (dedupe + cooldown), `reportClose()`, `reportEscalate()`, `reportsDeleteForCalendar()` (see below) |
 
 Each include declares `strict_types=1`, like `api.php`. `logSecurityEvent()` writes to `grape_private/logs/` next to the webroot (the path is relative to `includes/`, so it uses `dirname(__DIR__)`).
@@ -164,7 +166,7 @@ Hub create and view page. Post-create save panel (copy, download, share, email, 
 
 ### cleanup.php (~490 lines)
 
-CLI-only cron script. Operations include:
+CLI-only cron script. Before anything else it makes the server backup and stops if that fails, then removes expired extra calendars. Operations include:
 1. Delete calendars inactive for N days (Admin Setup or config; default 40) whose `end_date` also passed more than N days ago, so nothing is deleted before its event. Rows without an `end_date` go by activity only. Respects `never_expires`.
 2. Delete Hubs inactive for M days (separate `hub_inactive_days`; default follows calendar setting), unless a calendar in the Hub still has dates to come. Respects Hub `never_expires`; detaches child calendars.
 3. Delete expired old PIN user sessions (skipped if the table is gone)
@@ -183,8 +185,8 @@ The inactivity default is 40 days everywhere (cleanup.php, admin Setup and `admi
 
 - Admin > Setup sets the limits the create page uses. Slots have no ceiling, options stop at 5 (`STATUS_OPTIONS_MAX`) and the date range at 360 days (`DATE_RANGE_MAX_DAYS`), both in `includes/data.php` and applied by `admin_save_config`, `get_site_config` and `create_calendar`.
 - Do not raise the option limit on its own: the calendar page (`normaliseStatusOptions()`), the status colours and `save` all assume 1-5, and a calendar with more falls back to Yes / Maybe / No.
-- Help and legal pages show the live numbers through `page-ui.js` classes (`.js-max-slots`, `.js-max-options`, `.js-max-days`, `.js-retention-days`, `.js-hub-retention-days`, `.js-free-calendars`, `.js-paid-days`, `.js-pass-months`, `.js-grace-days`, `.js-price-extra`, `.js-price-pass`). Use those instead of typing a number.
-- Admin > Setup > Payments sets the on/off switch, free calendars, paid days ahead, pass months, grace days, displayed prices and Stripe links. Free calendars still end within Max range. `admin_get_config` returns those fields to the admin panel only. Public `get_site_config` returns the numbers and displayed prices, never the Stripe links or the webhook secret. Until Payments is saved in Admin, links and the on/off flag still come from `config.php`. The webhook secret always stays in `config.php`.
+- Help and legal pages show the live numbers through `page-ui.js` classes (`.js-max-slots`, `.js-max-options`, `.js-max-days`, `.js-retention-days`, `.js-hub-retention-days`, `.js-free-calendars`, `.js-paid-days`, `.js-pass-months`, `.js-free-days`, `.js-grace-days`, `.js-credit-days`, `.js-free-hubs`, `.js-pass-hubs`, `.js-pass-calendars`, `.js-price-extra`, `.js-price-pass`). Use those instead of typing a number. Follow one with `<span data-one="calendar">calendars</span>` where the noun should turn singular.
+- Admin > Setup > Payments sets the on/off switch, free calendars, paid days ahead, pass months, grace days, Hub and pass limits, extra calendar expiry, card bullets, displayed prices and Stripe links. Free calendars still end within Max range. `admin_get_config` returns those fields to the admin panel only. Public `get_site_config` returns the numbers and displayed prices, never the Stripe links or the webhook secret. Until Payments is saved in Admin, links and the on/off flag still come from `config.php`. The webhook secret always stays in `config.php`.
 - Template cards in `ideas.html` are read by `ideas.js`, so slot and option chips must follow the create form's rule: letters, numbers, spaces, apostrophes and hyphens, 20 characters at most.
 
 ## Common Tasks
@@ -250,6 +252,7 @@ See the "Adding a Category" Word document. Two files: `CATEGORY_META` in calenda
 - Open contribution is opt-in: a new Hub starts closed, so only the Hub organiser adds calendars. `groups.allow_member_calendars` (migration 017, default 0) is flipped by `set_group_add_policy` from **Hub settings**; when it is 1, anyone signed in with the link can add their own calendar or create one via `index.html?g=TOKEN`. `requireHubAddAllowed()` in `includes/hubs.php` refuses everyone else with 403 `HUB_ADDS_CLOSED` on both `add_calendar_to_group` and `create_calendar?group_token=`, before capacity/rate-limit bookkeeping. Until migration 017 runs, `hubAddPolicyColumnReady()` is false and Hubs stay closed.
 - Attach existing calendar: calendar organiser only, from the calendar page Hub bar (`add_calendar_to_group`), the Hub page **Add one of my calendars** picker, or the profile page **Hub** button.
 - Remove from Hub: Hub organiser or calendar organiser (`remove_calendar_from_group`); `group_meta` returns `can_remove` per calendar.
+- Delete a Hub: its organiser from the profile page (`account_delete_hub`). Calendars are detached.
 - `go/index.html`: Calendar/Hub toggle; accepts code or full URL (`normalizeLinkInput` prepends `https://` when needed).
 - Hub rate limits in `includes/hubs.php`: max 50 calendars/Hub; 5 adds/IP/Hub/hour; 15 adds/IP/hour global (override via `config.php` `hub_limits`).
 
@@ -331,16 +334,40 @@ See the "Adding a Category" Word document. Two files: `CATEGORY_META` in calenda
 
 ## Built: Paid plans
 
-Payments are on. Free use is the Admin free-calendar count (currently 2) and Max range from today. Migration 019 has run. After Admin > Setup > Payments is saved, that saved block wins for the on/off switch, numbers, prices and links. The webhook secret always stays in `config.php` and is never returned by `get_site_config` or shown in Admin. Terms and Privacy wording is published. While payments are on, the home header (`#plansHeadLink`) shows Upgrade, or 360 Hub when that account has a current pass. The full Free, Extra calendar and 360 Hub `plan-grid` sits above the create form (`#plansPromo`). The X (`#plansPromoClose`) hides that grid for the rest of the tab (`sessionStorage` `wruf_plans_promo_hidden`). The home buy buttons open `plans.html`. The quiet link above Create (`#plansNearCreate`), the Plans card at the top of the signed-in profile (`#planCard`), and the organiser line under a Hub title (`#hubPlanLine`) stay as well. Buying stays on `plans.html`. Guide and FAQ plan notes, and all of those Plans links, stay hidden while payments are off and in the Android app. Full Stripe setup: `stripe-setup.md`. Short list: `deployment.md`, "Switching payments on". Saved Payment Links must be the bare `https://buy.stripe.com/...` address; the site adds `client_reference_id`. The webhook payload must be Snapshot, not Thin. After any `config.php` edit, check `get_site_config` still returns JSON.
+Payments are on. Free use is the Admin free-calendar count (currently 2) and Max range from today. Migration 019 has run. After Admin > Setup > Payments is saved, that saved block wins for the on/off switch, numbers, prices and links. The webhook secret always stays in `config.php` and is never returned by `get_site_config` or shown in Admin. Terms and Privacy wording is published. While payments are on, the home header (`#plansHeadLink`) shows Upgrade, or 360 Hub when that account has a current pass. The Free, Extra calendar and 360 Hub `plan-grid` sits above the create form in a compact pale green "Plans" panel (`#plansPromo`), with its X in the panel header. The X (`#plansPromoClose`) hides that grid for the rest of the tab (`sessionStorage` `wruf_plans_promo_hidden`). The home buy buttons open `plans.html`. The quiet link above Create (`#plansNearCreate`), the Plans card at the top of the signed-in profile (`#planCard`), and the organiser line under a Hub title (`#hubPlanLine`) stay as well. Buying stays on `plans.html`. Guide and FAQ plan notes, and all of those Plans links, stay hidden while payments are off and in the Android app. Full Stripe setup: `stripe-setup.md`. Short list: `deployment.md`, "Switching payments on". Saved Payment Links must be the bare `https://buy.stripe.com/...` address; the site adds `client_reference_id`. The webhook payload must be Snapshot, not Thin. After any `config.php` edit, check `get_site_config` still returns JSON.
 
 - **One decision:** `planDecide()` answers `covered`, `free`, `credit` or a refusal code, for both `create_calendar` and `update_calendar_details`. `planNeed()` in `index.js` repeats the rules only to explain them; change both together.
 - **Free place:** a calendar the account organises whose last date hasn't passed, without `paid_extra`, and not in a pass holder's Hub. "Today" is UTC+14, so nobody loses a day.
-- **Pass:** `accounts.pass_until`. Covers everything its holder organises and everything in their Hubs, even calendars other people made.
+- **Pass:** `accounts.pass_until`. Covers what its holder organises and what is in their Hubs, even calendars other people made, up to `pass_calendars` running at once. `planPassRunning()` counts them, leaving out `paid_extra`. `planRequirePassRoom()` runs in `create_calendar`, `add_calendar_to_group` and when a finished calendar is revived. `planLockStatus()` locks both accounts in id order.
+- **Hub limit:** `create_group` allows `free_hubs` (1) without a pass and `pass_hubs` (10) with one. Claiming an old Hub is not limited, and Hubs already made are kept.
+- **Extra calendar expiry:** `extra_credits` has one row per unused credit; `accounts.extra_credits` is kept equal to the count by `planSyncCredits()`. `planCreditsReady()` creates the table on first use outside a transaction (same as migration 020). Credits from before this, and any added while payments are off, have no expiry. `planSpendCredit()` uses the soonest-expiring. Expiry only runs while payments are on.
+- **More limits:** `PLAN_LIMITS` holds the default, minimum and maximum of `credit_days`, `free_hubs`, `pass_hubs` and `pass_calendars`. An Admin input with `data-plan-limit` is saved by `readPlanLimits()`.
+- **Card bullets:** defaults in `PLAN_POINTS`, saved in `site_config` `paid.points` as `{text, show}` in the same order. Bullets are shown exactly as Admin writes them. When a default changes, put the old wording in `PLAN_POINTS_OLD` so saved copies of it follow the new text. Add new bullets at the end of a plan's list. `admin_get_config` adds `default` to each bullet, shown as placeholder text.
 - **No double spending:** `planStatus(..., true)` locks the account row, and the credit is spent in the transaction that saves the calendar. A credit is never spent without `use_credit: 1`.
 - **Payments:** the buyer's account number travels as `client_reference_id`. `purchases.stripe_session` is unique, so a repeated notice does nothing. Notices are honoured while `enabled` is false.
 - **Clean-up:** `cleanup.php` protects passes for the grace days in Admin > Setup after they end (default 30, `PLAN_GRACE_DAYS`), whether or not payments are on. A new pass lasts the pass months in Admin > Setup (default 12).
 - **Android app:** `Account.inApp()` (copied in `page-ui.js`) looks for Android's WebView marker `; wv)`. Check it in the real app before switching payments on.
 - **Founding clubs:** set their pass date in Admin > Accounts on launch day, then turn Permanent off.
+
+## Built: Finished calendars and removing filtered days
+
+- **Finished:** `calendarFinished()` is true once `end_date` is before today in UTC-12 (`calendarFinishedBefore()`). `calendarFinishedGate()` in `api.php` refuses the listed writes with 403 `CALENDAR_FINISHED`; add any new calendar write action to that list. `calendarTouch()` updates `last_activity` only while a calendar is running, so joining or tidying a finished calendar doesn't delay deletion.
+- **Reopening:** `update_calendar_details` only accepts a later `end_date` at or after `finished_before` on a finished calendar.
+- **Browser:** `state.finished` drives `#finishedBanner` and hides the editing controls. Show past dates from `init()`.
+- **Removing days:** `save_date_filter` deletes answers on newly hidden days in one transaction. It needs `confirm_remove` = 1 when anyone else has joined. `calendarFilter()` / `calendarFilterHides()` read the filter on the server; `save` and `choose_slot` respect it. The page applies changes only after the server answers.
+
+## Built: Results export
+
+- `export_results` returns the CSV inside JSON, and `export.js` saves it. No import or undo delete, by design.
+- `exportAccess()` decides who may export. Only calendars the account organises are included. Any privacy mode other than Open or Hidden is exported as totals.
+- The Android app shows `ResultsExport.APP_NOTE` instead of download buttons.
+
+## Built: Server backups
+
+- `cleanup.php` calls `dbBackupRun()` first. It writes `db_YYYY-MM-DD.sql.gz` and copies of `config.php` to `/home/perthrel/whenrufree_backups`. A failed local backup stops the clean-up; a failed off-site copy is only recorded. Session and rate-limit tables are backed up empty.
+- Admin > Setup > Backups stores `server_backup` (`enabled`, `keep_days` 1-30) in `site_config`. It is not in `get_site_config`.
+- Encrypted copies need the `backup` block in `config.php`. Database copies use AES-256-GCM with `backup.key`. `config.php` is sealed with an RSA public key whose private key is protected by the owner's recovery password and travels with the file.
+- `tools/backup-tool.php` and `tools/copy-backups.ps1` stay on the owner's computer. Setup and restore: `deployment.md`.
 
 ## Built: Un-answered colour and the Default option
 

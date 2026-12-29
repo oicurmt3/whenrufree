@@ -149,11 +149,16 @@ The webhook secret always stays in `config.php`. It is never shown in Admin.
    - Paid calendars: days ahead
    - 360 Hub pass length (months)
    - Days after a pass ends before normal clean-up
+   - Days to use an extra calendar
+   - Hubs without a pass
+   - Hubs with a 360 Hub pass
+   - Calendars running with a 360 Hub pass
+   - Plan card bullet points: untick to hide one, or type new wording. Blank keeps the default shown in grey
    - Displayed prices, Stripe Payment Links and `plink_...` IDs for the extra calendar and the pass
    - The tip link and ID, or leave the tip link blank to hide tips
 5. Save.
 
-Until you save Payments in Admin, the links in `config.php` are used. After that save, Admin wins, including a blank tip link. The free-calendar count, paid days, pass months and grace days come from Admin (defaults 3, 360, 12 and 30). Free calendars still end within Max range.
+Until you save Payments in Admin, the links in `config.php` are used. After that save, Admin wins, including a blank tip link. The free-calendar count, paid days, pass months and grace days come from Admin (defaults 3, 360, 12 and 30). Free calendars still end within Max range. Extra calendars last 30 days, Hubs are limited to 1 without a pass, and a pass covers 10 Hubs and 50 running calendars unless changed. Bullet points can use placeholders such as `{free_calendars}`, `{paid_days}`, `{credit_days}` and `{pass_calendars}`; the full list is on that page.
 
 The status line says whether the paid-plan tables are ready, whether the webhook secret is set, and whether selling is on.
 

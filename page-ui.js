@@ -53,7 +53,15 @@ document.querySelectorAll('.js-back').forEach(function (control) {
         var value = parseInt((data.config[item[1]] || {})[item[2]], 10);
         if (!(value >= 0) || (item[2] !== 'grace_days' && !(value >= 1))) return;
         value = Math.min(value, item[3]);
-        document.querySelectorAll(item[0]).forEach(function (node) { node.textContent = String(value); });
+        document.querySelectorAll(item[0]).forEach(function (node) {
+          node.textContent = String(value);
+          // <span class="js-free-calendars">3</span> <span data-one="calendar">calendars</span>
+          var noun = node.nextElementSibling;
+          if (noun && noun.hasAttribute('data-one')) {
+            if (!noun.hasAttribute('data-many')) noun.setAttribute('data-many', noun.textContent);
+            noun.textContent = value === 1 ? noun.getAttribute('data-one') : noun.getAttribute('data-many');
+          }
+        });
       });
       LIVE_TEXT.forEach(function (item) {
         var value = String((data.config[item[1]] || {})[item[2]] || '').trim();

@@ -4,6 +4,28 @@ All notable changes to When RU Free, in reverse chronological order.
 
 ---
 
+## 2026-12-29 - Plan limits and calendar lifecycle
+
+- Unused extra calendars expire 30 days after they are bought unless Admin changes it. Credits bought before this never expire
+- With payments on, Free covers 1 Hub and a 360 Hub pass covers 10 Hubs and 50 calendars running at once. All three limits are in Admin > Setup
+- Organisers can delete their own Hub from the profile page; its calendars stay
+- Plan cards have new bullets for the limits and exports. Admin-edited bullets are kept
+- A calendar becomes view only once its last date has passed. **Extend end date** opens it again, or **Make a new calendar like this** starts a fresh one
+- Hiding a date with the date filter deletes everyone's answers for that day after a confirmation. Changes save straight away
+- Organisers can export results as a CSV for one calendar, all their calendars or a Hub. With payments on this is for extra calendars and pass holders; Blind calendars export totals
+- The cleanup job backs up the database and `config.php` to `/home/perthrel/whenrufree_backups`, with optional encrypted copies on Cloudflare R2, Google Drive, email and the owner's laptop. Admin > Setup > Backups controls it
+- Fixed the unused-account step of `cleanup.php`. Terms, Privacy, Guide and FAQ are updated
+
+---
+
+## 2026-12-29 - Smaller home plan panel and editable bullets
+
+- The home plan cards sit in a compact pale green **Plans** panel. Signed-out visitors can close it with the X
+- Admin > Setup > Payments can edit or hide each plan card bullet. The default wording shows as placeholder text
+- Fixed app messages say "1 calendar" when the free limit is 1
+
+---
+
 ## 2026-12-29 - Full home plan grid
 
 - The home page shows the same Free, Extra calendar and 360 Hub cards as the Plans page

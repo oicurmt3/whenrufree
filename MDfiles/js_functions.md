@@ -6,7 +6,7 @@ Complete catalogue of JavaScript functions across the When RU Free frontend.
 
 ## calendar-*.js (6 files, ~4,000 lines)
 
-The calendar page is split into six classic scripts that share global scope (no modules, no build step). `calendar.html` loads them after `passkey.js`, `account-core.js` and `emoji.js`, in this order. A later file may call functions from an earlier one at any time. Top-level code that runs at load (for example `els`, `debouncedRank`, listener wiring) may only use names from its own file or an earlier file. Never declare the same top-level name in two files.
+The calendar page is split into six classic scripts that share global scope (no modules, no build step). `calendar.html` loads them after `passkey.js`, `account-core.js`, `emoji.js` and `export.js`, in this order. A later file may call functions from an earlier one at any time. Top-level code that runs at load (for example `els`, `debouncedRank`, listener wiring) may only use names from its own file or an earlier file. Never declare the same top-level name in two files.
 
 | File | Contents |
 |------|----------|
@@ -113,6 +113,11 @@ The calendar page is split into six classic scripts that share global scope (no 
 | `updateSubmitButtonState()` | calendar-users.js:310 | Toggles submit button between "Save"/"Saved"/"Saving" states. |
 | `setLoading(isLoading, message)` | calendar-users.js:331 | Shows/hides loading overlay. |
 | `updateUserUI()` | calendar-users.js:613 | Shows/hides buttons based on whether you joined and your role. Hides submit when frozen. Your name is changed from your line in the People list (no toolbar button). |
+| `isCalendarFinished()` / `canExtendFinished()` | calendar-core.js | Whether the calendar is past its last date, and whether it has room for a later one. |
+| `handleCalendarFinished()` | calendar-core.js | A save was refused with `CALENDAR_FINISHED`: drops pending changes and reloads. |
+| `updateFinishedBanner()` | calendar-users.js | `#finishedBanner`: Extend end date, Make a new calendar like this, Export results and the backup note. Called from `updateUserUI()`. |
+| `makeCalendarLikeThis(event)` | calendar-users.js | Opens `index.html?copy=`, keeping the Hub when this account may add to it. |
+| `renderSettingsExport()` | calendar-users.js | The Export results button in Calendar settings. |
 | `updateSortToggleUI()` | calendar-rank.js:198 | Updates sort toggle active state. Visible for everyone who joined. |
 | `updateLimitToggleUI()` | calendar-rank.js:257 | Updates rank limit toggle active state. |
 | `updateOrganiserMessageUI()` | calendar-rank.js:308 | Shows/hides organiser message area. Editable for organiser, read-only for others. |
@@ -140,16 +145,19 @@ The calendar page is split into six classic scripts that share global scope (no 
 | `setDateFilterSaveStatus(status)` | calendar-core.js:288 | Updates the save status pill: unsaved/saving/saved. |
 | `isDateVisible(dateStr)` | calendar-grid.js:114 | Returns true if a date should be shown based on filter mode. Organiser always sees all. |
 | `isDateMarked(dateStr)` | calendar-grid.js:132 | Returns true if a date is in the dateFilterDates array. |
-| `toggleDateFilter(dateStr)` | calendar-grid.js:141 | Adds/removes a date from filter selections. Organiser only. |
-| `scheduleDateFilterSave()` | calendar-grid.js:164 | Debounced (1500ms) save of date filter to server. |
-| `saveDateFilterDates()` | calendar-grid.js:176 | Sends date filter selections to server via `save_date_filter`. |
-| `updateDateFilterIndicators()` | calendar-grid.js:204 | Updates visual highlights on day headers for filtered dates. |
+| `canEditDateFilter()` | calendar-core.js | Organiser of a filtered calendar that is neither decided nor finished. |
+| `toggleDateFilter(dateStr)` | calendar-grid.js | Shows a hidden date at once; hiding one opens `#removeDayModal` unless the organiser is alone. |
+| `queueDateFilter(dateStr, remove, confirmed)` / `saveDateFilterDay(...)` | calendar-grid.js | Saves filter changes one at a time with `save_date_filter` and applies only what the server stored. `FILTER_CONFIRM` opens the popup. |
+| `dropDayAnswers(day)` | calendar-grid.js | Forgets loaded and pending answers for a hidden day. |
+| `openRemoveDayModal()` / `closeRemoveDayModal()` / `setRemoveDayBusy()` / `confirmRemoveDay()` / `cancelRemoveDay()` | calendar-grid.js | The remove-day confirmation. Stays open with the error if saving fails; Escape cancels. |
+| `waitForDateFilter()` | calendar-grid.js | Holds `savePending()` and `chooseSlot()` until filter changes are saved. |
+| `updateDateFilterIndicators()` | calendar-grid.js:204 | Updates visual highlights on day headers for filtered dates and hides the toggle when days can't be changed. |
 
 ### Rankings and Analysis
 
 | Function | File:Line | Description |
 |----------|------|-------------|
-| `buildRankScores()` | calendar-rank.js:126 | Scores all date+slot combinations. Returns sorted array of `{dateStr, slotId, slotLabel, counts, score, details}`. |
+| `buildRankScores()` | calendar-rank.js:126 | Scores all date+slot combinations. Returns sorted array of `{dateStr, slotId, slotLabel, counts, score, details}`. Days hidden by the date filter are left out. |
 | `rankKey(item)` | calendar-rank.js:576 | Returns unique key for a rank item: `dateStr\nslotId`. |
 | `toggleRankExpand(key)` | calendar-rank.js:577 | Toggles expanded state for a rank card and re-renders. |
 | `renderRankings()` | calendar-rank.js:581 | Builds rank cards with roster, actions, and choose button. Pins chosen card when frozen. `canExpand` decides who gets View: anyone who may see the roster, plus the organiser on Blind calendars (buttons only, no names). |
@@ -164,7 +172,7 @@ The calendar page is split into six classic scripts that share global scope (no 
 | `isCalendarFrozen()` | calendar-rank.js:400 | Returns true if organiser has locked in a chosen date+slot. |
 | `canReopenCalendar()` | calendar-rank.js:408 | True when your name here is the organiser. |
 | `updateChosenBanner()` | calendar-rank.js:412 | Renders/removes the green "Decided" banner; Reopen shown when `canReopenCalendar()`. Called from `updateUserUI()`. |
-| `applyFrozenState()` | calendar-rank.js:476 | Adds `chosen-slot`/`frozen-slot` classes to grid. Dims non-chosen slots. |
+| `applyFrozenState()` | calendar-rank.js:476 | Adds `chosen-slot`/`frozen-slot` classes to grid. Dims non-chosen slots and refreshes the date filter toggles. |
 | `chooseSlot(dateStr, slotId)` | calendar-rank.js:508 | Sends `choose_slot` API call with confirmation dialog. Updates all UI. |
 | `unchooseSlot()` | calendar-rank.js:548 | Sends `unchoose_slot` API call with confirmation dialog. Reopens calendar. |
 
@@ -221,8 +229,8 @@ The calendar page is split into six classic scripts that share global scope (no 
 | `requireAccess(info)` | calendar-core.js:772 | Shows the blocking emoji popup (`AccessEmoji.gate`), posts `access_check` and saves the grant. Resolves false if the user leaves. |
 | `accessFetch(url, opts, extraHubToken)` | calendar-core.js:917 | `fetch` wrapper used by `apiGet`, `apiPost` and `postSave`: adds `X-Access-Grant`; on 403 `ACCESS_REQUIRED` clears stale grants, shows the popup and retries (max 3 tries). On 401/403 account errors and `BLOCKED` it hands over to `Account.handleApiError()` and never resolves (the page shows sign-in or the blocked panel). |
 | `applyAccessSettings(data)` / `loadAccessEmoji()` | calendar-users.js:496 | Organiser only: GET `access_settings` into `accessAvailable`, `accessEmoji`, `accessHubEmoji`. |
-| `openSettingsModal()` / `hideSettingsModal()` | calendar-users.js:739 | Organiser **Settings** window (`#settingsModal`, gear `#settingsBtn`, always shown to organisers): title and last date, **Show my answers on everyone's calendar** (`#settingsMarksField`, when `organiserMarksSettingShown()`), and emoji on/off/change via `AccessEmoji.field`, confirms, then POST `set_access_emoji` and stores the fresh grant. |
-| `renderSettingsDetails()` / `saveSettingsDetails()` | calendar-users.js:1128 | Title and last date in Calendar settings. Sends only what changed (`settingsDetailsChanges()`) to `update_calendar_details`, then redraws the heading and grid; unsaved answers stay in `state.pending`. `settingsEndHintText()` explains the limit. |
+| `openSettingsModal()` / `hideSettingsModal()` | calendar-users.js:739 | Organiser **Settings** window (`#settingsModal`, gear `#settingsBtn`, always shown to organisers): title and last date, **Show my answers on everyone's calendar** (`#settingsMarksField`, when `organiserMarksSettingShown()`), and emoji on/off/change via `AccessEmoji.field`, confirms, then POST `set_access_emoji` and stores the fresh grant. On a finished calendar only the last date and export are offered. |
+| `renderSettingsDetails()` / `saveSettingsDetails()` | calendar-users.js:1128 | Title and last date in Calendar settings. Sends only what changed (`settingsDetailsChanges()`) to `update_calendar_details`, then redraws the heading and grid; unsaved answers stay in `state.pending`. `settingsEndHintText()` explains the limit. Extending a finished calendar closes the window and reopens the calendar. |
 | `saveOrganiserMarks(input)` | calendar-users.js:798 | POST `set_organiser_marks` (`on` 1/0) from the settings tick box; sets `state.organiserMarks` and redraws; undoes the tick on error. |
 
 The header Share button adds `AccessEmoji.shareLine()` under the link when an emoji is set.
@@ -247,11 +255,11 @@ Active when `calendar_meta` has `slot_capacity` (`state.booking = {capacity, per
 | `bookingCardAction(dateStr, slotId)` | calendar-booking.js:256 | Book / Cancel buttons on the Bookings card: the same toggle, saved straight away. |
 | `queueBooking(userId, dateStr, slotId, status)` / `sendBooking(...)` | calendar-booking.js:279 | Organiser removal of someone else's booking, one at a time (`bk-busy` on the cell), then reloads availability. `NOT_JOINED` (your name was removed) calls `handleExpiredSession()`: toast "Your name is no longer on this calendar." and reload. |
 | `cancelMyBookings(auth)` | calendar-booking.js:329 | "Cancel my bookings": one confirm, then `reset_user`; clears pending changes. |
-| `bookingDates()` | calendar-booking.js:350 | Visible dates in order; past dates follow the Show/Hide past dates button. |
+| `bookingDates()` | calendar-booking.js:350 | Visible dates in order; past dates follow the Show/Hide past dates button and filtered-out days are skipped. |
 | `bookingRankCard(...)` / `bookingRoster(...)` | calendar-booking.js:370 | Booking rows built like normal Best Match cards: `.rank-card` header button (date - slot, summary, View/Hide pill) expanding to `.rank-actions` and a `.roster-inline` (name + booking tag, organiser remove x). Your own bookings get `.bk-card-mine`. |
 | `renderBookings()` | calendar-booking.js:494 | Bookings card: "N of M booked", organiser **Close bookings**, then Booked or Mine rows (`buildBookedRow`; Mine = only your own slots, including unsaved: Add / Download / Share (`bookingShareButton()`) / Cancel on your own bookings only, roster) or Free rows (`buildFreeRow`: Free / "N of M left", Book, roster; no Share). Pills use the same `.btn-pill` classes and sizes as Best Match. Respects the 2 / 10 / All limit. |
 | `updateBookingClosedBanner()` / `setBookingsClosed(closed)` | calendar-booking.js:551 | "Bookings closed" banner with organiser Reopen; POST `set_bookings_closed`. |
-| `startBookingRefresh()` / `refreshBookings()` | calendar-booking.js:601 | Every 30 s and on tab focus: re-reads `bookings_closed` from `calendar_meta` and reloads availability (skipped while saving). |
+| `startBookingRefresh()` / `refreshBookings()` | calendar-booking.js:601 | Every 30 s and on tab focus: re-reads `bookings_closed` from `calendar_meta` and reloads availability (skipped while saving). Also picks up date filter changes and a calendar that has just finished. |
 
 ### Hub membership (calendar page)
 
@@ -339,13 +347,13 @@ Active when `calendar_meta` has `slot_capacity` (`state.booking = {capacity, per
 | `validateAdmin()` | 1271 | Organiser name check; passes when blank. |
 | `validateAll()` | 1585 | Validates all form fields and enables/disables create button. |
 | `showSaveCalendarPanel(meta)` | 162 | Post-create modal, wired to `calendarSaveKit` (`save-kit.js`): copy, download, share, email, poster, ack checkbox. |
-| `initPlans()` / `fillPlansPromo()` / `fillPlansHead()` / `hidePlansPromo()` | index.js | While payments are on and not in the Android app, shows the home header (Upgrade, or 360 Hub with a current pass), the full plan grid, Create link and footer link, then fills the live plan numbers. The X hides the grid for the rest of the tab. |
-| `planNeed()` / `updatePlanNote()` | index.js | Free limits while payments are on (`account_plan`): how the form's calendar would be allowed, and the note above Create. Hides the quiet Plans link while that note is showing. |
+| `initPlans()` / `fillPlansPromo()` / `fillPlansHead()` / `hidePlansPromo()` | index.js | While payments are on and not in the Android app, shows the home header (Upgrade, or 360 Hub with a current pass), the green Plans panel, Create link and footer link, then fills `ul[data-points]` with the bullets from `account_plan`. The X hides the grid for the rest of the tab. |
+| `planNeed()` / `updatePlanNote()` | index.js | Free limits while payments are on (`account_plan`): how the form's calendar would be allowed, and the note above Create. `pass_full` blocks Create; a credit note shows its use-by date. Hides the quiet Plans link while that note is showing. |
 | `buildCalendarBody()` | index.js | The form as `create_calendar` expects it, without the access emoji; also what `saveDraft()` keeps. |
 | `saveDraft()` / `applyDraft()` | index.js | Keeps the half-filled form in `sessionStorage` while someone looks at plans, and fills it again for `?draft=1`. |
 | `createCalendar()` | 1644 | Validates form, sends `create_calendar` (with `admin_name` only when typed, plus `default_status` or `null_color`), hands account errors to `Account.handleApiError()`, shows the save panel, then goes to the calendar. |
 
-| `guardFormUntilSignedIn(me)` | 1959 | Signed out: capture-phase `click` and `focusin` listeners on `.card` stop any form control and open the closable sign-in panel (`Account.showSignIn(me, {dismissible: true})`). Links and the badge still work; scrolling doesn't trigger it. |
+| `guardFormUntilSignedIn(me)` | 1959 | Signed out: capture-phase `click` and `focusin` listeners on `.card` stop any form control and open the closable sign-in panel (`Account.showSignIn(me, {dismissible: true})`). Links, the badge and `#plansPromoClose` still work; scrolling doesn't trigger it. |
 
 `initPage()` reads `Account.me()`. Signed in, it renders the badge in `#accountBadge` and uses the profile name as the organiser name placeholder. Signed out, the form stays visible with a **Sign in** button (`Account.renderSignInBadge()`) and `guardFormUntilSignedIn()`. Hub links (`?g=`), copies (`?copy=`) and unfinished set-up use `await Account.require()` instead.
 
@@ -471,11 +479,12 @@ Hub create/view page. Uses `hubSaveKit` object for copy, share, email, download,
 | Function | Line | Description |
 |----------|------|-------------|
 | `showSaveHubPanel(meta)` | 511 | Post-create modal: copy, download, share, email, poster, ack checkbox. |
-| `createHub()` | 565 | POST `create_group` (optional `organiser_name`, `access_emoji`, `allow_member_calendars`), then show the save panel. |
+| `createHub()` | 565 | POST `create_group` (optional `organiser_name`, `access_emoji`, `allow_member_calendars`), then show the save panel. `PLAN_HUBS` shows the limit. |
+| `checkHubLimit()` / `showHubLimit(message, offerPass)` | hub.js | Disables the create form and explains the Hub limit in `#hubLimitLine`. |
 | `renderCalendarGrid()` | 626 | Lists child calendars with links to `calendar.html?c=`; **Remove** only when `can_remove`. |
 | `updateHubPublicUI()` | 692 | Link bar, copy handlers, Create new calendar link, and hides the add/create row for non-organisers when adds are closed. |
 | `updateOrganiserUI()` | 731 | "Organiser: X (you)" badge, organiser-only Share/Email/Poster/Download/Settings/Remove, the **Claim this Hub** button for old Hubs, and the 360 Hub pass line under the Hub title when the organiser has no pass. |
-| `loadHubView()` | 934 | GET `group_meta`, sets `organiserName`, `auth` (from `is_organiser`), `claimable`, `allowMemberCalendars` and `addPolicyAvailable`, then renders the calendar grid. |
+| `loadHubView()` | 934 | GET `group_meta`, sets `organiserName`, `auth` (from `is_organiser`), `claimable`, `allowMemberCalendars`, `addPolicyAvailable`, `planFull` and `canExport`, then renders the calendar grid. |
 | `openAddCalModal()` / `addCalendarToHub(cal, btn)` | 1087 / 1134 | **Add one of my calendars** picker: lists calendars you organise outside a Hub, then POST `add_calendar_to_group`. |
 | `initViewMode()` | 1155 | `Account.require()`, account badge, then `loadHubView()`. |
 | `initCreateMode()` | 1186 | `Account.require()`, profile name as the organiser name placeholder, then `initCreateFeatures()`. |
@@ -529,11 +538,13 @@ Profile page (`account.html`).
 | `calendarCopyUrl(c)` | 170 | Create page link that copies this calendar's settings (`?copy=`), with its Hub when the account may add to it. |
 | `calendarActions(c)` | 198 | Row buttons. Organisers: Poster, Copy link, Share, Copy calendar, Hub (opens the Move to a Hub window) and Delete, all icon-only. Everyone else: **Leave calendar** (`.acct-btn-ghost`). |
 | `openHubPicker(c)` / `closeHubPicker()` | 248 / 238 | **Move to a Hub** window: one row per Hub with an add icon (add or move there) or a red delete icon on the Hub it is in now (take it out). Hubs you do not organise with adds closed show a lock and are disabled. |
-| `linkCalendarToHub(c, h, btn)` / `unlinkCalendarFromHub(c, btn)` | 319 / 356 | POST `add_calendar_to_group` / `remove_calendar_from_group` from the picker, reloading the memberships. |
+| `linkCalendarToHub(c, h, btn)` / `unlinkCalendarFromHub(c, btn)` | 319 / 356 | POST `add_calendar_to_group` / `remove_calendar_from_group` from the picker, reloading the memberships. If a move is refused with `PLAN_PASS_FULL`, the calendar goes back to its old Hub. |
 | `leaveCalendar(c, title, btn)` | 377 | Confirms, POSTs `account_leave_calendar`, reloads the list and reports into `#calendarStatus`. The calendar stays for everyone else; opening the link again joins with a blank calendar. |
 | `deleteCalendar(c, title, btn)` | 395 | Confirms, POSTs `account_delete_calendar`, reloads the list. Deletes the calendar for everyone; cannot be undone. |
-| `loadPlanStatus()` | account.js | Plans card at the top of the signed-in profile, plus the header Plans button. Hidden while payments are off; the card and buy button stay hidden in the Android app. |
-| `loadMemberships()` | 414 | GET `account_memberships`: calendars (role, name, Hub, "Blocked" tag, row actions) and Hubs (organiser or opened). |
+| `hubActions(h)` / `deleteHub(h, title, btn)` | account.js | Export and Delete beside a Hub you organise. Delete confirms, then POSTs `account_delete_hub`. |
+| `renderExportCard(data)` | account.js | `#exportCard` for organisers: export all, the app note, or a Plans link. |
+| `loadPlanStatus()` | account.js | Plans card at the top of the signed-in profile (calendars and Hubs in use, pass end date, extra calendars and use-by date), plus the header Plans button. Reloaded after a deletion. Hidden while payments are off; the card and buy button stay hidden in the Android app. |
+| `loadMemberships()` | 414 | GET `account_memberships`: calendars (role, name, Hub, "Blocked" tag, row actions) and Hubs (organiser or opened). Organisers get a download icon when `can_export`. |
 | `renderMethods(methods)` / `loadMethods()` | 453 / 475 | **Ways to sign in** list with Remove (disabled when only one is left), then redraws the Add buttons. |
 | `removeMethod(m, btn)` | 481 | POST `account_remove_method`. |
 | `addPasskey()` | 496 | `account_passkey_add_begin` -> create -> `account_passkey_add_finish`; "already has a passkey" when the device refuses a duplicate. |
@@ -549,9 +560,9 @@ One file per page or job, because the Content-Security-Policy blocks inline scri
 
 | File | Loaded by | Does |
 |------|-----------|------|
-| `page-ui.js` | Help and legal pages | FAQ toggles (`.faq-question`), Back links (`.js-back`) and live limits from `get_site_config`: `.js-retention-days`, `.js-hub-retention-days`, `.js-max-slots`, `.js-max-options`, `.js-max-days`, `.js-free-calendars`, `.js-paid-days`, `.js-pass-months`, `.js-grace-days`, `.js-price-extra`, `.js-price-pass`. The text in the page is the default and stays if the call fails. Also shows `.js-plans-link` while payments are on |
-| `plans.js` | `plans.html` | Prices and buy links from `account_plan`; after `?paid=` waits for the purchase to reach the account; links back to a kept form. Stripe setup: `stripe-setup.md` |
-| `poster.js` | Calendar and Hub posters | Copy code, Copy link and Print, from `data-copy-link` / `data-copy-code` on `<body>` |
+| `page-ui.js` | Help and legal pages | FAQ toggles (`.faq-question`), Back links (`.js-back`) and live limits from `get_site_config`: `.js-retention-days`, `.js-hub-retention-days`, `.js-max-slots`, `.js-max-options`, `.js-max-days`, `.js-free-calendars`, `.js-paid-days`, `.js-pass-months`, `.js-free-days`, `.js-grace-days`, `.js-credit-days`, `.js-free-hubs`, `.js-pass-hubs`, `.js-pass-calendars`, `.js-price-extra`, `.js-price-pass`. A following `<span data-one="calendar">calendars</span>` turns singular when the value is 1. The text in the page is the default and stays if the call fails. Also shows `.js-plans-link` while payments are on |
+| `plans.js` | `plans.html` | Prices and buy links from `account_plan`; after `?paid=` waits for the purchase to reach the account; links back to a kept form. `renderPlans()` fills `ul[data-points]`; `renderMine()` shows pass usage and credit use-by dates. Stripe setup: `stripe-setup.md` |
+| `export.js` | `account.html`, `calendar.html`, `hub.html` | `ResultsExport.download(btn, scope, token)` POSTs `export_results` and saves the CSV. Holds `DISCLAIMER` and `APP_NOTE` | Calendar and Hub posters | Copy code, Copy link and Print, from `data-copy-link` / `data-copy-code` on `<body>` |
 | `ideas.js` | `ideas.html` | Reads each template card, then adds **Use This Template** and the **Example** buttons set in Admin > Setup |
 | `go/go.js` | `go/index.html` | `extractCalendarToken()` / `extractHubToken()` read a pasted code or link; `go()` opens it |
 | `app-link.js` | `app-link.html` | Signed in: POST `account_app_link_mint`, then opens `whenrufree://auth?code=...`; signed out: offers the sign-in methods |
@@ -602,6 +613,6 @@ Admin panel logic, split like the calendar page into classic scripts sharing glo
 | `admin-calendars.js` | Calendars tab: `loadCalendars()`, filters, sort, `renderTable()`, selection, `handleTogglePermanent()`, `executeDelete()`, bulk delete, pagination, Users expander (`toggleUsersExpand()`, `executeDeleteUser()`) |
 | `admin-hubs.js` | Hubs tab: `loadHubs()`, filters, sort, `renderHubTable()`, selection, delete, bulk delete, pagination, calendars expander |
 | `admin-accounts.js` | Accounts tab: `loadAccounts()` (GET `admin_accounts`, optional `q` username prefix, debounced search), `renderAccountStats()` (Google / Facebook / passkey on or off, totals, unclaimed old names and Hubs), `renderAccountTable()`, `setAccountPlan()` (POST `admin_set_plan`), `deleteAdminAccount()` (type the username, or DELETE for an account without one; POST `admin_delete_account`), `calendarsNeedReload()`, and test users: `loadTestUsers()`, `renderTestUserTable()`, `addTestUser()`, `deleteTestUser()`, `wipeTestUsers()`, `openTestUser()` (POST `admin_impersonate`, then reloads as that account), `returnFromTestUser()` (POST `admin_impersonate_end`), `refreshImpersonateBar()` (the banner shown on every tab while a test user is open) |
-| `admin-setup.js` | Setup tab: `loadSiteConfig()` (GET `admin_get_config`), slot / option / preset / date editors, template examples (`loadTemplateCards()` reads the cards from `ideas.html`, `makeExampleRow()` / `readExamples()` edit them), Payments (`renderPaidStatus()`, `readPaidProduct()`), `saveConfig()` |
+| `admin-setup.js` | Setup tab: `loadSiteConfig()` (GET `admin_get_config`), slot / option / preset / date editors, template examples (`loadTemplateCards()` reads the cards from `ideas.html`, `makeExampleRow()` / `readExamples()` edit them), Payments (`renderPaidStatus()`, `readPaidProduct()`, `renderPaidPoints()` / `readPaidPoints()`, `readPlanLimits()`), Backups (`renderBackupStatus()`), `saveConfig()` |
 
 Other details: Access emoji: `emojiBadge(emoji, inherited)` shows the emoji (or the Hub's, faded) next to calendars and Hubs; `clearAccessEmoji(kind, item, btn, rerender)` confirms and posts `admin_set_access_emoji` (key_off button). Old names: `renderUserPills()` marks names without an account with a dashed border and " - not claimed", and blocked people with " - Blocked". Claim lockouts: `renderUserPills()` adds an amber Unlock pill for users with `locked_seconds > 0` (`unlockUser()` -> `admin_unlock_user`); `renderHubTable()` adds a lock_open action on locked Hubs (`unlockHub()` -> `admin_unlock_group`); `formatWait(seconds)` matches the API's "5 minutes" / "2 hours" / "2 days" wording.

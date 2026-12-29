@@ -62,6 +62,7 @@ ALTER TABLE calendars
 17. **Hub add policy** - run `migrations/017_hub_add_policy.sql` (adds `groups.allow_member_calendars`, default 0). Safe to re-run. Until it runs, every Hub only accepts calendars from its organiser and the **Let other people add their own calendars** switch is hidden on the create form and in Hub settings.
 18. **App sign-in codes** - `migrations/018_app_link.sql` (creates `account_app_links`). Optional: `includes/app_link.php` creates the same table the first time a code is made, as long as the database user may create tables.
 19. **Paid plans** - `migrations/019_paid_plans.sql` (adds `accounts.pass_until`, `accounts.extra_credits`, `calendars.paid_extra` and the `purchases` table). Already run on live. Changes nothing for users until payments are switched on in Admin > Setup.
+20. **Extra calendar expiry** - `migrations/020_extra_credits.sql`. The site creates this table itself on first use, so running it is optional.
 
 And fix the known column width issue:
 
@@ -185,7 +186,7 @@ After signing in on the site, find your account's ID in **Admin > Accounts** and
 
 Upload all project files to the web-accessible directory (e.g. `/home/perthrel/public_html/grape/` or equivalent subfolder on sandgroper.net).
 
-Include the whole `includes/` folder (`http.php`, `data.php`, `security.php`, `sessions.php`, `hubs.php`, `accounts.php`, `oauth.php`, `webauthn.php`, `lockout.php`, `access.php`, `booking.php`, `members.php`, `reports.php`, `app_link.php`, `plans.php`, `.htaccess`); `api.php` stops with a fatal error if any is missing. Every page needs `passkey.js`, `account-core.js` and `account.css`; the profile page is `account.html` + `account.js`, and it shares `emoji.js` and `save-kit.js` with the create page. Posters load `poster.js`; the help and legal pages load `page-ui.js`; Templates, Go and the app hand-off page load `ideas.js`, `go/go.js` and `app-link.js`. The calendar page needs all six `calendar-*.js` files and the admin panel all five `admin-*.js` files.
+Include the whole `includes/` folder (`http.php`, `data.php`, `security.php`, `sessions.php`, `hubs.php`, `accounts.php`, `oauth.php`, `webauthn.php`, `lockout.php`, `access.php`, `booking.php`, `members.php`, `reports.php`, `app_link.php`, `plans.php`, `export.php`, `db_backup.php`, `.htaccess`); `api.php` stops with a fatal error if any is missing. Every page needs `passkey.js`, `account-core.js` and `account.css`; the profile page is `account.html` + `account.js`, and it shares `emoji.js` and `save-kit.js` with the create page. The profile, calendar and Hub pages also load `export.js`. Do not upload `tools/`. Posters load `poster.js`; the help and legal pages load `page-ui.js`; Templates, Go and the app hand-off page load `ideas.js`, `go/go.js` and `app-link.js`. The calendar page needs all six `calendar-*.js` files and the admin panel all five `admin-*.js` files.
 
 Rename `_htaccess` to `.htaccess`.
 
@@ -201,7 +202,25 @@ Set up the cleanup script to run daily:
 0 3 * * * /usr/bin/php /home/perthrel/public_html/grape/cleanup.php >> /home/perthrel/grape_private/logs/cleanup.log 2>&1
 ```
 
-This handles: inactive calendar and Hub deletion, rate limit table pruning, claim lockout resets, resetting the lockout escalation after 30 days without a lockout, deleting expired access emoji grants and old wrong-pick counters, and (step 10) expired account sessions, abandoned passkey sign-ups, emoji picks for deleted calendars/Hubs, and accounts unused for `accounts.inactive_days` that have no calendars or Hubs, and (step 11) closed reports kept for `accounts.reports_keep_days` (default 180) as an audit trail. Open reports are never touched. Steps 3 and 6 (old PIN sessions) are skipped if those tables no longer exist.
+This handles: inactive calendar and Hub deletion, rate limit table pruning, claim lockout resets, resetting the lockout escalation after 30 days without a lockout, deleting expired access emoji grants and old wrong-pick counters, and (step 10) expired account sessions, abandoned passkey sign-ups, emoji picks for deleted calendars/Hubs, and accounts unused for `accounts.inactive_days` that have no calendars or Hubs, and (step 11) closed reports kept for `accounts.reports_keep_days` (default 180) as an audit trail. Open reports are never touched. Steps 3 and 6 (old PIN sessions) are skipped if those tables no longer exist. It also removes expired extra calendars.
+
+Live, the job runs weekly: `0 0 * * 0 /opt/cpanel/ea-php81/root/usr/bin/php /home/perthrel/whenrufree/cleanup.php >> /home/perthrel/grape_private/logs/grape_cleanup.log 2>&1`.
+
+### 6. Backups
+
+Before each clean-up, `cleanup.php` writes a gzipped copy of the database to `/home/perthrel/whenrufree_backups` and keeps the last 5 versions of `config.php` in its `config` folder. This needs no settings. **Admin > Setup Page > Backups** turns it on or off, sets how many days to keep (default 14, up to 30) and shows the latest result. If the server copy fails, nothing is cleaned up. Because the live job is weekly, there is one copy a week; change the cron to daily for daily copies.
+
+**To send encrypted copies elsewhere**, add the `backup` block from `config.example.php` to `config.php`:
+
+1. On your computer run `php tools/backup-tool.php setup`. Choose a recovery password of at least 12 characters and keep it in a password manager. Paste the printed `key`, `public_key` and `locked_private_key` into the block.
+2. **Cloudflare R2:** create a private bucket and an API token limited to it, then fill in `r2`. Add a lifecycle rule on `db/` that deletes objects after 14 days.
+3. **Google Drive:** make a Desktop OAuth client in a Google Cloud project set to In production, run `php tools/backup-tool.php drive CLIENT_ID CLIENT_SECRET`, and fill in `google_drive`. Copies go to a "WhenRUFree backups" folder.
+4. **Email:** fill in `email.to` and `email.from`. The locked database and config are sent every `every_days` days, and the config whenever it changes. Files over 15 MB are not attached.
+5. **Laptop:** install Google Drive for desktop, then run `tools\copy-backups.ps1 -Register` once. It copies the Drive files to `C:\WhenRUFreeBackups` at sign-in and each day.
+
+Check `https://whenrufree.net/api.php?action=get_site_config` after editing `config.php`, and look at Admin > Setup Page > Backups after the next run.
+
+**Restoring:** open a `config_*.enc` first with `php tools/backup-tool.php open FILE` and the recovery password. Then open a `db_*.sql.gz.enc` the same way, giving the path to the unlocked config. Import the `.sql.gz` into an empty database with phpMyAdmin. Everyone has to sign in again afterwards.
 
 ## Security Checklist
 
@@ -248,10 +267,13 @@ All files must use plain ASCII only. No em dashes, curly quotes, or Unicode char
 
 15. **2026-12-28 copy and edit calendars:** upload `includes/data.php` and `includes/security.php` before `api.php`, then `account.css`, `account.js`, `index.js`, `calendar.css`, `calendar-core.js`, `calendar-users.js`, `calendar-booking.js`, `calendar-main.js`, then `account.html`, `index.html`, `calendar.html`, `guide.html` and `faq.html`. No migration or config changes.
 
+16. **2026-12-29 plan limits and backups:** upload `includes/data.php`, `plans.php`, `security.php`, `export.php` and `db_backup.php` before `api.php` and `cleanup.php`, then `export.js` and the changed scripts and styles, then the HTML pages. Off-site backups are optional.
+
 ## Monitoring
 
 - Security logs: `grape_private/logs/security_YYYY-MM.log`
-- Cleanup logs: `grape_private/logs/cleanup.log`
+- Cleanup logs: `grape_private/logs/grape_cleanup.log` on live
+- Backups: Admin > Setup Page > Backups
 - PHP error log: `error_log` in webroot (blocked by .htaccess)
 - Rate limit table size: check `api_rate_limit` row count periodically
 
@@ -264,10 +286,10 @@ All files must use plain ASCII only. No em dashes, curly quotes, or Unicode char
 
 ## Switching payments on
 
-Full click-by-click steps are in [stripe-setup.md](stripe-setup.md). Payments are on. The home header shows Upgrade or 360 Hub. The full plan grid sits above the create form, and an X hides it. Plans is also on the profile page and on a Hub the organiser runs. Buying stays on `plans.html`. Nothing is offered in the Android app.
+Full click-by-click steps are in [stripe-setup.md](stripe-setup.md). Payments are on. The home header shows Upgrade or 360 Hub. The green Plans panel sits above the create form, and an X hides it. Plans is also on the profile page and on a Hub the organiser runs. Buying stays on `plans.html`. Nothing is offered in the Android app.
 
 Already done on live: migration 019, Payment Links, the webhook, Admin > Setup > Payments for prices, lengths, links and the on/off switch, and the published Terms and Privacy wording.
 
 To turn selling off, untick **Payments on** in Admin > Setup > Payments and save. To swap Stripe keys later, put the new webhook secret in `config.php` and the new links in Admin, then check `https://whenrufree.net/api.php?action=get_site_config` still returns JSON.
 
-Never put the signing secret in git, chat, Admin, or a screenshot. Refunds: refund in Stripe, then correct the account in Admin > Accounts. A paid notice with no matching account is logged as `PLAN_PURCHASE_UNMATCHED`. Turning payments off removes the limits and everything for sale; passes and extra calendars already bought are kept.
+Never put the signing secret in git, chat, Admin, or a screenshot. Refunds: refund in Stripe, then correct the account in Admin > Accounts. A paid notice with no matching account is logged as `PLAN_PURCHASE_UNMATCHED`. Turning payments off removes the limits and everything for sale; passes and extra calendars already bought are kept. Extra calendars do not expire while payments are off.
