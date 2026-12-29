@@ -4,6 +4,13 @@ All notable changes to When RU Free, in reverse chronological order.
 
 ---
 
+## 2026-12-29 - Full home plan grid
+
+- The home page shows the same Free, Extra calendar and 360 Hub cards as the Plans page
+- An X hides that grid; Upgrade in the header still opens Plans
+
+---
+
 ## 2026-12-29 - Home plan cards and 360 Hub
 
 - The home page shows a mini plan grid: Free, Extra calendar and 360 Hub

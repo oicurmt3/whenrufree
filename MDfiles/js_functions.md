@@ -339,7 +339,7 @@ Active when `calendar_meta` has `slot_capacity` (`state.booking = {capacity, per
 | `validateAdmin()` | 1271 | Organiser name check; passes when blank. |
 | `validateAll()` | 1585 | Validates all form fields and enables/disables create button. |
 | `showSaveCalendarPanel(meta)` | 162 | Post-create modal, wired to `calendarSaveKit` (`save-kit.js`): copy, download, share, email, poster, ack checkbox. |
-| `initPlans()` / `fillPlansPromo()` / `fillPlansHead()` | index.js | While payments are on and not in the Android app, shows the home header (Upgrade, or 360 Hub with a current pass), the mini plan grid, Create link and footer link, then fills the live plan numbers. |
+| `initPlans()` / `fillPlansPromo()` / `fillPlansHead()` / `hidePlansPromo()` | index.js | While payments are on and not in the Android app, shows the home header (Upgrade, or 360 Hub with a current pass), the full plan grid, Create link and footer link, then fills the live plan numbers. The X hides the grid for the rest of the tab. |
 | `planNeed()` / `updatePlanNote()` | index.js | Free limits while payments are on (`account_plan`): how the form's calendar would be allowed, and the note above Create. Hides the quiet Plans link while that note is showing. |
 | `buildCalendarBody()` | index.js | The form as `create_calendar` expects it, without the access emoji; also what `saveDraft()` keeps. |
 | `saveDraft()` / `applyDraft()` | index.js | Keeps the half-filled form in `sessionStorage` while someone looks at plans, and fills it again for `?draft=1`. |
