@@ -121,10 +121,6 @@ function planCleanPoints(mixed $raw): array {
 function planPointsShown(array $points, array $numbers): array {
     $fill = [];
     foreach ($numbers as $name => $value) $fill['{' . $name . '}'] = (string)$value;
-    if (($numbers['free_calendars'] ?? 0) === 1) {
-        $fill['{free_calendars} calendars'] = '1 calendar';
-        $fill['{free_calendars} free calendars'] = '1 free calendar';
-    }
     $out = [];
     foreach ($points as $plan => $rows) {
         $out[$plan] = [];
