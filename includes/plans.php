@@ -9,7 +9,8 @@
  * Free: a set number of calendars running at once, each ending within the Max range setting
  * (Admin > Setup) from today. An extra calendar credit pays for one more, or for one with later
  * dates, and must be used within credit_days of buying. A pass covers the calendars its holder
- * organises and the calendars in their Hubs, up to pass_calendars running at once.
+ * organises and the calendars in their Hubs, up to pass_calendars running at once, with dates no
+ * later than the pass end plus grace_days.
  *
  * Payments use Stripe Payment Links: the buyer's account number travels as client_reference_id
  * and Stripe reports the payment to ?action=stripe_webhook. Card details never reach this server.
@@ -317,17 +318,6 @@ function planAddDays(string $date, int $days): string {
     return gmdate('Y-m-d', strtotime($date . 'T00:00:00Z') + $days * 86400);
 }
 
-/** Whether this Hub's organiser has a pass, which gives every calendar in it a place. */
-function planHubCovered(PDO $pdo, ?int $groupId): bool {
-    if ($groupId === null) return false;
-    $stmt = $pdo->prepare(
-        'SELECT 1 FROM `groups` g JOIN accounts a ON a.id = g.organiser_account_id
-         WHERE g.id = :gid AND a.pass_until >= :today LIMIT 1'
-    );
-    $stmt->execute([':gid' => $groupId, ':today' => gmdate('Y-m-d')]);
-    return (bool)$stmt->fetchColumn();
-}
-
 /** The pass holder's account id for a covered Hub, or null. */
 function planHubOwner(PDO $pdo, ?int $groupId): ?int {
     if ($groupId === null) return null;
@@ -452,7 +442,7 @@ function planAddCredit(PDO $pdo, int $accountId, ?string $expiresOn): void {
  * @param bool $lock Lock the account row (inside a transaction) so two requests can't share one
  *                   free place or credit.
  * @param int|null $exceptCalendarId Leave this calendar out of the running count
- * @return array{pass_until: ?string, has_pass: bool, credits: int, credit_expires: ?string, running: int, pass_running: int}
+ * @return array{pass_until: ?string, has_pass: bool, credits: int, credit_expires: ?string, running: int, organised: int, pass_running: int}
  */
 function planStatus(PDO $pdo, int $accountId, bool $lock = false, ?int $exceptCalendarId = null): array {
     $creditsReady = planCreditsReady($pdo);
@@ -490,13 +480,22 @@ function planStatus(PDO $pdo, int $accountId, bool $lock = false, ?int $exceptCa
            AND (h.pass_until IS NULL OR h.pass_until < :utc)"
     );
     $stmt->execute([':aid' => $accountId, ':today' => planToday(), ':except' => $exceptCalendarId ?? 0, ':utc' => $utcToday]);
+    $running = (int)$stmt->fetchColumn();
+
+    // Every running calendar this account organises, in covered Hubs too
+    $stmt = $pdo->prepare(
+        "SELECT COUNT(DISTINCT c.id) FROM users u JOIN calendars c ON c.id = u.calendar_id
+         WHERE u.account_id = :aid AND u.role = 'admin' AND c.paid_extra = 0 AND c.end_date >= :today AND c.id <> :except"
+    );
+    $stmt->execute([':aid' => $accountId, ':today' => planToday(), ':except' => $exceptCalendarId ?? 0]);
 
     return [
         'pass_until' => $row['pass_until'],
         'has_pass' => $hasPass,
         'credits' => $credits,
         'credit_expires' => $creditExpires !== null ? (string)$creditExpires : null,
-        'running' => (int)$stmt->fetchColumn(),
+        'running' => $running,
+        'organised' => (int)$stmt->fetchColumn(),
         'pass_running' => $hasPass ? planPassRunning($pdo, $accountId, $exceptCalendarId) : 0,
     ];
 }
@@ -513,23 +512,59 @@ function planPaidEnd(PDO $pdo, string $start, array $config = []): string {
     return min(planAddDays(planToday(), $days), planAddDays($start, max(0, $days - 1)), '2030-12-31');
 }
 
+/** Latest last date a pass covers: the pass end plus the grace days. */
+function planPassEnd(PDO $pdo, string $passUntil): string {
+    return planAddDays($passUntil, planGraceDays($pdo));
+}
+
+/** planPassEnd() for the pass holder behind this Hub, or null when it isn't covered. */
+function planHubEnd(PDO $pdo, ?int $ownerId): ?string {
+    if ($ownerId === null) return null;
+    $stmt = $pdo->prepare('SELECT pass_until FROM accounts WHERE id = :id');
+    $stmt->execute([':id' => $ownerId]);
+    $until = $stmt->fetchColumn();
+    return is_string($until) && $until !== '' ? planPassEnd($pdo, $until) : null;
+}
+
+/** Whether the free allowance can stand in past a pass's cover: counts every running calendar organised. */
+function planFreeSpare(PDO $pdo, array $status): bool {
+    return $status['organised'] < plansConfig([], $pdo)['free_calendars'];
+}
+
+/** The latest last date allowed without an extra calendar when a pass is involved, or null. */
+function planCoverEnd(PDO $pdo, array $status, string $start, ?string $hubEnd): ?string {
+    if (!$status['has_pass'] && $hubEnd === null) return null;
+    $free = planFreeEnd($pdo, $start);
+    $limit = $status['has_pass'] ? planPassEnd($pdo, (string)$status['pass_until']) : '1000-01-01';
+    if ($hubEnd !== null) $limit = max($limit, min($hubEnd, $free));
+    if (planFreeSpare($pdo, $status)) $limit = max($limit, $free);
+    return min($limit, planPaidEnd($pdo, $start));
+}
+
 /**
  * How a calendar with these dates would be allowed.
  * @param array $status planStatus()
  * @param bool $paid Already paid for with an extra calendar
  * @param bool $hasPlace It already holds a free place (a running calendar being extended)
- * @param bool $hubPlace In a pass holder's Hub, which supplies a place but not the longer dates
+ * @param string|null $hubEnd planHubEnd() when in a pass holder's Hub, which supplies a place but not the longer dates
  * @return string 'covered' | 'free' | 'credit', or the reason it is refused:
- *                'PLAN_TOO_FAR' | 'PLAN_DATES' | 'PLAN_CALENDARS'
+ *                'PLAN_TOO_FAR' | 'PLAN_PASS_DATES' | 'PLAN_DATES' | 'PLAN_CALENDARS'
  */
-function planDecide(PDO $pdo, array $status, string $start, string $end, bool $paid, bool $hasPlace = false, bool $hubPlace = false): string {
+function planDecide(PDO $pdo, array $status, string $start, string $end, bool $paid, bool $hasPlace = false, ?string $hubEnd = null): string {
     if ($end > planPaidEnd($pdo, $start)) return 'PLAN_TOO_FAR';
-    if ($paid || $status['has_pass']) return 'covered';
+    if ($paid) return 'covered';
+    $passEnd = $status['has_pass'] ? planPassEnd($pdo, (string)$status['pass_until']) : null;
+    if ($passEnd !== null && $end <= $passEnd) return 'covered';
     $freeDates = $end <= planFreeEnd($pdo, $start);
-    if ($freeDates && $hubPlace) return 'covered';
+    if ($freeDates && $hubEnd !== null && $end <= $hubEnd) return 'covered';
+    // Past a pass's cover, the free allowance or an extra calendar can still apply
     $freeCalendars = plansConfig([], $pdo)['free_calendars'];
-    if ($freeDates && ($hasPlace || $status['running'] < $freeCalendars)) return 'free';
+    $spare = ($passEnd !== null || $hubEnd !== null)
+        ? planFreeSpare($pdo, $status)
+        : ($hasPlace || $status['running'] < $freeCalendars);
+    if ($freeDates && $spare) return 'free';
     if ($status['credits'] > 0) return 'credit';
+    if ($passEnd !== null || ($hubEnd !== null && $freeDates)) return 'PLAN_PASS_DATES';
     return $freeDates ? 'PLAN_CALENDARS' : 'PLAN_DATES';
 }
 
@@ -538,7 +573,7 @@ function planDecide(PDO $pdo, array $status, string $start, string $end, bool $p
  * in the request, so nobody loses one without the page having told them.
  * @return bool true when a credit must be spent
  */
-function planRequireAllowed(PDO $pdo, string $decision): bool {
+function planRequireAllowed(PDO $pdo, string $decision, ?string $passEnd = null): bool {
     if ($decision === 'covered' || $decision === 'free') return false;
     if ($decision === 'credit') {
         if ((string)($_POST['use_credit'] ?? '') === '1') return true;
@@ -547,6 +582,8 @@ function planRequireAllowed(PDO $pdo, string $decision): bool {
     if ($pdo->inTransaction()) $pdo->rollBack();
     $messages = [
         'PLAN_TOO_FAR' => 'Dates can go up to ' . plansConfig([], $pdo)['paid_days'] . ' days ahead.',
+        'PLAN_PASS_DATES' => 'This Monthly pass covers dates up to '
+            . ($passEnd !== null ? gmdate('j M Y', (int)strtotime($passEnd . 'T00:00:00Z')) : 'its end plus the grace days') . '.',
         'PLAN_DATES' => 'Those dates are past the free limit of ' . siteMaxRangeDays($pdo) . ' days from today.',
         'PLAN_CALENDARS' => 'You already have ' . plansConfig([], $pdo)['free_calendars'] . (plansConfig([], $pdo)['free_calendars'] === 1 ? ' calendar' : ' calendars') . ' running. A place opens up when one finishes.',
         'PLAN_PASS_FULL' => 'This Monthly pass already has ' . plansConfig([], $pdo)['pass_calendars'] . ' calendars running. A place opens up when one finishes or is deleted.',
@@ -572,6 +609,7 @@ function planSpendCredit(PDO $pdo, int $accountId, int $calendarId): void {
 /**
  * How far an organiser can move a calendar's last date, for Calendar settings.
  * free_end_date is null when no credit is involved; otherwise dates after it use one.
+ * pass_end is set while a pass's cover decides the limit.
  * @param array $cal id, group_id, start_date, end_date, paid_extra
  */
 function planCalendarLimits(PDO $pdo, array $cal, int $accountId): array {
@@ -579,16 +617,23 @@ function planCalendarLimits(PDO $pdo, array $cal, int $accountId): array {
     $end = (string)$cal['end_date'];
     $status = planStatus($pdo, $accountId, false, (int)$cal['id']);
     $paidEnd = max($end, planPaidEnd($pdo, $start));
-    if ($status['has_pass'] || (int)$cal['paid_extra'] === 1) {
+    if ((int)$cal['paid_extra'] === 1) {
         return ['max_end_date' => $paidEnd, 'free_end_date' => null, 'credits' => $status['credits']];
     }
-    $hasPlace = $end >= planToday() || $status['running'] < plansConfig([], $pdo)['free_calendars']
-        || planHubCovered($pdo, $cal['group_id'] !== null ? (int)$cal['group_id'] : null);
-    $freeEnd = $hasPlace ? max($end, planFreeEnd($pdo, $start)) : $end;
+    $freeLimit = planFreeEnd($pdo, $start);
+    $hubEnd = planHubEnd($pdo, planHubOwner($pdo, $cal['group_id'] !== null ? (int)$cal['group_id'] : null));
+    $hasPlace = $end >= planToday() || $status['running'] < plansConfig([], $pdo)['free_calendars'];
+    $limit = planCoverEnd($pdo, $status, $start, $hubEnd) ?? ($hasPlace ? $freeLimit : $end);
+    $capped = $status['has_pass'] || ($hubEnd !== null && !planFreeSpare($pdo, $status) && $hubEnd < $freeLimit);
+    $limit = min($paidEnd, max($end, $limit));
+    if ($capped && $limit >= $paidEnd) {
+        return ['max_end_date' => $paidEnd, 'free_end_date' => null, 'credits' => $status['credits']];
+    }
     return [
-        'max_end_date' => $status['credits'] > 0 ? $paidEnd : $freeEnd,
-        'free_end_date' => $freeEnd,
+        'max_end_date' => $status['credits'] > 0 ? $paidEnd : $limit,
+        'free_end_date' => $limit,
         'credits' => $status['credits'],
+        'pass_end' => $capped ? $limit : null,
     ];
 }
 
@@ -625,6 +670,7 @@ function planPublicInfo(PDO $pdo, array $config, ?array $acct): array {
         $status = planStatus($pdo, (int)$acct['id']);
         $status['hubs'] = planHubCount($pdo, (int)$acct['id']);
         $status['hub_limit'] = planHubLimit($status['has_pass'], $pdo);
+        $status['pass_end'] = $status['has_pass'] ? planPassEnd($pdo, (string)$status['pass_until']) : null;
         $info['account'] = $status;
     }
     return $info;

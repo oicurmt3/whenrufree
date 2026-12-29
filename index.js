@@ -45,7 +45,7 @@ function getCopyTokenFromUrl() {
 }
 
 /** Hub context when creating calendar inside a Hub (?g=TOKEN) */
-let hubContext = { token: null, title: null, accessEnabled: false, planCovered: false, planFull: false };
+let hubContext = { token: null, title: null, accessEnabled: false, planCovered: false, planFull: false, planEnd: '' };
 
 function getHubTokenFromUrl() {
   return new URL(window.location.href).searchParams.get('g');
@@ -145,6 +145,7 @@ async function initHubContext() {
       hubContext.accessEnabled = data.group.access?.enabled === true;
       hubContext.planCovered = data.group.plan_covered === true;
       hubContext.planFull = data.group.plan_full === true;
+      hubContext.planEnd = data.group.plan_end || '';
       titleEl.textContent = hubContext.title;
       banner.classList.remove('hideme');
     }
@@ -1721,7 +1722,7 @@ async function initPlans(features, paid){
 
 /**
  * How the calendar in the form would be allowed; same rules as planDecide() on the server.
- * @returns {'free'|'covered'|'credit'|'dates'|'calendars'|'too_far'|'pass_full'}
+ * @returns {'free'|'covered'|'credit'|'dates'|'calendars'|'too_far'|'pass_full'|'pass_dates'}
  */
 function planNeed(){
   const acct = planInfo?.account;
@@ -1729,23 +1730,39 @@ function planNeed(){
   const s = startDate.value, e = endDate.value;
   const dated = !!s && !!e && s <= e;
   if (dated && (e > addDays(planInfo.today, planInfo.paid_days) || daysBetween(s, e) >= planInfo.paid_days)) return 'too_far';
-  if (acct.has_pass) {
+  if (acct.has_pass && (!dated || !acct.pass_end || e <= acct.pass_end)) {
     const full = hubContext.planCovered ? hubContext.planFull : (acct.pass_running || 0) >= (planInfo.pass_calendars || 50);
     return full ? 'pass_full' : 'covered';
   }
   const freeDates = !dated || (e <= addDays(planInfo.today, planInfo.free_days) && daysBetween(s, e) <= planInfo.free_days);
   // A pass holder's Hub supplies a place; longer dates still need the organiser's own plan
-  if (hubContext.planCovered && freeDates) return hubContext.planFull ? 'pass_full' : 'covered';
-  if (freeDates && acct.running < planInfo.free_calendars) return 'free';
+  const hub = hubContext.planCovered;
+  if (hub && freeDates && (!dated || !hubContext.planEnd || e <= hubContext.planEnd)) return hubContext.planFull ? 'pass_full' : 'covered';
+  const using = acct.has_pass || hub ? (acct.organised ?? acct.running) : acct.running;
+  if (freeDates && using < planInfo.free_calendars) return 'free';
   if (acct.credits > 0) return 'credit';
+  if (acct.has_pass || (hub && freeDates)) return 'pass_dates';
   return freeDates ? 'calendars' : 'dates';
+}
+
+/** The latest last date a pass lets this form have; same as planCoverEnd() on the server. */
+function planCoverEnd(){
+  const acct = planInfo.account;
+  const s = startDate.value;
+  const min = (a, b) => (a < b ? a : b);
+  const max = (a, b) => (a > b ? a : b);
+  const free = min(addDays(planInfo.today, planInfo.free_days), addDays(s, planInfo.free_days));
+  let end = acct.has_pass ? acct.pass_end || '' : '';
+  if (hubContext.planCovered && hubContext.planEnd) end = max(end, min(hubContext.planEnd, free));
+  if ((acct.organised ?? acct.running) < planInfo.free_calendars) end = max(end, free);
+  return end;
 }
 
 /** Explains the limit above the Create button. Returns false while the calendar can't be created. */
 function updatePlanNote(){
   const note = document.getElementById('planNote');
   const need = planNeed();
-  const blocked = ['dates', 'calendars', 'too_far', 'pass_full'].includes(need);
+  const blocked = ['dates', 'calendars', 'too_far', 'pass_full', 'pass_dates'].includes(need);
   const showingNote = blocked || need === 'credit';
   note.classList.toggle('hideme', !showingNote);
   const near = document.getElementById('plansNearCreate');
@@ -1759,6 +1776,11 @@ function updatePlanNote(){
     text = `Dates can go up to ${planInfo.paid_days} days ahead.`;
   } else if (need === 'pass_full') {
     text = `This Monthly pass already has ${planInfo.pass_calendars || 50} calendars running. A place opens up when one finishes or is deleted.`;
+  } else if (need === 'pass_dates') {
+    const until = formatDateDisplay(planCoverEnd());
+    text = acct.has_pass
+      ? `Your Monthly pass covers dates up to ${until}. Pick an earlier last date or renew your pass.`
+      : `This Hub's Monthly pass covers dates up to ${until}. Pick an earlier last date.`;
   } else if (need === 'credit') {
     text = `This uses ${acct.credits === 1 ? 'your extra calendar' : `1 of your ${acct.credits} extra calendars`}`;
     text += acct.credit_expires ? ` (use by ${formatDateDisplay(acct.credit_expires)}).` : '.';
@@ -1768,6 +1790,13 @@ function updatePlanNote(){
     text = `You have ${running}. A free place opens when one finishes.`;
   }
   note.textContent = text;
+  if (need === 'pass_dates' && acct.has_pass && !Account.inApp()) {
+    const a = document.createElement('a');
+    a.href = 'plans.html';
+    a.textContent = 'See plans';
+    a.addEventListener('click', saveDraft);
+    note.append(' ', a);
+  }
   if ((need === 'dates' || need === 'calendars') && !Account.inApp()) {
     const p = planInfo.products;
     note.append(` It's ${p.extra.price} for this one, or ${p.pass.price} for ${planInfo.pass_months || 12} months. `);

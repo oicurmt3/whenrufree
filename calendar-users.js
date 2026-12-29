@@ -1184,11 +1184,16 @@ function hideSettingsModal(){
 function settingsEndHintText(){
   if(isCalendarFrozen()) return 'Reopen the calendar to add dates.';
   const freeEnd = state.plan?.free_end_date ?? null;
+  const passEnd = !!state.plan?.pass_end;
   if(state.maxEndDate <= state.endDate || (isCalendarFinished() && !canExtendFinished())){
+    if(passEnd) return Account.inApp()
+      ? "The Monthly pass doesn't cover later dates right now."
+      : "The Monthly pass doesn't cover later dates right now. Renewing the pass makes room for more.";
     return freeEnd ? "This calendar is at the free limit, so it can't have later dates right now." : 'This calendar is already as long as it can be.';
   }
   const {dayNum, monthName} = formatDayHeader(state.maxEndDate);
   let hint = `You can add dates up to ${dayNum} ${monthName} ${state.maxEndDate.slice(0, 4)}. Dates can't be removed.`;
+  if(passEnd && state.maxEndDate === state.plan.pass_end) hint += ' That is as far as the Monthly pass covers.';
   if(freeEnd && freeEnd < state.maxEndDate){
     const free = formatDayHeader(freeEnd);
     hint += freeEnd > state.endDate

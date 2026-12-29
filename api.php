@@ -1018,12 +1018,11 @@ if ($action === 'update_calendar_details' && $_SERVER['REQUEST_METHOD'] === 'POS
         $stmtP->execute([':id' => $calId]);
         $paidExtra = (int)$stmtP->fetchColumn() === 1;
         $hubOwner = planHubOwner($pdo, $calGroup);
-        $spend = planRequireAllowed($pdo, planDecide(
-            $pdo, $planStatus, (string)$cal['start_date'], (string)$endDate, $paidExtra,
-            $cal['end_date'] >= planToday(), $hubOwner !== null
-        ));
+        $hubEnd = planHubEnd($pdo, $hubOwner);
         $wasRunning = $cal['end_date'] >= planToday();
-        if (!$paidExtra && !$spend && !$wasRunning && $endDate >= planToday()) {
+        $decision = planDecide($pdo, $planStatus, (string)$cal['start_date'], (string)$endDate, $paidExtra, $wasRunning, $hubEnd);
+        $spend = planRequireAllowed($pdo, $decision, planCoverEnd($pdo, $planStatus, (string)$cal['start_date'], $hubEnd));
+        if ($decision === 'covered' && !$paidExtra && !$wasRunning && $endDate >= planToday()) {
             $owner = $hubOwner ?? ($planStatus['has_pass'] ? (int)$acct['id'] : null);
             if ($owner !== null) planRequirePassRoom($pdo, $owner, $calId);
         }
@@ -1190,10 +1189,12 @@ if ($action === 'create_calendar' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($plans) {
                 $planStatus = planLockStatus($pdo, (int)$acct['id'], $groupId);
                 $hubOwner = planHubOwner($pdo, $groupId);
-                $spend = planRequireAllowed($pdo, planDecide($pdo, $planStatus, $startDate, $endDate, false, false, $hubOwner !== null));
+                $hubEnd = planHubEnd($pdo, $hubOwner);
+                $decision = planDecide($pdo, $planStatus, $startDate, $endDate, false, false, $hubEnd);
+                $spend = planRequireAllowed($pdo, $decision, planCoverEnd($pdo, $planStatus, $startDate, $hubEnd));
                 $owner = $hubOwner ?? ($planStatus['has_pass'] ? (int)$acct['id'] : null);
-                // An extra calendar takes no pass place
-                if ($owner !== null && !$spend) planRequirePassRoom($pdo, $owner);
+                // Only a calendar the pass covers takes a pass place; extras and free ones don't
+                if ($owner !== null && $decision === 'covered') planRequirePassRoom($pdo, $owner);
             }
             $stmt = $pdo->prepare(
                 "INSERT INTO calendars
@@ -1420,6 +1421,7 @@ if ($action === 'group_meta' && $_SERVER['REQUEST_METHOD'] === 'GET') {
             'access' => accessPublicInfo($pdo, accessRequirementForGroup(accessGroupRow($pdo, $token) ?? [])),
             // Whether a Monthly pass covers this Hub; null while payments are off
             'plan_covered' => $plans ? $passOwner !== null : null,
+            'plan_end' => planHubEnd($pdo, $passOwner),
             'plan_full' => $passOwner !== null && planPassRunning($pdo, $passOwner) >= plansConfig($config, $pdo)['pass_calendars'],
             'can_export' => $canExport,
         ],
