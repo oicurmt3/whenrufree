@@ -348,7 +348,7 @@ async function fetchSiteConfig() {
       initAccessField(data.features);
       initBookingField(data.features);
       initHideNamesField(data.features);
-      await initPlans(data.features);
+      await initPlans(data.features, data.config && data.config.paid);
     }
     if (data && data.status === 'success' && data.config && typeof data.config === 'object') {
       return data.config;
@@ -1622,6 +1622,7 @@ function validateAll(){
 /************** FREE LIMITS (includes/plans.php) **************/
 // Empty while payments are off. The server makes the real decision; this only explains it.
 let planInfo = null;
+let plansOn = false;
 const DRAFT_KEY = 'wruf_calendar_draft';
 
 async function loadPlanInfo(){
@@ -1634,10 +1635,26 @@ async function loadPlanInfo(){
   }
 }
 
-async function initPlans(features){
+function fillPlansPromo(paid){
+  const free = planInfo?.free_calendars ?? paid?.free_calendars;
+  const n = parseInt(free, 10);
+  const el = document.getElementById('plansFreeCount');
+  if (el && n >= 1) el.textContent = String(n);
+}
+
+async function initPlans(features, paid){
   if (!features || features.paid !== true) return;
-  document.getElementById('plansLink').classList.toggle('hideme', Account.inApp());
+  if (Account.inApp()) return;
+  plansOn = true;
+  ['plansLink', 'plansHeadLink', 'plansPromo', 'plansNearCreate'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('hideme');
+  });
+  document.querySelectorAll('#plansHeadLink, #plansPromo a, #plansNearCreate a').forEach((a) => {
+    a.addEventListener('click', saveDraft);
+  });
   await loadPlanInfo();
+  fillPlansPromo(paid);
 }
 
 /**
@@ -1662,8 +1679,11 @@ function updatePlanNote(){
   const note = document.getElementById('planNote');
   const need = planNeed();
   const blocked = ['dates', 'calendars', 'too_far'].includes(need);
-  note.classList.toggle('hideme', !blocked && need !== 'credit');
-  if (!blocked && need !== 'credit') return true;
+  const showingNote = blocked || need === 'credit';
+  note.classList.toggle('hideme', !showingNote);
+  const near = document.getElementById('plansNearCreate');
+  if (near) near.classList.toggle('hideme', !plansOn || showingNote);
+  if (!showingNote) return true;
 
   const acct = planInfo.account;
   const running = `${acct.running} calendar${acct.running === 1 ? '' : 's'} running`;
@@ -1680,7 +1700,7 @@ function updatePlanNote(){
   note.textContent = text;
   if ((need === 'dates' || need === 'calendars') && !Account.inApp()) {
     const p = planInfo.products;
-    note.append(` It's ${p.extra.price} for this one, or ${p.pass.price} for the whole year. `);
+    note.append(` It's ${p.extra.price} for this one, or ${p.pass.price} for ${planInfo.pass_months || 12} months. `);
     const a = document.createElement('a');
     a.href = 'plans.html';
     a.textContent = 'See plans';

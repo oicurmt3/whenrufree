@@ -419,7 +419,10 @@ function daysUntil(date) {
 /** Free places in use, the Club Hub pass and extra calendars. Hidden while payments are off. */
 async function loadPlanStatus() {
   const r = await Account.getJson('account_plan');
-  if (!r.ok || !r.data.enabled || !r.data.account) return;
+  if (!r.ok || !r.data.enabled) return;
+  const inApp = Account.inApp();
+  if (!inApp) show('plansHeadLink', true);
+  if (!r.data.account) return;
   const a = r.data.account;
   const parts = [];
   let linkText = 'See plans';
@@ -442,10 +445,11 @@ async function loadPlanStatus() {
     }
   }
   if (a.credits) parts.push(`${a.credits} extra calendar${a.credits === 1 ? '' : 's'} ready to use.`);
-  const box = $('planStatus');
-  box.textContent = parts.join(' ') + ' ';
-  if (!Account.inApp()) box.appendChild(link('plans.html', linkText));
-  show('planStatus', true);
+  $('planStatus').textContent = parts.join(' ');
+  const cardLink = $('planCardLink');
+  cardLink.textContent = linkText;
+  show('planCardLink', !inApp);
+  show('planCard', true);
 }
 
 async function loadMemberships() {
@@ -634,6 +638,7 @@ async function init() {
 
   if (!info.signed_in) {
     show('signedOut', true);
+    loadPlanStatus();
     if (!info.available) {
       $('signInButtons').textContent = 'Sign-in is not set up on this server yet. Please try again later.';
       return;

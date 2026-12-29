@@ -452,6 +452,9 @@ body.acct-locked {
   padding: 0;
 }
 
+#planCard .acct-hint { margin: 0 0 12px; }
+#planCard .acct-btn { width: 100%; }
+
 .acct-field {
   display: flex;
   flex-direction: column;

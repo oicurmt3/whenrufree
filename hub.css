@@ -113,6 +113,15 @@ h1{
 /* Hub list */
 .hub-intro{margin:0 0 16px;color:var(--text-muted);}
 
+.hub-plan-line{
+  margin:0 0 16px;padding:12px;border:1px solid #c5cae9;border-radius:8px;background:#f4f6fc;
+}
+.hub-plan-line p{margin:0 0 10px;line-height:1.45;color:#283593;}
+.hub-plan-line .btn{text-decoration:none;}
+@media (max-width: 480px){
+  .hub-plan-line .btn{width:100%;}
+}
+
 .cal-grid{display:flex;flex-direction:column;gap:12px;}
 
 .cal-card{

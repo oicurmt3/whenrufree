@@ -8,7 +8,7 @@
   <meta name="description" content="Your When RU Free profile: your name, sign-in methods, calendars and Hubs.">
   <title>Your profile - When RU Free</title>
   <link rel="stylesheet" href="page.css">
-  <link rel="stylesheet" href="account.css?v=20261228e">
+  <link rel="stylesheet" href="account.css?v=20261229b">
 </head>
 <body class="acct-page">
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -16,7 +16,10 @@
   <div class="card">
     <div class="top-actions">
       <h1 style="margin:0;"><span class="material-symbols-outlined" aria-hidden="true">account_circle</span> Your profile</h1>
-      <a class="acct-btn acct-btn-ghost acct-btn-small" href="index.html">Home</a>
+      <div class="acct-row">
+        <a id="plansHeadLink" class="acct-btn acct-btn-secondary acct-btn-small hide" href="plans.html">Plans</a>
+        <a class="acct-btn acct-btn-ghost acct-btn-small" href="index.html">Home</a>
+      </div>
     </div>
 
     <main id="main-content">
@@ -50,6 +53,12 @@
 
       <!-- Signed in -->
       <div id="signedIn" class="hide">
+        <section id="planCard" class="acct-section hide" aria-labelledby="planCardTitle">
+          <h2 id="planCardTitle">Plans</h2>
+          <p id="planStatus" class="acct-hint"></p>
+          <a id="planCardLink" class="acct-btn acct-btn-secondary hide" href="plans.html">See plans</a>
+        </section>
+
         <section class="acct-section" aria-labelledby="profileTitle">
           <h2 id="profileTitle">Profile</h2>
           <form id="profileForm" novalidate>
@@ -71,7 +80,6 @@
 
         <section class="acct-section" aria-labelledby="calTitle">
           <h2 id="calTitle">Your calendars</h2>
-          <p id="planStatus" class="acct-hint hide"></p>
           <ul id="calendarList" class="acct-list"></ul>
           <p id="calendarStatus" class="acct-status" role="status" aria-live="polite"></p>
         </section>
@@ -152,6 +160,6 @@
   <script src="account-core.js?v=20261228e"></script>
   <script src="emoji.js?v=20261008b"></script>
   <script src="save-kit.js?v=20261228a"></script>
-  <script src="account.js?v=20261229a"></script>
+  <script src="account.js?v=20261229b"></script>
 </body>
 </html>
