@@ -3192,6 +3192,10 @@ if ($action === 'admin_get_config' && $_SERVER['REQUEST_METHOD'] === 'GET') {
     $cfg = siteConfigArray($pdo);
     $paid = plansConfig($config, $pdo);
     $cfg['paid'] = $paid['form'];
+    // Admin > Setup shows the original wording as each bullet point's placeholder
+    foreach (PLAN_POINTS as $plan => $defaults) {
+        foreach ($defaults as $i => $default) $cfg['paid']['points'][$plan][$i]['default'] = $default;
+    }
     respond(200, [
         'status' => 'success',
         'config' => $cfg,

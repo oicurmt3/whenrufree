@@ -1426,6 +1426,11 @@ html, body {
   min-width: 0;
 }
 
+.setup-plan-point .setup-input::placeholder {
+  color: #666;
+  opacity: 1;
+}
+
 /* Icon preview in category editor */
 .setup-icon-wrap {
   display: flex;

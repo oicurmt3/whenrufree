@@ -220,7 +220,9 @@ function renderPaidPoints(points) {
             text.type = 'text';
             text.className = 'setup-input';
             text.maxLength = 140;
-            text.value = point.text || '';
+            const fallback = point.default || '';
+            text.placeholder = fallback;
+            text.value = point.text && point.text !== fallback ? point.text : '';
             text.setAttribute('aria-label', `${name} point ${i + 1}`);
 
             row.append(tick, text);
@@ -238,7 +240,7 @@ function readPaidPoints() {
     rows.forEach(row => {
         const plan = row.dataset.plan;
         (out[plan] ||= []).push({
-            text: row.querySelector('input[type="text"]').value.trim(),
+            text: row.querySelector('input[type="text"]').value.trim() || row.querySelector('input[type="text"]').placeholder,
             show: row.querySelector('input[type="checkbox"]').checked
         });
     });
