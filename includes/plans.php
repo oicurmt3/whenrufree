@@ -121,6 +121,10 @@ function planCleanPoints(mixed $raw): array {
 function planPointsShown(array $points, array $numbers): array {
     $fill = [];
     foreach ($numbers as $name => $value) $fill['{' . $name . '}'] = (string)$value;
+    if (($numbers['free_calendars'] ?? 0) === 1) {
+        $fill['{free_calendars} calendars'] = '1 calendar';
+        $fill['{free_calendars} free calendars'] = '1 free calendar';
+    }
     $out = [];
     foreach ($points as $plan => $rows) {
         $out[$plan] = [];
@@ -318,7 +322,7 @@ function planRequireAllowed(PDO $pdo, string $decision): bool {
     $messages = [
         'PLAN_TOO_FAR' => 'Dates can go up to ' . plansConfig([], $pdo)['paid_days'] . ' days ahead.',
         'PLAN_DATES' => 'Those dates are past the free limit of ' . siteMaxRangeDays($pdo) . ' days from today.',
-        'PLAN_CALENDARS' => 'You already have ' . plansConfig([], $pdo)['free_calendars'] . ' calendars running. A place opens up when one finishes.',
+        'PLAN_CALENDARS' => 'You already have ' . plansConfig([], $pdo)['free_calendars'] . (plansConfig([], $pdo)['free_calendars'] === 1 ? ' calendar' : ' calendars') . ' running. A place opens up when one finishes.',
         'PLAN_CREDIT_CONFIRM' => 'This would use your extra calendar. Reload the page and try again.',
     ];
     respond(403, ['status' => 'error', 'code' => $decision, 'message' => $messages[$decision]]);

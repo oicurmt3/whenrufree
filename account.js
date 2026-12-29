@@ -436,8 +436,8 @@ async function loadPlanStatus() {
     }
   } else {
     parts.push(a.running > r.data.free_calendars
-      ? `${a.running} calendars running (${r.data.free_calendars} are free).`
-      : `${a.running} of ${r.data.free_calendars} free calendars running.`);
+      ? `${a.running} calendars running (${r.data.free_calendars} ${r.data.free_calendars === 1 ? 'is' : 'are'} free).`
+      : `${a.running} of ${r.data.free_calendars} free calendar${r.data.free_calendars === 1 ? '' : 's'} running.`);
     const grace = r.data.grace_days ?? 30;
     if (a.pass_until && daysUntil(a.pass_until) >= -grace) {
       parts.push(`Your 360 Hub pass ended on ${formatDay(a.pass_until)}. Normal clean-up starts again ${grace} days after that.`);
