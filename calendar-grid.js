@@ -178,65 +178,125 @@ function dateFilterCounts(){
   return counts;
 }
 
+/** Filter saves run one at a time, in tap order. */
+let dateFilterChain = Promise.resolve();
+let dateFilterBusy = 0;
+let dateFilterChanges = 0;
+let removeDayTarget = null;
+
 /**
- * Toggles a date in the date filter selection.
- * Only callable by the organiser.
+ * Shows or hides a date. Only callable by the organiser.
+ * Hiding a day deletes everyone's answers for it, so it asks first unless the organiser is alone.
  * @param {string} dateStr - Date in YYYY-MM-DD format
  */
 function toggleDateFilter(dateStr){
-  const idx = state.dateFilterDates.indexOf(dateStr);
-  if(idx >= 0){
-    state.dateFilterDates.splice(idx, 1);
-  } else {
-    state.dateFilterDates.push(dateStr);
-    state.dateFilterDates.sort();
-  }
-  state.dateFilterDirty = true;
-  // The tip has done its job as soon as the organiser taps a header
+  if(!canEditDateFilter()) return;
   dismissDateFilterCoach();
-  // Update visual indicator on the header
+  if(isDateFilterHidden(dateStr)){
+    queueDateFilter(dateStr, false, false);
+    return;
+  }
+  const alone = Math.max(state.usersTotal, state.users.length) <= 1;
+  if(alone) queueDateFilter(dateStr, true, false);
+  else openRemoveDayModal(dateStr);
+}
+
+function queueDateFilter(dateStr, remove, confirmed){
+  dateFilterBusy++;
+  dateFilterChanges++;
+  state.dateFilterDirty = true;
+  dateFilterChain = dateFilterChain
+    .then(() => saveDateFilterDay(dateStr, remove, confirmed))
+    .catch(e => console.error('Failed to save date filter:', e))
+    .finally(() => {
+      dateFilterBusy--;
+      state.dateFilterDirty = dateFilterBusy > 0;
+    });
+  return dateFilterChain;
+}
+
+/** Saves one change to the date filter and applies what the server stored. */
+async function saveDateFilterDay(dateStr, remove, confirmed){
+  if(isDateFilterHidden(dateStr) === remove){ closeRemoveDayModal(); return; }
+  const marked = (state.dateFilterMode === 'except') === remove;
+  const dates = state.dateFilterDates.filter(d => d !== dateStr);
+  if(marked) dates.push(dateStr);
+  dates.sort();
+  const body = { dates };
+  if(confirmed) body.confirm_remove = 1;
+  let res = null;
+  try{ res = await apiPost('save_date_filter', body); }catch(e){ res = null; }
+
+  if(res?.code === 'FILTER_CONFIRM'){
+    if(Array.isArray(res.dates)) state.dateFilterDates = res.dates.slice();
+    updateDateFilterIndicators();
+    openRemoveDayModal(dateStr);
+    return;
+  }
+  if(res?.status !== 'success'){
+    const message = res?.message || 'Could not change this day. Please try again.';
+    if(removeDayTarget === dateStr) setRemoveDayBusy(false, message);
+    else showToast(message);
+    return;
+  }
+  state.dateFilterDates = Array.isArray(res.dates) ? res.dates.slice() : dates;
+  for(const day of (res.removed_days || [])) dropDayAnswers(day);
+  if(removeDayTarget) closeRemoveDayModal();
   updateDateFilterIndicators();
-  // Auto-save filter dates after a short delay
-  scheduleDateFilterSave();
+  refreshCalendarValues();
+  renderRankings();
 }
 
-/** Timer for debounced date filter save */
-let dateFilterSaveTimer = null;
-
-/**
- * Schedules a save of date filter dates to the server after a short delay.
- */
-function scheduleDateFilterSave(){
-  if(dateFilterSaveTimer) clearTimeout(dateFilterSaveTimer);
-  dateFilterSaveTimer = setTimeout(async ()=>{
-    dateFilterSaveTimer = null;
-    await saveDateFilterDates();
-  }, 1500);
-}
-
-/**
- * Saves the current date_filter_dates to the server.
- * Requires organiser auth. Saves are silent when they work (every tap triggers one) and only speak
- * up when they fail.
- */
-async function saveDateFilterDates(){
-  if(!state.dateFilterDirty) return;
-  if(!state.adminUserId) return;
-  const auth = state.auth.get(state.adminUserId);
-  if(!auth) return;
-  try{
-    const res = await apiPost('save_date_filter', { dates: state.dateFilterDates }, auth.token);
-    if(res.status === 'success'){
-      state.dateFilterDirty = false;
-    } else {
-      showToast('Date filter save failed');
-    }
-  }catch(e){
-    console.error('Failed to save date filter:', e);
-    showToast('Date filter save failed');
+/** Forgets every answer loaded for a day, and your unsent changes on it. */
+function dropDayAnswers(day){
+  for(const key of state.store.keys()){
+    if(key.split('\n')[1] === day) state.store.delete(key);
+  }
+  for(const key of state.availabilitySummary.keys()){
+    if(key.split('\n')[0] === day) state.availabilitySummary.delete(key);
+  }
+  if(state.pending[day]){
+    delete state.pending[day];
+    persistPendingNow();
   }
 }
 
+function openRemoveDayModal(dateStr){
+  removeDayTarget = dateStr;
+  document.getElementById('removeDayTitle').textContent = `Remove ${formatFriendlyDate(dateStr)}?`;
+  document.getElementById('removeDayText').textContent = isBookingMode()
+    ? "Everyone's bookings for this day will be deleted. Showing the day again won't bring them back."
+    : "Everyone's answers for this day will be deleted. Showing the day again won't bring them back.";
+  setRemoveDayBusy(false, '');
+  document.getElementById('removeDayModal').classList.add('active');
+  document.getElementById('removeDayCancel').focus();
+}
+
+function closeRemoveDayModal(){
+  removeDayTarget = null;
+  document.getElementById('removeDayModal').classList.remove('active');
+}
+
+function setRemoveDayBusy(busy, message = ''){
+  document.getElementById('removeDayConfirm').disabled = busy;
+  document.getElementById('removeDayCancel').disabled = busy;
+  document.getElementById('removeDayError').textContent = message;
+}
+
+function confirmRemoveDay(){
+  if(!removeDayTarget) return;
+  setRemoveDayBusy(true);
+  queueDateFilter(removeDayTarget, true, true);
+}
+
+function cancelRemoveDay(){
+  if(!document.getElementById('removeDayCancel').disabled) closeRemoveDayModal();
+}
+
+/** Answers must not overtake a filter change, or the server would drop them. */
+async function waitForDateFilter(){
+  if(dateFilterBusy) await dateFilterChain;
+}
 /**
  * Paints the date filter state on every day header the organiser can see.
  *
@@ -247,15 +307,20 @@ async function saveDateFilterDates(){
  * @returns {void}
  */
 function updateDateFilterIndicators(){
-  const togglable = isCurrentUserOrganiser() && state.dateFilterMode !== 'all';
+  const shown = isCurrentUserOrganiser() && state.dateFilterMode !== 'all';
+  const togglable = canEditDateFilter();
   for(const [dateStr, col] of state.dayCols.entries()){
     const hdr = col.querySelector('.day-header');
     if(!hdr) continue;
-    const hidden = togglable && isDateFilterHidden(dateStr);
+    const hidden = shown && isDateFilterHidden(dateStr);
     hdr.classList.toggle('is-off', hidden);
     col.classList.toggle('is-off', hidden);
     const icon = hdr.querySelector('.date-toggle-icon');
-    if(icon) icon.textContent = hidden ? 'visibility_off' : 'visibility';
+    hdr.classList.toggle('is-toggle', togglable && !!icon);
+    if(icon){
+      icon.textContent = hidden ? 'visibility_off' : 'visibility';
+      icon.hidden = !togglable;
+    }
     // Tooltips are a bonus for mouse users; aria labels are deliberately left off
     hdr.title = togglable ? (hidden ? 'Hidden from participants - tap to show it' : 'Shown to participants - tap to hide it') : '';
   }
@@ -313,7 +378,7 @@ function dateFilterCoachAnchor(){
  * Re-rendering the grid destroys it, so it is re-attached from updateDateFilterIndicators().
  */
 function renderDateFilterCoach(){
-  if(!isCurrentUserOrganiser() || state.dateFilterMode === 'all') return;
+  if(!canEditDateFilter()){ document.getElementById('dateFilterCoach')?.remove(); return; }
   if(document.getElementById('dateFilterCoach')) return;
   if(dateFilterCoachDismissed()) return;
   const anchor = dateFilterCoachAnchor();
@@ -580,6 +645,10 @@ function onSlotClick(dateStr, slotId){
     showToast('Read only. Close this view to change your own.');
     return;
   }
+  if(isCalendarFinished()){
+    showToast('This calendar has finished, so it is view only.');
+    return;
+  }
   // Block slot changes if the calendar has been finalised
   if(isCalendarFrozen()){
     showToast('Calendar finalised - no changes allowed.');
@@ -587,6 +656,10 @@ function onSlotClick(dateStr, slotId){
   }
   if(!state.currentUserId || !state.auth.get(state.currentUserId)){
     promptJoin();
+    return;
+  }
+  if(isDateFilterHidden(dateStr)){
+    showToast('Show this day first to fill it in.');
     return;
   }
   const {status}=getStatus(state.currentUserId, dateStr, slotId);
@@ -622,7 +695,8 @@ function onSlotClick(dateStr, slotId){
  * @param {boolean} isAutosave - If true, this is an autosave (no prompts, quieter feedback)
  */
 async function savePending(isAutosave = false){
-  if(state.isSaving) return; // single-flight
+  if(dateFilterBusy) await waitForDateFilter();
+  if(state.isSaving || isCalendarFinished()) return; // single-flight
   if(!state.currentUserId) return;
   if(!Object.keys(state.pending).length) return;
 
@@ -686,6 +760,10 @@ async function savePending(isAutosave = false){
           saveData = res.data;
           break;
         }
+        if(res.data && res.data.code === 'CALENDAR_FINISHED'){
+          handleCalendarFinished();
+          return;
+        }
         if(res.data && res.data.code === 'BOOKINGS_CLOSED'){
           lastErr = null;
           bookingsClosed = true;
@@ -734,6 +812,7 @@ async function savePending(isAutosave = false){
 
     // Commit snapshot into local store
     for(const [dateStr, slots] of Object.entries(toSave)){
+      if(isDateFilterHidden(dateStr)) continue;
       for(const [slot,st] of Object.entries(slots)){
         if(rejectedKeys.has(`${dateStr}\n${slot}`)) continue;
         const key=`${uid}\n${dateStr}\n${slot}`;
@@ -792,6 +871,7 @@ async function savePending(isAutosave = false){
  * Available to all authenticated users.
  */
 async function resetMyAvailability(){
+  if(isCalendarFinished()) return;
   if(!state.currentUserId){
     showToast('No user selected.');
     return;
@@ -862,6 +942,7 @@ async function resetMyAvailability(){
  * Requires double confirmation (confirm dialog + type "RESET").
  */
 async function resetAllUsers(){
+  if(isCalendarFinished()) return;
   // Check if the current user is the organiser
   const currentUser = state.users.find(u => u.id === state.currentUserId);
   if(!currentUser || currentUser.role !== 'admin'){

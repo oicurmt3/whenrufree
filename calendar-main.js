@@ -164,6 +164,7 @@ if(els.reportsList){
 // Escape closes the top layer only, so Back behaviour is predictable
 document.addEventListener('keydown', (e)=>{
   if(e.key !== 'Escape') return;
+  if(removeDayTarget){ cancelRemoveDay(); return; }
   if(els.choiceModal && els.choiceModal.classList.contains('active')) closeConfirmChoices();
   else if(els.manageUserModal && els.manageUserModal.classList.contains('active')) closeManageModal();
   else if(els.reportUserModal && els.reportUserModal.classList.contains('active')) closeReportModal();
@@ -213,8 +214,11 @@ async function init(){
     await loadUsers();
 
     // Restore any unsaved pending changes for your name
+    if(isCalendarFinished()) state.hidePastDates = false;
     if(state.currentUserId){
-      state.pending = restorePendingForUser(state.currentUserId);
+      state.pending = isCalendarFinished() ? {} : restorePendingForUser(state.currentUserId);
+      if(isCalendarFinished()) clearPersistedPending(state.currentUserId);
+      for(const day of Object.keys(state.pending)) if(isDateFilterHidden(day)) delete state.pending[day];
     }
     
     els.serverStatus.textContent='Connected'; els.serverStatus.classList.add('connected');
@@ -237,9 +241,9 @@ async function init(){
 
     // Warn before leaving when there are unsaved (pending) changes
     window.addEventListener('beforeunload', (e)=>{
-      // Save any pending date filter changes immediately
       if(state.dateFilterDirty){
-        saveDateFilterDates();
+        e.preventDefault();
+        e.returnValue = '';
       }
       if(Object.keys(state.pending).length){
         persistPendingNow();
@@ -259,6 +263,16 @@ document.getElementById('hubRemoveBtn')?.addEventListener('click', removeFromHub
 document.getElementById('hubModalCancel')?.addEventListener('click', hideHubModal);
 document.getElementById('hubModalConfirm')?.addEventListener('click', confirmAddToHub);
 els.settingsBtn.addEventListener('click', openSettingsModal);
+document.getElementById('finishedExtendBtn').addEventListener('click', () => {
+  openSettingsModal();
+  document.getElementById('settingsEndInput').focus();
+});
+document.getElementById('finishedCopyBtn').addEventListener('click', makeCalendarLikeThis);
+for(const id of ['finishedExportBtn', 'settingsExportBtn']){
+  document.getElementById(id).addEventListener('click', (e) => ResultsExport.download(e.currentTarget, 'calendar', state.token));
+}
+document.getElementById('removeDayCancel').addEventListener('click', cancelRemoveDay);
+document.getElementById('removeDayConfirm').addEventListener('click', confirmRemoveDay);
 document.getElementById('organiserMarksInput').addEventListener('change', (e)=> saveOrganiserMarks(e.target));
 document.getElementById('settingsTitleInput').addEventListener('input', updateSettingsDetailsSave);
 document.getElementById('settingsEndInput').addEventListener('input', updateSettingsDetailsSave);

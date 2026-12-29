@@ -91,6 +91,7 @@ async function loadSiteConfig() {
             currentConfig = JSON.parse(JSON.stringify(data.config)); // deep clone
             renderSetupEditor(currentConfig);
             renderPaidStatus(data.paid_status);
+            renderBackupStatus(data.backup_status);
             setupConfigLoaded = true;
             setSetupStatus('', '', true);
         } else {
@@ -98,6 +99,7 @@ async function loadSiteConfig() {
             currentConfig = getDefaultConfig();
             renderSetupEditor(currentConfig);
             renderPaidStatus(data && data.paid_status);
+            renderBackupStatus(data && data.backup_status);
             setupConfigLoaded = true;
             setSetupStatus('Loaded defaults - save to apply.', '', true);
         }
@@ -811,6 +813,12 @@ function renderSetupEditor(cfg) {
     if (paidDaysInput) paidDaysInput.value = paid.paid_days ?? 360;
     if (paidPassMonthsInput) paidPassMonthsInput.value = paid.pass_months ?? 12;
     if (paidGraceDaysInput) paidGraceDaysInput.value = paid.grace_days ?? 30;
+    document.querySelectorAll('[data-plan-limit]').forEach(input => {
+        input.value = paid[input.dataset.planLimit] ?? input.defaultValue;
+    });
+    const backup = cfg.server_backup || {};
+    document.getElementById('backupEnabledInput').checked = backup.enabled !== false;
+    document.getElementById('backupKeepDaysInput').value = backup.keep_days ?? 14;
     if (paidExtraPriceInput) paidExtraPriceInput.value = paid.extra?.price || 'A$5';
     if (paidExtraLinkInput) paidExtraLinkInput.value = paid.extra?.link || '';
     if (paidExtraLinkIdInput) paidExtraLinkIdInput.value = paid.extra?.link_id || '';
@@ -826,12 +834,58 @@ function renderSetupEditor(cfg) {
 // READ + SAVE CONFIG
 // -------------------------
 
+function readPlanLimits() {
+    const limits = {};
+    document.querySelectorAll('[data-plan-limit]').forEach(input => {
+        const value = parseInt(input.value, 10) || parseInt(input.defaultValue, 10);
+        limits[input.dataset.planLimit] = Math.max(Number(input.min), Math.min(Number(input.max), value));
+    });
+    return limits;
+}
+
+/** Last server backup and the state of each off-site copy. */
+function renderBackupStatus(status) {
+    const list = document.getElementById('backupStatusList');
+    if (!list) return;
+    list.replaceChildren();
+    if (!status) return;
+    const when = at => at ? new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+    const add = (text, failed) => {
+        const li = document.createElement('li');
+        li.textContent = text;
+        if (failed) li.className = 'is-failed';
+        list.appendChild(li);
+    };
+    let local = status.note || 'No backup made yet';
+    if (status.ok) {
+        const kb = status.size / 1024;
+        local = `${when(status.at)}, ${kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(kb)) + ' KB'}`;
+    } else if (status.ok === false && status.at) {
+        local = `${local} (${when(status.at)})`;
+    }
+    add(`This server: ${local}`, status.ok === false);
+    add(status.config_locked ? 'config.php copies: locked for off-site storage' : 'config.php copies: this server only until the keys from tools/backup-tool.php are added');
+    const names = { r2: 'Cloudflare R2', google_drive: 'Google Drive', email: 'Email' };
+    Object.entries(names).forEach(([key, name]) => {
+        const d = status.destinations?.[key] || {};
+        let text = 'Not set up';
+        if (d.set_up && d.ok === true) text = `${when(d.at)}${d.note ? ', ' + d.note : ''}`;
+        else if (d.set_up && d.ok === false) text = `${d.note || 'Failed'} (${when(d.at)})`;
+        else if (d.set_up) text = 'Waiting for the next backup run';
+        add(`${name}: ${text}`, d.set_up && d.ok === false);
+    });
+}
+
 /**
  * Read the current editor state into a config object.
  * @returns {object}
  */
 function readEditorConfig() {
     return {
+        server_backup: {
+            enabled: document.getElementById('backupEnabledInput').checked,
+            keep_days: Math.max(1, Math.min(30, parseInt(document.getElementById('backupKeepDaysInput').value, 10) || 14))
+        },
         slots: {
             max: Math.max(1, parseInt(slotsMaxInput?.value, 10) || 6),
             examples: readChipList(slotExamplesWrap),
@@ -854,6 +908,7 @@ function readEditorConfig() {
             hub_inactive_days: Math.max(1, Math.min(3650, parseInt(hubRetentionDaysInput?.value, 10) || 40))
         },
         paid: {
+            ...readPlanLimits(),
             enabled: paidEnabledInput?.checked === true,
             free_calendars: Math.max(1, Math.min(50, parseInt(paidFreeCalendarsInput?.value, 10) || 3)),
             paid_days: Math.max(1, Math.min(360, parseInt(paidDaysInput?.value, 10) || 360)),

@@ -34,9 +34,9 @@
     }
   </style>
   <!-- App styles -->
-  <link rel="stylesheet" href="calendar.css?v=20261228d">
+  <link rel="stylesheet" href="calendar.css?v=20261229k">
   <link rel="stylesheet" href="emoji.css?v=20260926b">
-  <link rel="stylesheet" href="account.css?v=20261012a">
+  <link rel="stylesheet" href="account.css?v=20261229k">
 </head>
 <body>
 <header>
@@ -90,6 +90,20 @@
 
 <main>
   <section class="analysis-section">
+    <!-- After the last date: view only -->
+    <div id="finishedBanner" class="finished-banner" hidden>
+      <p class="finished-banner-title"><span class="material-symbols-outlined" aria-hidden="true">lock</span> This calendar has finished</p>
+      <p id="finishedBannerText">It is view only now.</p>
+      <div id="finishedActions" class="finished-actions" hidden>
+        <button type="button" id="finishedExtendBtn" class="btn btn-confirm" hidden>Extend end date</button>
+        <a id="finishedCopyBtn" class="btn btn-confirm" href="index.html" hidden>Make a new calendar like this</a>
+        <button type="button" id="finishedExportBtn" class="btn btn-cancel" hidden>
+          <span class="material-symbols-outlined" aria-hidden="true">download</span> Export results
+        </button>
+      </div>
+      <p id="finishedNote" class="finished-note" hidden></p>
+    </div>
+
     <div id="nameBanner" class="analysis-card" style="display:none;">
       <h3 class="analysis-title"> Join this calendar to start </h3>
       <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
@@ -307,6 +321,12 @@
       <p class="settings-hint">A coloured edge on each Slot shows what you picked. Turn it off if you don't want others to see it as they choose their Slots. People can still see your answers in Best Match and the People list.</p>
     </div>
     <div id="settingsAccessField"></div>
+    <div id="settingsExportField" class="settings-export" hidden>
+      <button type="button" id="settingsExportBtn" class="btn btn-cancel">
+        <span class="material-symbols-outlined" aria-hidden="true">download</span> Export results
+      </button>
+      <p id="settingsExportNote" class="settings-hint"></p>
+    </div>
     <div class="error" id="settingsError"></div>
     <div class="modal-actions">
       <button class="btn btn-cancel" id="settingsClose" type="button">Close</button>
@@ -405,17 +425,31 @@
   </div>
 </div>
 
+<!-- Date filter: removing a day deletes everyone's answers for it (organiser only) -->
+<div class="modal-overlay" id="removeDayModal" role="dialog" aria-modal="true" aria-labelledby="removeDayTitle">
+  <div class="modal">
+    <h2 id="removeDayTitle">Remove this day?</h2>
+    <p id="removeDayText"></p>
+    <div class="error" id="removeDayError" role="alert"></div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" id="removeDayCancel" type="button">Cancel</button>
+      <button class="btn btn-danger" id="removeDayConfirm" type="button">Remove day</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast">Saved</div>
 
 <!-- App script -->
 <script src="passkey.js?v=20260927a"></script>
 <script src="account-core.js?v=20261228e"></script>
 <script src="emoji.js?v=20261008b"></script>
-<script src="calendar-core.js?v=20261228e"></script>
-<script src="calendar-users.js?v=20261228e"></script>
-<script src="calendar-grid.js?v=20261017d"></script>
-<script src="calendar-rank.js?v=20261228a"></script>
-<script src="calendar-booking.js?v=20261228d"></script>
-<script src="calendar-main.js?v=20261228d"></script>
+<script src="export.js?v=20261229k"></script>
+<script src="calendar-core.js?v=20261229k"></script>
+<script src="calendar-users.js?v=20261229k"></script>
+<script src="calendar-grid.js?v=20261229k"></script>
+<script src="calendar-rank.js?v=20261229k"></script>
+<script src="calendar-booking.js?v=20261229k"></script>
+<script src="calendar-main.js?v=20261229k"></script>
 </body>
 </html>

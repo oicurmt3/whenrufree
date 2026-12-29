@@ -618,6 +618,7 @@ body.acct-locked {
 /* ---------- Hub picker ---------- */
 /* The overlay sets display:flex, so it needs a stronger rule than page.css .hide */
 .acct-overlay.hide { display: none; }
+.acct-btn.hide { display: none; }
 
 .hub-pick-list {
   display: flex;

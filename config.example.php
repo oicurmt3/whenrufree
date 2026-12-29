@@ -105,6 +105,41 @@ return [
         ],
     ],
 
+    // Server backups made by cleanup.php before each clean-up.
+    // The copy in /home/perthrel/whenrufree_backups needs no settings. Admin > Setup switches it
+    // on or off and sets how many days to keep.
+    // For copies elsewhere, run `php tools/backup-tool.php setup` on your computer and paste its
+    // key and config values here. Leave any destination blank to skip it.
+    // Only locked copies leave the server. Open them with `php tools/backup-tool.php open FILE`.
+    'backup' => [
+        'key' => 'paste_64_hex_characters_from_backup_tool',
+        'config' => [
+            'public_key' => 'paste_public_key_from_backup_tool',
+            'locked_private_key' => 'paste_locked_private_key_from_backup_tool',
+        ],
+        // Cloudflare R2. Use an API token limited to this bucket. Add a lifecycle rule on the
+        // db/ prefix that deletes objects after 14 days.
+        'r2' => [
+            'account_id' => '0123456789abcdef0123456789abcdef',
+            'bucket' => 'whenrufree-backups',
+            'access_key_id' => 'exampleR2AccessKeyId',
+            'secret_access_key' => 'exampleR2SecretAccessKey',
+        ],
+        // Google Drive. Use a Desktop OAuth client in a project set to In production.
+        // Get refresh_token with: php tools/backup-tool.php drive CLIENT_ID CLIENT_SECRET
+        'google_drive' => [
+            'client_id' => '123456789012-backupclient.apps.googleusercontent.com',
+            'client_secret' => 'GOCSPX-exampleBackupClientSecret',
+            'refresh_token' => '1//exampleRefreshToken',
+        ],
+        // Locked copies emailed to you. Leave to blank to turn this off.
+        'email' => [
+            'to' => 'you@example.com',
+            'from' => 'backups@whenrufree.net',
+            'every_days' => 7,
+        ],
+    ],
+
     // Optional sections. Leave them commented unless you need to change a default.
     // To turn one on, remove the // at the start of each of its lines.
 

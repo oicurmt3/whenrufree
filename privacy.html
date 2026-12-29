@@ -137,6 +137,9 @@
         Other participants see the name you use on that calendar &mdash; never your username or how you sign in. On Blind calendars, and on Hidden calendars unless the organiser switches on <b>Show everyone who has joined</b>, only the organiser sees everyone who has joined; other participants see their own name, the organiser and a total.
       </p>
       <p>
+        An organiser may download a calendar's results as a spreadsheet. It holds the names and answers that organiser can already see; for Blind calendars it holds totals only. That copy is kept by the organiser, outside WhenRUFree.
+      </p>
+      <p>
         The WhenRUFree admin runs the Service and can see calendars, Hubs, the names on them, usernames and reports, and has access to the database where answers are stored. This includes Hidden and Blind calendars, whose privacy settings control what organisers and participants can see.
       </p>
       <p>
@@ -159,7 +162,7 @@
     <div class="section">
       <h2>6. Overseas disclosure (APP 8)</h2>
       <p>
-        The Service is hosted in Australia. Some providers may still handle information outside Australia: Google and Facebook when you sign in with them, Google Calendar when you tap <b>Add</b>, Stripe when you pay, and any overseas support or security services our hosting provider uses.
+        The Service is hosted in Australia. Some providers may still handle information outside Australia: Google and Facebook when you sign in with them, Google Calendar when you tap <b>Add</b>, Stripe when you pay, Cloudflare R2 and Google Drive where encrypted recovery copies may be stored, and any overseas support or security services our hosting provider uses.
         This means personal information may be disclosed to, or accessible from, overseas locations.
       </p>
       <p>
@@ -204,6 +207,9 @@
         Security log entries are kept for 12 to 13 months, then deleted by the weekly clean-up. You can ask us about entries that relate to you using the contact details below.
       </p>
       <p>
+        <b>Recovery copies:</b> we keep short-term copies of the whole Service so we can recover it after a failure. They are kept privately on our host, and encrypted copies may also be kept with Cloudflare R2, Google Drive, on the site owner's computer and in the site owner's email. These copies are kept for about 14 days (normally no more than 30), and deleted data may remain in them until then. They are not used to restore individual calendars or Hubs.
+      </p>
+      <p>
         If you need a permanent record of arrangements, you should export or record outcomes outside the Service.
       </p>
     </div>
@@ -223,6 +229,7 @@
       </p>
       <p>
         <b>What stays:</b> reports made by you or about you, and security log entries, are not removed with your account. They are kept as described in section 8.
+        Your data may also remain briefly in our recovery copies until they expire, as described in section 8.
         If you delete your account, our purchase record stays but is no longer linked to you. Stripe keeps its own records.
       </p>
       <p>
@@ -300,6 +307,6 @@
       <a class="btn btn-ghost btn-small js-back" href="index.html" style="text-decoration:none;">&lt;- Back</a>
     </div>
   </div>
-  <script src="page-ui.js?v=20261229d"></script>
+  <script src="page-ui.js?v=20261229k"></script>
 </body>
 </html>

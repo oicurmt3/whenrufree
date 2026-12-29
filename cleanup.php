@@ -110,6 +110,7 @@ try {
 
 require_once __DIR__ . '/includes/data.php';
 require_once __DIR__ . '/includes/plans.php';
+require_once __DIR__ . '/includes/db_backup.php';
 
 // -------------------------------------------------------------------------
 // Configuration Defaults
@@ -219,6 +220,23 @@ $stats = [
 echo "=== Grape Calendar Cleanup - " . date('Y-m-d H:i:s T') . " ===\n";
 echo "Config: calendar_retention={$retentionDays} days (source: {$retentionSource}), hub_retention={$hubRetentionDays} days (source: {$hubRetentionSource}), rate_limit_prune={$rateLimitRetentionMinutes} min\n\n";
 
+// 0. Whole-database backup before anything is deleted (includes/db_backup.php)
+try {
+    foreach (dbBackupRun($pdo, $config, $configPath, dbBackupSettings(is_array($siteCfg) ? ($siteCfg['server_backup'] ?? null) : null)) as $line) {
+        echo "[0] Backup: {$line}\n";
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, '[0] ERROR making backup, so nothing was cleaned up: ' . $e->getMessage() . "\n");
+    exit(1);
+}
+
+try {
+    echo '[0] Expired extra calendars removed: ' . planExpireCredits($pdo, $config) . "\n";
+} catch (Throwable $e) {
+    if ($pdo->inTransaction()) $pdo->rollBack();
+    $stats['errors'][] = 'Extra calendars: ' . $e->getMessage();
+}
+
 // 360 Hub pass (includes/plans.php): keeps every calendar its holder organises, and everything in
 // their Hubs, until the grace days in Admin > Setup after it ends. Applies even while payments are off.
 $calendarPassSql = '';
@@ -237,7 +255,7 @@ try {
             AND NOT EXISTS (SELECT 1 FROM accounts a WHERE a.id = `groups`.organiser_account_id AND {$passLive})";
     $accountPlanSql = "
               AND extra_credits = 0
-              AND (pass_until IS NULL OR pass_until < (CURDATE() - INTERVAL ' . $graceDays . ' DAY))";
+              AND (pass_until IS NULL OR pass_until < (CURDATE() - INTERVAL {$graceDays} DAY))";
 } catch (PDOException $e) {
     echo "Passes: skipped - run migrations/019_paid_plans.sql\n\n";
 }

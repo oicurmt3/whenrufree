@@ -217,8 +217,10 @@ function bookingLimitMessage(){
  * calendar). Returns true when the change was queued.
  */
 function onBookingSlotClick(dateStr, slotId){
+  if(isCalendarFinished()){ showToast('This calendar has finished, so it is view only.'); return false; }
   if(isBookingClosed() && !isAuthedOrganiser()){ showToast('Bookings are closed.'); return false; }
   if(!state.currentUserId || !state.auth.get(state.currentUserId)){ promptJoin(); return false; }
+  if(isDateFilterHidden(dateStr)){ showToast('Show this day first to book it.'); return false; }
   const info = bookingInfo(dateStr, slotId);
   if(!info.mine){
     if(info.full){ showToast('This slot is taken'); return false; }
@@ -356,7 +358,7 @@ function bookingDates(){
     const dow = d.getDay();
     if(state.excludeWeekends && (dow === 0 || dow === 6)) continue;
     const dateStr = fmtDate(d);
-    if(!isDateVisible(dateStr)) continue;
+    if(isDateFilterHidden(dateStr)) continue;
     if(state.hidePastDates && dateStr < today) continue;
     out.push(dateStr);
   }
@@ -414,7 +416,7 @@ function bookingRoster(info, dateStr, slot, isOrg){
     const nameEl = document.createElement('span'); nameEl.className = 'roster-name'; nameEl.textContent = name;
     const tag = document.createElement('span'); tag.className = 'status-tag status-1'; tag.textContent = bookingLabel();
     item.appendChild(nameEl); item.appendChild(tag);
-    if(isOrg && uid !== me){
+    if(isOrg && uid !== me && !isCalendarFinished()){
       const rm = document.createElement('button');
       rm.type = 'button';
       rm.className = 'bk-remove';
@@ -460,7 +462,7 @@ function buildBookedRow({ dateStr, slot, info }, { cap, closed, isOrg, roster })
       ics.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">download</span> Download';
       actions.appendChild(add); actions.appendChild(ics);
       actions.appendChild(bookingShareButton(info, dateStr, slot));
-      if(!closed || isOrg){
+      if((!closed || isOrg) && !isCalendarFinished()){
         const cancel = document.createElement('button');
         cancel.type = 'button';
         cancel.className = 'btn-pill bk-cancel-btn';
@@ -478,7 +480,7 @@ function buildBookedRow({ dateStr, slot, info }, { cap, closed, isOrg, roster })
 function buildFreeRow({ dateStr, slot, info }, { cap, closed, isOrg, roster }){
   const summary = info.count === 0 ? 'Free' : `${info.left} of ${cap} left`;
   return bookingRankCard(dateStr, slot, { mine: false, summary, fillDetails: (details, actions) => {
-    if(!closed){
+    if(!closed && !isCalendarFinished()){
       const book = document.createElement('button');
       book.type = 'button';
       book.className = 'btn-pill btn-choose';
@@ -521,7 +523,7 @@ function renderBookings(){
   count.className = 'bk-summary-text';
   count.textContent = cap === 1 ? `${taken} of ${places} booked` : `${taken} of ${places} places booked`;
   head.appendChild(count);
-  if(isOrg && !closed){
+  if(isOrg && !closed && !isCalendarFinished()){
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'btn-pill bk-close-btn';
@@ -534,7 +536,7 @@ function renderBookings(){
   if(!rows.length){
     const signedIn = !!(state.currentUserId && state.auth.get(state.currentUserId));
     els.rankEmpty.textContent = view === 'booked' ? 'No bookings yet.'
-      : view === 'mine' ? (signedIn ? "You haven't booked anything yet - tap a free slot to book it." : 'Pick your name to see your bookings.')
+      : view === 'mine' ? (isCalendarFinished() ? 'No bookings to show.' : signedIn ? "You haven't booked anything yet - tap a free slot to book it." : 'Pick your name to see your bookings.')
       : (closed ? 'Bookings are closed.' : 'No free slots.');
     els.rankEmpty.style.display = 'block';
     return;
@@ -571,11 +573,11 @@ function updateBookingClosedBanner(){
     const section = document.querySelector('.analysis-section');
     if(section) section.insertBefore(banner, section.firstChild);
   }
-  banner.querySelector('.chosen-reopen-btn').style.display = isAuthedOrganiser() ? 'inline-flex' : 'none';
+  banner.querySelector('.chosen-reopen-btn').style.display = isAuthedOrganiser() && !isCalendarFinished() ? 'inline-flex' : 'none';
 }
 
 async function setBookingsClosed(closed){
-  if(!isAuthedOrganiser()) return;
+  if(!isAuthedOrganiser() || isCalendarFinished()) return;
   const auth = state.auth.get(state.currentUserId);
   const msg = closed
     ? 'Close bookings?\n\nNobody can book or cancel until you reopen. You can still remove bookings.'
@@ -606,11 +608,22 @@ function startBookingRefresh(){
 }
 
 async function refreshBookings(){
-  if(bookingRefreshBusy || bookingInFlight > 0 || state.isSaving) return;
+  if(bookingRefreshBusy || bookingInFlight > 0 || state.isSaving || isCalendarFinished() || dateFilterBusy) return;
   bookingRefreshBusy = true;
   try{
+    const filterChanges = dateFilterChanges;
     const meta = await apiGet('calendar_meta');
     if(meta.status === 'success' && meta.calendar){
+      if(meta.calendar.finished === true){ handleCalendarFinished(); return; }
+      // Pick up days another organiser showed or hid
+      if(state.dateFilterMode !== 'all' && !dateFilterBusy && !removeDayTarget && filterChanges === dateFilterChanges){
+        const dates = Array.isArray(meta.calendar.date_filter_dates) ? meta.calendar.date_filter_dates : [];
+        if(dates.slice().sort().join() !== state.dateFilterDates.slice().sort().join()){
+          state.dateFilterDates = dates.slice();
+          for(const day of Object.keys(state.pending)) if(isDateFilterHidden(day)) dropDayAnswers(day);
+          renderDateRangeSkeleton();
+        }
+      }
       const closed = meta.calendar.bookings_closed === true;
       if(closed !== state.booking.closed){
         state.booking.closed = closed;

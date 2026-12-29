@@ -50,6 +50,9 @@ async function loadCalendarMeta(){
     state.endDate = meta.calendar.end_date ?? null;
     state.maxEndDate = meta.calendar.max_end_date ?? null;
     state.plan = meta.calendar.plan ?? null;
+    state.finished = meta.calendar.finished === true;
+    state.finishedBefore = meta.calendar.finished_before ?? null;
+    state.canExport = meta.calendar.can_export === true;
 
     // FIX: coerce exclude_weekends correctly (PHP may send "0"/"1" as strings)
     const exw = meta.calendar.exclude_weekends;
@@ -219,6 +222,10 @@ function updateCurrentUserDisplay(){
   markBadgeOrganiser(!!u && u.role === 'admin');
   // Join banner until you have a name here
   els.nameBanner.style.display = state.currentUserId ? 'none' : '';
+  if(isCalendarFinished() && !state.currentUserId){
+    els.nameBanner.querySelector('h3').textContent = 'You can still join';
+    els.nameBanner.querySelector('p').textContent = 'This calendar has finished, and joining adds it to your profile.';
+  }
 }
 
 /** Account badge: organiser icon and tint while you organise this calendar. */
@@ -905,7 +912,8 @@ function updateUserUI(){
   // Submit/Save button: only visible when authenticated and calendar is not frozen
   // Remove init-hidden class now that we know the correct state (prevents initial flash)
   els.submitBtn.classList.remove('init-hidden');
-  const showSubmit = isAuthenticated && !isCalendarFrozen() && !(isBookingClosed() && !isAdmin);
+  const finished = isCalendarFinished();
+  const showSubmit = isAuthenticated && !finished && !isCalendarFrozen() && !(isBookingClosed() && !isAdmin);
   els.submitBtn.style.display = showSubmit ? 'inline-flex' : 'none';
   
   // Share: organiser only (your own name is changed from your row in the People list)
@@ -915,10 +923,10 @@ function updateUserUI(){
   if(!isAdmin) state.accessEmojiLoaded = false;
   
   // Reset Mine: visible for ALL authenticated users
-  els.resetMineBtn.style.display = isAuthenticated ? 'inline-flex' : 'none';
+  els.resetMineBtn.style.display = isAuthenticated && !finished ? 'inline-flex' : 'none';
   
   // Reset All: visible only for the organiser
-  els.resetAllBtn.style.display = isAdmin ? 'inline-flex' : 'none';
+  els.resetAllBtn.style.display = isAdmin && !finished ? 'inline-flex' : 'none';
 
   // Reports inbox: organiser only, once the reports table exists
   updateReportsButton();
@@ -932,6 +940,56 @@ function updateUserUI(){
 
   // Decided banner: Reopen appears/disappears as the organiser logs in or out
   updateChosenBanner();
+  updateFinishedBanner();
+  updateDateFilterIndicators();
+}
+
+/** Banner for a finished calendar, with the organiser's ways to carry on. */
+function updateFinishedBanner(){
+  const banner = document.getElementById('finishedBanner');
+  const finished = isCalendarFinished();
+  banner.hidden = !finished;
+  els.calendarGrid.classList.toggle('calendar-finished', finished);
+  if(!finished) return;
+  const section = banner.parentElement;
+  if(section.firstElementChild !== banner) section.prepend(banner);
+  const isAdmin = isAuthedOrganiser();
+  const extend = isAdmin && canExtendFinished();
+  let text = 'It is view only now.';
+  if(extend && isCalendarFrozen()) text += ' Reopen it below to extend the end date.';
+  else if(extend) text += ' Extend the end date to use it again.';
+  document.getElementById('finishedBannerText').textContent = text;
+  document.getElementById('finishedActions').hidden = !isAdmin;
+  document.getElementById('finishedExtendBtn').hidden = !extend || isCalendarFrozen();
+  const copy = document.getElementById('finishedCopyBtn');
+  copy.hidden = !isAdmin || extend;
+  copy.href = `index.html?copy=${encodeURIComponent(state.token)}`;
+  const inApp = Account.inApp();
+  document.getElementById('finishedExportBtn').hidden = !isAdmin || !state.canExport || inApp;
+  const note = document.getElementById('finishedNote');
+  note.hidden = !isAdmin;
+  if(isAdmin){
+    note.textContent = ResultsExport.DISCLAIMER;
+    if(state.canExport && inApp) note.textContent += ` ${ResultsExport.APP_NOTE}`;
+    else if(!state.canExport && state.plan && !inApp){
+      const a = document.createElement('a');
+      a.href = 'plans.html';
+      a.textContent = 'See plans to export results';
+      note.append(' ', a);
+    }
+  }
+}
+
+/** Opens the create page with this calendar's setup, in the same Hub when you may add to it. */
+async function makeCalendarLikeThis(event){
+  if(!state.hubGroup) return;
+  event.preventDefault();
+  let url = `index.html?copy=${encodeURIComponent(state.token)}`;
+  try{
+    const r = await Account.getJson('group_meta', { g: state.hubGroup.token });
+    if(r.ok && (r.data.group?.is_organiser || r.data.group?.allow_member_calendars)) url += `&g=${encodeURIComponent(state.hubGroup.token)}`;
+  }catch(e){ /* the copy is made outside the Hub */ }
+  window.location.href = url;
 }
 
 /**
@@ -1062,11 +1120,13 @@ async function openSettingsModal(){
   }
   els.settingsError.textContent = '';
   renderSettingsDetails();
-  document.getElementById('settingsMarksField').hidden = !organiserMarksSettingShown();
+  const finished = isCalendarFinished();
+  document.getElementById('settingsMarksField').hidden = finished || !organiserMarksSettingShown();
   document.getElementById('organiserMarksInput').checked = state.organiserMarks;
+  renderSettingsExport();
   els.settingsAccessField.innerHTML = '';
   els.settingsModal.classList.add('active');
-  if(!state.accessAvailable || !window.AccessEmoji) return;
+  if(finished || !state.accessAvailable || !window.AccessEmoji) return;
   els.settingsAccessField.innerHTML = '<p class="ae-note">Loading...</p>';
 
   const data = await apiGet('access_settings');
@@ -1109,6 +1169,13 @@ async function openSettingsModal(){
   });
 }
 
+function renderSettingsExport(){
+  document.getElementById('settingsExportField').hidden = !state.canExport;
+  const inApp = Account.inApp();
+  document.getElementById('settingsExportBtn').hidden = inApp;
+  document.getElementById('settingsExportNote').textContent = inApp ? ResultsExport.APP_NOTE : 'Downloads the results as a spreadsheet.';
+}
+
 function hideSettingsModal(){
   els.settingsModal.classList.remove('active');
 }
@@ -1117,7 +1184,7 @@ function hideSettingsModal(){
 function settingsEndHintText(){
   if(isCalendarFrozen()) return 'Reopen the calendar to add dates.';
   const freeEnd = state.plan?.free_end_date ?? null;
-  if(state.maxEndDate <= state.endDate){
+  if(state.maxEndDate <= state.endDate || (isCalendarFinished() && !canExtendFinished())){
     return freeEnd ? "This calendar is at the free limit, so it can't have later dates right now." : 'This calendar is already as long as it can be.';
   }
   const {dayNum, monthName} = formatDayHeader(state.maxEndDate);
@@ -1138,13 +1205,18 @@ function settingsEndHintText(){
 function renderSettingsDetails(){
   const endInput = document.getElementById('settingsEndInput');
   const hasDates = !!(state.startDate && state.endDate && state.maxEndDate);
-  document.getElementById('settingsTitleInput').value = state.calendarTitle;
+  const finished = isCalendarFinished();
+  const titleInput = document.getElementById('settingsTitleInput');
+  titleInput.value = state.calendarTitle;
+  titleInput.disabled = finished;
+  titleInput.title = finished ? 'Extend the end date to change the title' : '';
   document.getElementById('settingsEndField').hidden = !hasDates;
   if(hasDates){
-    endInput.min = state.endDate;
+    const reopenable = finished && canExtendFinished();
+    endInput.min = reopenable ? state.finishedBefore : state.endDate;
     endInput.max = state.maxEndDate;
-    endInput.value = state.endDate;
-    endInput.disabled = isCalendarFrozen() || state.maxEndDate <= state.endDate;
+    endInput.value = reopenable && !isCalendarFrozen() ? '' : state.endDate;
+    endInput.disabled = isCalendarFrozen() || state.maxEndDate <= state.endDate || (finished && !reopenable);
     document.getElementById('settingsEndHint').textContent = settingsEndHintText();
   }
   updateSettingsDetailsSave();
@@ -1155,7 +1227,9 @@ function settingsDetailsChanges(){
   const title = document.getElementById('settingsTitleInput').value.trim().replace(/\s+/g, ' ');
   const endInput = document.getElementById('settingsEndInput');
   const changes = {};
-  if(title !== state.calendarTitle) changes.title = title;
+  const finished = isCalendarFinished();
+  if(!finished && title !== state.calendarTitle) changes.title = title;
+  if(finished && !endInput.value) return changes;
   if(state.endDate && !endInput.disabled && endInput.value !== state.endDate) changes.end_date = endInput.value;
   return changes;
 }
@@ -1171,6 +1245,10 @@ async function saveSettingsDetails(){
   if(changes.title === ''){ els.settingsError.textContent = 'Enter a title for this calendar.'; return; }
   if('end_date' in changes && !(changes.end_date > state.endDate && changes.end_date <= state.maxEndDate)){
     els.settingsError.textContent = 'Choose a later last date, within the limit shown.';
+    return;
+  }
+  if(changes.end_date && isCalendarFinished() && changes.end_date < state.finishedBefore){
+    els.settingsError.textContent = `Choose ${formatFriendlyDate(state.finishedBefore)} or later.`;
     return;
   }
   if(changes.end_date && state.plan?.free_end_date && changes.end_date > state.plan.free_end_date){
@@ -1193,11 +1271,26 @@ async function saveSettingsDetails(){
       state.plan = res.plan;
       state.maxEndDate = res.plan.max_end_date;
     }
+    if(res.can_export === true){
+      state.canExport = true;
+      renderSettingsExport();
+    }
     if(res.end_date !== state.endDate){
       state.endDate = res.end_date;
+      const reopened = isCalendarFinished() && res.finished === false;
+      if(reopened){
+        state.finished = false;
+        state.hidePastDates = true;
+      }
       els.monthLabel.textContent = formatDateRange(state.startDate, state.endDate);
       renderDateRangeSkeleton();
       await reloadAvailability();
+      if(reopened){
+        updateUserUI();
+        hideSettingsModal();
+        showToast('Calendar is open again');
+        return;
+      }
     }
     renderSettingsDetails();
     showToast('Calendar updated');

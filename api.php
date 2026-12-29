@@ -63,6 +63,8 @@ require_once __DIR__ . '/includes/members.php';
 require_once __DIR__ . '/includes/reports.php';
 require_once __DIR__ . '/includes/app_link.php';
 require_once __DIR__ . '/includes/plans.php';
+require_once __DIR__ . '/includes/export.php';
+require_once __DIR__ . '/includes/db_backup.php';
 
 // -------------------------
 // Main routing
@@ -107,6 +109,9 @@ accessGate($pdo, $config, $action);
 
 // Blocked people (includes/members.php)
 membersGate($pdo, $action);
+
+// Finished calendars are view only (includes/data.php)
+calendarFinishedGate($pdo, $action);
 
 // CSRF token endpoint
 if ($action === 'csrf_token' && $_SERVER['REQUEST_METHOD'] === 'GET') {
@@ -262,7 +267,59 @@ if ($action === 'stripe_webhook' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 // Calendars and Hubs for the profile page
 if ($action === 'account_memberships' && $_SERVER['REQUEST_METHOD'] === 'GET') {
     $acct = requireAccount($pdo);
-    respond(200, ['status' => 'success'] + accountMemberships($pdo, $acct['id']));
+    $list = accountMemberships($pdo, $acct['id']);
+    $export = exportAccess($pdo, $config, (int)$acct['id']);
+    foreach ($list['calendars'] as &$item) {
+        if ($item['role'] === 'admin') $item['can_export'] = $export['all'] || isset($export['tokens'][$item['token']]);
+    }
+    unset($item);
+    foreach ($list['hubs'] as &$hub) {
+        if ($hub['is_organiser']) {
+            $hub['can_export'] = false;
+            foreach ($list['calendars'] as $c) {
+                if (!empty($c['can_export']) && ($c['hub']['token'] ?? null) === $hub['token']) $hub['can_export'] = true;
+            }
+        }
+    }
+    unset($hub);
+    respond(200, ['status' => 'success', 'can_export' => $export['any']] + $list);
+}
+
+// Download results as CSV (organiser). See includes/export.php.
+if ($action === 'export_results' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireCsrf();
+    $acct = requireAccount($pdo);
+    enforceActionRateLimit($pdo, 'x' . (int)$acct['id'], 'exp' . gmdate('YmdH'), 30, 'Too many exports. Try again later.');
+    respond(200, ['status' => 'success'] + exportBuild($pdo, $config, (int)$acct['id'], $_POST));
+}
+
+// Delete a Hub you organise. Its calendars are detached and keep working at their own links.
+if ($action === 'account_delete_hub' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireCsrf();
+    $acct = requireAccount($pdo);
+    $grp = getGroupByToken($pdo, requireGroupTokenParam());
+    if (!$grp) respond(404, ['status' => 'error', 'message' => 'Hub not found']);
+    $groupId = (int)$grp['id'];
+    if ((int)($grp['organiser_account_id'] ?? 0) !== (int)$acct['id']) {
+        respond(403, ['status' => 'error', 'message' => 'Only the Hub organiser can delete this Hub.']);
+    }
+    $pdo->beginTransaction();
+    try {
+        $pdo->prepare('UPDATE calendars SET group_id = NULL WHERE group_id = :gid')->execute([':gid' => $groupId]);
+        $pdo->prepare('DELETE FROM account_hubs WHERE group_id = :gid')->execute([':gid' => $groupId]);
+        $pdo->prepare("DELETE FROM account_access WHERE kind = 'group' AND subject_id = :gid")->execute([':gid' => $groupId]);
+        if (accessTablesReady($pdo)) {
+            $pdo->prepare("DELETE FROM access_grants WHERE kind = 'group' AND subject_id = :gid")->execute([':gid' => $groupId]);
+            $pdo->prepare("DELETE FROM access_attempts WHERE kind = 'group' AND subject_id = :gid")->execute([':gid' => $groupId]);
+        }
+        $pdo->prepare('DELETE FROM `groups` WHERE id = :gid')->execute([':gid' => $groupId]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
+    logSecurityEvent('HUB_DELETED', ['group_id' => $groupId, 'account_id' => $acct['id']]);
+    respond(200, ['status' => 'success']);
 }
 
 // Leave a calendar: remove your own name and every choice you made there. The link keeps working,
@@ -671,7 +728,7 @@ if ($action === 'manage_calendar_user' && $_SERVER['REQUEST_METHOD'] === 'POST')
         logSecurityEvent('USER_BLOCKED', ['calendar_id' => $calId, 'user_id' => $userId, 'blocked' => $blocked]);
     }
 
-    $pdo->prepare("UPDATE calendars SET last_activity = NOW() WHERE id = :cid")->execute([':cid' => $calId]);
+    calendarTouch($pdo, $calId);
 
     respond(200, [
         'status' => 'success',
@@ -875,7 +932,7 @@ if ($action === 'decide_calendar_report' && $_SERVER['REQUEST_METHOD'] === 'POST
     }
 
     reportClose($pdo, $reportId, $decision === 'block' ? 'blocked' : 'removed');
-    $pdo->prepare("UPDATE calendars SET last_activity = NOW() WHERE id = :cid")->execute([':cid' => $calId]);
+    calendarTouch($pdo, $calId);
     respond(200, ['status' => 'success', 'open' => reportsOpenCountForCalendar($pdo, $calId)]);
 }
 
@@ -940,19 +997,31 @@ if ($action === 'update_calendar_details' && $_SERVER['REQUEST_METHOD'] === 'POS
         $endDate = $newEnd;
     }
 
+    if (calendarFinished($cal['end_date'])) {
+        if ($endDate === $cal['end_date'] || $title !== (string)$cal['title']) respondCalendarFinished();
+        if ($endDate < calendarFinishedBefore()) respond(400, ['status' => 'error', 'message' => 'Choose a last date from today onwards']);
+    }
+
     $spend = false;
     $pdo->beginTransaction();
     if ($plans && $endDate !== $cal['end_date']) {
         $acct = requireAccount($pdo);
-        $planStatus = planStatus($pdo, (int)$acct['id'], true, $calId);
+        $calGroup = $cal['group_id'] !== null ? (int)$cal['group_id'] : null;
+        $planStatus = planLockStatus($pdo, (int)$acct['id'], $calGroup, $calId);
         // Read again now the account is locked: a second request may have just paid for this calendar
         $stmtP = $pdo->prepare('SELECT paid_extra FROM calendars WHERE id = :id FOR UPDATE');
         $stmtP->execute([':id' => $calId]);
-        $covered = (int)$stmtP->fetchColumn() === 1
-            || planHubCovered($pdo, $cal['group_id'] !== null ? (int)$cal['group_id'] : null);
+        $paidExtra = (int)$stmtP->fetchColumn() === 1;
+        $hubOwner = planHubOwner($pdo, $calGroup);
+        $covered = $paidExtra || $hubOwner !== null;
         $spend = planRequireAllowed($pdo, planDecide(
             $pdo, $planStatus, (string)$cal['start_date'], (string)$endDate, $covered, $cal['end_date'] >= planToday()
         ));
+        $wasRunning = $cal['end_date'] >= planToday();
+        if (!$paidExtra && !$wasRunning && $endDate >= planToday()) {
+            $owner = $hubOwner ?? ($planStatus['has_pass'] ? (int)$acct['id'] : null);
+            if ($owner !== null) planRequirePassRoom($pdo, $owner, $calId);
+        }
         if ($spend) planSpendCredit($pdo, (int)$acct['id'], $calId);
     }
     $pdo->prepare(
@@ -971,7 +1040,8 @@ if ($action === 'update_calendar_details' && $_SERVER['REQUEST_METHOD'] === 'POS
         'end_date' => $endDate,
     ]);
 
-    $result = ['status' => 'success', 'title' => $title, 'end_date' => $endDate];
+    $result = ['status' => 'success', 'title' => $title, 'end_date' => $endDate, 'finished' => calendarFinished($endDate)];
+    if ($spend) $result['can_export'] = true;
     if ($plans && $endDate !== null) {
         $cal['end_date'] = $endDate;
         if ($spend) $cal['paid_extra'] = 1;
@@ -1113,8 +1183,11 @@ if ($action === 'create_calendar' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->beginTransaction();
             $spend = false;
             if ($plans) {
-                $planStatus = planStatus($pdo, (int)$acct['id'], true);
-                $spend = planRequireAllowed($pdo, planDecide($pdo, $planStatus, $startDate, $endDate, planHubCovered($pdo, $groupId)));
+                $planStatus = planLockStatus($pdo, (int)$acct['id'], $groupId);
+                $hubOwner = planHubOwner($pdo, $groupId);
+                $spend = planRequireAllowed($pdo, planDecide($pdo, $planStatus, $startDate, $endDate, $hubOwner !== null));
+                $owner = $hubOwner ?? ($planStatus['has_pass'] ? (int)$acct['id'] : null);
+                if ($owner !== null) planRequirePassRoom($pdo, $owner);
             }
             $stmt = $pdo->prepare(
                 "INSERT INTO calendars
@@ -1219,9 +1292,24 @@ if ($action === 'create_group' && $_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Off unless the organiser ticks it, and ignored until migration 017 has run.
     $allowMemberCalendars = !empty($_POST['allow_member_calendars']) && hubAddPolicyColumnReady($pdo);
+    $plans = plansEnabled($pdo, $config);
     for ($i = 0; $i < 5; $i++) {
         $token = createToken(8);
         try {
+            if ($plans) {
+                $pdo->beginTransaction();
+                $planStatus = planStatus($pdo, (int)$acct['id'], true);
+                $limit = planHubLimit($planStatus['has_pass'], $pdo);
+                if (planHubCount($pdo, (int)$acct['id']) >= $limit) {
+                    $pdo->rollBack();
+                    respond(403, [
+                        'status' => 'error',
+                        'code' => 'PLAN_HUBS',
+                        'message' => 'Your plan allows ' . $limit . ($limit === 1 ? ' Hub' : ' Hubs')
+                            . '. Delete one on your profile page to make another.',
+                    ]);
+                }
+            }
             $stmt = $pdo->prepare(
                 "INSERT INTO `groups`
                     (token, title, organiser_name, organiser_account_id, created_at, last_activity)
@@ -1235,6 +1323,7 @@ if ($action === 'create_group' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':aid' => $acct['id'],
             ]);
             $groupId = (int)$pdo->lastInsertId();
+            if ($pdo->inTransaction()) $pdo->commit();
             accountTouchHub($pdo, $acct['id'], $groupId);
             if ($accessEmoji !== null) {
                 $pdo->prepare("UPDATE `groups` SET access_emoji = :e WHERE id = :id")
@@ -1247,6 +1336,7 @@ if ($action === 'create_group' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             logSecurityEvent('HUB_CREATED', ['group_id' => $groupId, 'account_id' => $acct['id']]);
             respond(200, ['status' => 'success', 'token' => $token, 'title' => $titleForDb]);
         } catch (PDOException $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
             if ((string)$e->getCode() === '23000') {
                 continue;
             }
@@ -1292,11 +1382,23 @@ if ($action === 'group_meta' && $_SERVER['REQUEST_METHOD'] === 'GET') {
             'slot_capacity' => $booking['capacity'],
             'last_activity' => $row['last_activity'] ?? null,
             'can_remove' => $isHubOrganiser || (int)$row['is_mine'] === 1,
+            'is_mine' => (int)$row['is_mine'] === 1,
         ];
     }
 
     accountTouchHub($pdo, $acct['id'], $groupId);
     $ownerId = $grp['organiser_account_id'] !== null ? (int)$grp['organiser_account_id'] : null;
+    $plans = plansEnabled($pdo, $config);
+    $passOwner = $plans ? planHubOwner($pdo, $groupId) : null;
+    $canExport = false;
+    if ($isHubOrganiser) {
+        $export = exportAccess($pdo, $config, (int)$acct['id']);
+        foreach ($calendars as $i => $c) {
+            if ($c['is_mine'] && ($export['all'] || isset($export['tokens'][$c['token']]))) $canExport = true;
+        }
+    }
+    foreach ($calendars as &$c) unset($c['is_mine']);
+    unset($c);
 
     respond(200, [
         'status' => 'success',
@@ -1311,7 +1413,9 @@ if ($action === 'group_meta' && $_SERVER['REQUEST_METHOD'] === 'GET') {
             'add_policy_available' => hubAddPolicyColumnReady($pdo),
             'access' => accessPublicInfo($pdo, accessRequirementForGroup(accessGroupRow($pdo, $token) ?? [])),
             // Whether a 360 Hub pass covers this Hub; null while payments are off
-            'plan_covered' => plansEnabled($pdo, $config) ? planHubCovered($pdo, $groupId) : null,
+            'plan_covered' => $plans ? $passOwner !== null : null,
+            'plan_full' => $passOwner !== null && planPassRunning($pdo, $passOwner) >= plansConfig($config, $pdo)['pass_calendars'],
+            'can_export' => $canExport,
         ],
         'calendars' => $calendars,
     ]);
@@ -1409,11 +1513,22 @@ if ($action === 'add_calendar_to_group' && $_SERVER['REQUEST_METHOD'] === 'POST'
 
     prepareHubCalendarAdd($pdo, $groupId, $config);
 
+    $passOwner = plansEnabled($pdo, $config) ? planHubOwner($pdo, $groupId) : null;
+    $pdo->beginTransaction();
+    if ($passOwner !== null) {
+        $pdo->prepare('SELECT id FROM accounts WHERE id = :id FOR UPDATE')->execute([':id' => $passOwner]);
+        $stmtR = $pdo->prepare('SELECT 1 FROM calendars WHERE id = :id AND paid_extra = 0 AND end_date >= :today');
+        $stmtR->execute([':id' => $calId, ':today' => planToday()]);
+        $ownerRole = accountCalendarUser($pdo, $calId, $passOwner)['role'] ?? '';
+        // A calendar the pass holder organises is already counted
+        if ($stmtR->fetchColumn() && $ownerRole !== 'admin') planRequirePassRoom($pdo, $passOwner, $calId);
+    }
     $pdo->prepare("UPDATE calendars SET group_id = :gid WHERE id = :cid")
         ->execute([':gid' => $groupId, ':cid' => $calId]);
+    $pdo->commit();
 
     touchGroupActivity($pdo, $groupId);
-    $pdo->prepare("UPDATE calendars SET last_activity = NOW() WHERE id = :cid")->execute([':cid' => $calId]);
+    calendarTouch($pdo, $calId);
 
     logSecurityEvent('ADD_CALENDAR_TO_GROUP', ['calendar_id' => $calId, 'group_id' => $groupId]);
 
@@ -1516,6 +1631,8 @@ if ($action === 'calendar_meta' && $_SERVER['REQUEST_METHOD'] === 'GET') {
     $cal['is_private'] = (int)($cal['is_private'] ?? 0);
     // How far the organiser can move the last date (update_calendar_details)
     $cal['max_end_date'] = calendarMaxEndDate($pdo, $cal['start_date'], $cal['end_date']);
+    $cal['finished'] = calendarFinished($cal['end_date']);
+    $cal['finished_before'] = calendarFinishedBefore();
 
     // Date filter: mode and selected dates
     $cal['date_filter_mode'] = (string)($cal['date_filter_mode'] ?? 'all');
@@ -1616,6 +1733,11 @@ if ($action === 'calendar_meta' && $_SERVER['REQUEST_METHOD'] === 'GET') {
         ], (int)$acct['id']);
         $cal['max_end_date'] = $cal['plan']['max_end_date'];
     }
+    $cal['can_export'] = false;
+    if (($me['role'] ?? '') === 'admin') {
+        $export = exportAccess($pdo, $config, (int)$acct['id']);
+        $cal['can_export'] = $export['all'] || isset($export['tokens'][$token]);
+    }
     $stmtCl = $pdo->prepare("SELECT 1 FROM users WHERE calendar_id = :cid AND account_id IS NULL AND pin_hash IS NOT NULL LIMIT 1");
     $stmtCl->execute([':cid' => (int)$cal['id']]);
     $account = [
@@ -1635,7 +1757,7 @@ if ($action === 'calendar_meta' && $_SERVER['REQUEST_METHOD'] === 'GET') {
 
 // Save date filter dates (admin only)
 // Updates the date_filter_dates JSON column with the organiser's selected dates.
-// Requires admin auth token. Does NOT change date_filter_mode (set at creation).
+// Every answer on a day this hides is deleted. Does NOT change date_filter_mode (set at creation).
 if ($action === 'save_date_filter' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     requireCsrf();
     $token = requireToken();
@@ -1673,15 +1795,59 @@ if ($action === 'save_date_filter' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         sort($validDates);
     }
 
-    // Store as JSON (null if empty array to keep DB clean)
-    $datesJson = count($validDates) > 0 ? json_encode($validDates) : null;
-
-    $stmtU = $pdo->prepare(
-        "UPDATE calendars SET date_filter_dates = :dates WHERE id = :cid"
-    );
-    $stmtU->execute([':dates' => $datesJson, ':cid' => $calId]);
-
-    respond(200, ['status' => 'success', 'dates' => $validDates]);
+    $pdo->beginTransaction();
+    try {
+        $stmtL = $pdo->prepare(
+            'SELECT start_date, end_date, date_filter_mode, date_filter_dates, chosen_date, chosen_slot
+             FROM calendars WHERE id = :cid FOR UPDATE'
+        );
+        $stmtL->execute([':cid' => $calId]);
+        $row = $stmtL->fetch();
+        $before = calendarFilter($row ?: []);
+        if ($before['mode'] === 'all' || empty($row['start_date']) || empty($row['end_date'])) {
+            $pdo->rollBack();
+            respond(400, ['status' => 'error', 'message' => 'This calendar shows every date']);
+        }
+        if (!empty($row['chosen_date']) && !empty($row['chosen_slot'])) {
+            $pdo->rollBack();
+            respond(409, ['status' => 'error', 'code' => 'CALENDAR_DECIDED', 'message' => 'Reopen the calendar before changing its days']);
+        }
+        $validDates = array_values(array_filter($validDates, fn ($d) => $d >= $row['start_date'] && $d <= $row['end_date']));
+        $after = ['mode' => $before['mode'], 'dates' => array_fill_keys($validDates, true)];
+        $hidden = [];
+        $end = strtotime($row['end_date'] . 'T00:00:00Z');
+        for ($t = strtotime($row['start_date'] . 'T00:00:00Z'); $t <= $end; $t += 86400) {
+            $day = gmdate('Y-m-d', $t);
+            if (calendarFilterHides($after, $day) && !calendarFilterHides($before, $day)) $hidden[] = $day;
+        }
+        if ($hidden && (string)($_POST['confirm_remove'] ?? '') !== '1') {
+            $stmtO = $pdo->prepare('SELECT COUNT(*) FROM users WHERE calendar_id = :cid AND id <> :uid');
+            $stmtO->execute([':cid' => $calId, ':uid' => (int)$session['user_id']]);
+            if ((int)$stmtO->fetchColumn() > 0) {
+                $pdo->rollBack();
+                respond(409, [
+                    'status' => 'error', 'code' => 'FILTER_CONFIRM', 'days' => $hidden,
+                    'dates' => array_keys($before['dates']),
+                    'message' => 'Confirm before removing this day.',
+                ]);
+            }
+        }
+        $datesJson = count($validDates) > 0 ? json_encode($validDates) : null;
+        $pdo->prepare("UPDATE calendars SET date_filter_dates = :dates WHERE id = :cid")
+            ->execute([':dates' => $datesJson, ':cid' => $calId]);
+        $del = $pdo->prepare('DELETE FROM availability WHERE calendar_id = :cid AND day = :day');
+        $removed = 0;
+        foreach ($hidden as $day) {
+            $del->execute([':cid' => $calId, ':day' => $day]);
+            $removed += $del->rowCount();
+        }
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        respond(400, ['status' => 'error', 'message' => 'Date filter save failed']);
+    }
+    if ($hidden) logSecurityEvent('DATE_FILTER_REMOVED', ['calendar_id' => $calId, 'days' => count($hidden), 'answers' => $removed]);
+    respond(200, ['status' => 'success', 'dates' => $validDates, 'removed_days' => $hidden]);
 }
 
 // Save rank sort order (admin only)
@@ -1836,7 +2002,7 @@ if ($action === 'join_calendar' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $newId = (int)$pdo->lastInsertId();
 
-    $pdo->prepare("UPDATE calendars SET last_activity = NOW() WHERE id = :cid")->execute([':cid' => $calId]);
+    calendarTouch($pdo, $calId);
 
     respond(200, [
         'status' => 'success',
@@ -1884,7 +2050,7 @@ if ($action === 'rename_user' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         respond(500, ['status' => 'error', 'message' => 'Failed to rename user']);
     }
 
-    $pdo->prepare("UPDATE calendars SET last_activity = NOW() WHERE id = :cid")->execute([':cid' => $calId]);
+    calendarTouch($pdo, $calId);
 
     respond(200, ['status' => 'success', 'display_name' => $newName, 'name_custom' => $custom]);
 }
@@ -1949,7 +2115,7 @@ if ($action === 'claim_name' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         respond(409, ['status' => 'error', 'code' => 'ALREADY_CLAIMED', 'message' => 'That name already belongs to an account.']);
     }
     legacyForgetUser($pdo, $userId);
-    $pdo->prepare("UPDATE calendars SET last_activity = NOW() WHERE id = :cid")->execute([':cid' => $calId]);
+    calendarTouch($pdo, $calId);
     logSecurityEvent('NAME_CLAIMED', ['user_id' => $userId, 'calendar_id' => $calId, 'account_id' => $acct['id']]);
 
     respond(200, [
@@ -2088,12 +2254,13 @@ if ($action === 'save' && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 $pdo->rollBack();
                 respond(403, ['status' => 'error', 'message' => 'Bookings are closed.', 'code' => 'BOOKINGS_CLOSED']);
             }
+            $changes = calendarDropHiddenDays($pdo, $calId, $changes);
             $exempt = $session['role'] === 'admin' && $session['user_id'] === $userId;
             $rejected = bookingApplyChanges(
                 $pdo, $calId, $userId, $booking, $changes, $calSlots,
                 (string)$cal['start_date'], (string)$cal['end_date'], $exempt
             );
-            $pdo->prepare("UPDATE calendars SET last_activity = NOW() WHERE id = :cid")->execute([':cid' => $calId]);
+            calendarTouch($pdo, $calId);
             touchGroupForCalendar($pdo, $calId);
             $pdo->commit();
         } catch (Throwable $e) {
@@ -2106,6 +2273,7 @@ if ($action === 'save' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     // Transaction: apply changes
     $pdo->beginTransaction();
     try {
+        $changes = calendarDropHiddenDays($pdo, $calId, $changes);
         $ins = $pdo->prepare(
             "INSERT INTO availability (calendar_id, user_id, day, slot, status)
              VALUES (:cid, :uid, :day, :slot, :st)
@@ -2140,7 +2308,7 @@ if ($action === 'save' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        $pdo->prepare("UPDATE calendars SET last_activity = NOW() WHERE id = :cid")->execute([':cid' => $calId]);
+        calendarTouch($pdo, $calId);
         touchGroupForCalendar($pdo, $calId);
         $pdo->commit();
     } catch (Throwable $e) {
@@ -2185,7 +2353,7 @@ if ($action === 'reset_user' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $stmt = $pdo->prepare("DELETE FROM availability WHERE calendar_id = :cid AND user_id = :uid");
     $stmt->execute([':cid' => $calId, ':uid' => $targetId]);
 
-    $pdo->prepare("UPDATE calendars SET last_activity = NOW() WHERE id = :cid")->execute([':cid' => $calId]);
+    calendarTouch($pdo, $calId);
 
     $eventType = ($session['user_id'] === $targetId) ? 'USER_RESET_SELF' : 'ADMIN_RESET_USER';
     logSecurityEvent($eventType, ['actor_id' => $session['user_id'], 'target_id' => $targetId, 'calendar_id' => $calId]);
@@ -2223,7 +2391,7 @@ if ($action === 'reset_all' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $stmt->execute([':cid' => $calId]);
     $deletedCount = $stmt->rowCount();
 
-    $pdo->prepare("UPDATE calendars SET last_activity = NOW() WHERE id = :cid")->execute([':cid' => $calId]);
+    calendarTouch($pdo, $calId);
 
     logSecurityEvent('ADMIN_RESET_ALL', ['actor_id' => $session['user_id'], 'calendar_id' => $calId, 'deleted_rows' => $deletedCount]);
 
@@ -2713,7 +2881,7 @@ if ($action === 'admin_delete_user' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $stmtD = $pdo->prepare("DELETE FROM users WHERE id = :uid AND calendar_id = :cid");
     $stmtD->execute([':uid' => $userId, ':cid' => $calendarId]);
 
-    $pdo->prepare("UPDATE calendars SET last_activity = NOW() WHERE id = :cid")->execute([':cid' => $calendarId]);
+    calendarTouch($pdo, (int)$calendarId);
 
     logSecurityEvent('ADMIN_DELETE_USER', [
         'calendar_id' => $calendarId,
@@ -2760,6 +2928,7 @@ if ($action === 'admin_accounts' && $_SERVER['REQUEST_METHOD'] === 'GET') {
     }
     $testSelect = adminTestUsersReady($pdo) ? ', a.created_by_admin' : ', 0 AS created_by_admin';
     $plansReady = plansTablesReady($pdo);
+    if ($plansReady) planExpireCredits($pdo, $config);
     $testSelect .= $plansReady ? ', a.pass_until, a.extra_credits' : ', NULL AS pass_until, 0 AS extra_credits';
     $stmt = $pdo->prepare(
         "SELECT a.id, a.username, a.display_name, a.created_at, a.last_seen_at,
@@ -2807,8 +2976,25 @@ if ($action === 'admin_set_plan' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $stmt->execute([':id' => $accountId]);
     if (!$stmt->fetchColumn()) respond(404, ['status' => 'error', 'message' => 'Account not found']);
 
-    $pdo->prepare('UPDATE accounts SET pass_until = :pu, extra_credits = :ec WHERE id = :id')
-        ->execute([':pu' => $until !== '' ? $until : null, ':ec' => $credits, ':id' => $accountId]);
+    $creditsReady = planCreditsReady($pdo);
+    $pdo->beginTransaction();
+    try {
+        $stmtH = $pdo->prepare('SELECT extra_credits FROM accounts WHERE id = :id FOR UPDATE');
+        $stmtH->execute([':id' => $accountId]);
+        $held = (int)$stmtH->fetchColumn();
+        if ($creditsReady) {
+            $held = planSyncCredits($pdo, $accountId, $held);
+            if ($credits < $held) planDropCredits($pdo, $accountId, $held - $credits);
+            $expires = plansEnabled($pdo, $config) ? planCreditExpiry($pdo) : null;
+            for ($i = $held; $i < $credits; $i++) planAddCredit($pdo, $accountId, $expires);
+        }
+        $pdo->prepare('UPDATE accounts SET pass_until = :pu, extra_credits = :ec WHERE id = :id')
+            ->execute([':pu' => $until !== '' ? $until : null, ':ec' => $credits, ':id' => $accountId]);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $e;
+    }
     logSecurityEvent('ADMIN_SET_PLAN', ['account_id' => $accountId, 'pass_until' => $until, 'extra_credits' => $credits]);
     respond(200, ['status' => 'success', 'pass_until' => $until !== '' ? $until : null, 'extra_credits' => $credits]);
 }
@@ -3055,6 +3241,11 @@ if ($action === 'choose_slot' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($chosenSlot === '' || mb_strlen($chosenSlot) > 50) {
         respond(400, ['status' => 'error', 'message' => 'Invalid slot']);
     }
+    $stmtF = $pdo->prepare('SELECT date_filter_mode, date_filter_dates FROM calendars WHERE id = :id');
+    $stmtF->execute([':id' => $calId]);
+    if (calendarFilterHides(calendarFilter($stmtF->fetch() ?: []), $chosenDate)) {
+        respond(400, ['status' => 'error', 'message' => 'Show this day before choosing it']);
+    }
 
     $stmtU = $pdo->prepare(
         "UPDATE calendars SET chosen_date = :cd, chosen_slot = :cs, last_activity = NOW() WHERE id = :cid"
@@ -3092,9 +3283,10 @@ if ($action === 'unchoose_slot' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     $stmtU = $pdo->prepare(
-        "UPDATE calendars SET chosen_date = NULL, chosen_slot = NULL, last_activity = NOW() WHERE id = :cid"
+        "UPDATE calendars SET chosen_date = NULL, chosen_slot = NULL WHERE id = :cid"
     );
     $stmtU->execute([':cid' => $calId]);
+    calendarTouch($pdo, $calId);
 
     logSecurityEvent('UNCHOOSE_SLOT', [
         'calendar_id' => $calId,
@@ -3182,6 +3374,7 @@ if ($action === 'get_site_config' && $_SERVER['REQUEST_METHOD'] === 'GET') {
 
     // Public pages may show prices and limits. Stripe links stay off this reply.
     $cfg['paid'] = plansPublicSettings($pdo, $config);
+    unset($cfg['server_backup']);
 
     respond(200, ['status' => 'success', 'config' => $cfg, 'features' => $features]);
 }
@@ -3196,9 +3389,11 @@ if ($action === 'admin_get_config' && $_SERVER['REQUEST_METHOD'] === 'GET') {
     foreach (PLAN_POINTS as $plan => $defaults) {
         foreach ($defaults as $i => $default) $cfg['paid']['points'][$plan][$i]['default'] = $default;
     }
+    $cfg['server_backup'] = dbBackupSettings($cfg['server_backup'] ?? null);
     respond(200, [
         'status' => 'success',
         'config' => $cfg,
+        'backup_status' => dbBackupStatus($config),
         'paid_status' => [
             'tables_ready' => plansTablesReady($pdo),
             'webhook_set' => $paid['webhook_secret'] !== '',
@@ -3410,6 +3605,7 @@ if ($action === 'admin_save_config' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     // Links may be stored here so the WhenRUFree admin can change them without editing config.php.
     // The webhook secret stays in config.php only. A save from an older Setup page keeps the last paid block.
     $previous = siteConfigArray($pdo);
+    $cfg['server_backup'] = dbBackupSettings($incoming['server_backup'] ?? ($previous['server_backup'] ?? null));
     if (!isset($incoming['paid']) || !is_array($incoming['paid'])) {
         if (isset($previous['paid']) && is_array($previous['paid'])) $cfg['paid'] = $previous['paid'];
     } else {
@@ -3421,7 +3617,7 @@ if ($action === 'admin_save_config' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             'pass_months' => planClampInt($rawPaid['pass_months'] ?? 12, 1, 36, 12),
             'grace_days' => planClampInt($rawPaid['grace_days'] ?? PLAN_GRACE_DAYS, 0, 365, PLAN_GRACE_DAYS),
             'points' => planCleanPoints($rawPaid['points'] ?? ($previous['paid']['points'] ?? null)),
-        ];
+        ] + planLimitValues($rawPaid, is_array($previous['paid'] ?? null) ? $previous['paid'] : []);
         foreach (['extra' => 'A$5', 'pass' => 'A$29', 'tip' => ''] as $key => $defaultPrice) {
             $row = is_array($rawPaid[$key] ?? null) ? $rawPaid[$key] : [];
             $link = trim((string)($row['link'] ?? ''));

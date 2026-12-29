@@ -2033,3 +2033,19 @@ main{
 .bk-closed-banner .chosen-reopen-btn{
   min-height:44px;
 }
+/* Finished calendar banner */
+.finished-banner{margin-bottom:10px;padding:12px 14px;background:#f5f5f7;border:1px solid #cfd2d8;border-radius:8px;color:var(--text-main);}
+.finished-banner[hidden],.finished-banner [hidden],.settings-export[hidden],.settings-export [hidden]{display:none !important;}
+.finished-banner p{margin:0 0 8px;line-height:1.4;font-size:.92rem;}
+.finished-banner p.finished-banner-title{display:flex;align-items:center;gap:6px;font-weight:700;font-size:1rem;}
+.finished-banner-title .material-symbols-outlined,.finished-actions .material-symbols-outlined,.settings-export .material-symbols-outlined{font-size:18px;}
+.finished-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 8px;}
+.finished-actions .btn,.settings-export .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;text-decoration:none;box-sizing:border-box;}
+.finished-banner p.finished-note{margin:0;font-size:.82rem;color:var(--text-muted);}
+.settings-export{margin-top:16px;}
+#settingsExportNote.settings-hint{margin-top:6px;}
+.calendar-finished .time-slot{cursor:default;}
+#removeDayModal .btn{min-height:44px;}
+@media (max-width:480px){.finished-actions .btn{flex:1 1 100%;}}
+.date-toggle-icon[hidden]{display:none !important;}
+.finished-note a{color:var(--primary);}

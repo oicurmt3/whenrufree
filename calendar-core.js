@@ -251,7 +251,7 @@ function updateDateFilterPill(){
   const zeroMsg = document.getElementById('dateFilterZero');
   if(!pill || !pillText) return;
 
-  const active = state.dateFilterMode !== 'all' && isCurrentUserOrganiser();
+  const active = canEditDateFilter();
   if(!active){
     pill.style.display = 'none';
     if(zeroMsg) zeroMsg.style.display = 'none';
@@ -604,7 +604,7 @@ function scheduleAutosave(){
   }
   
   // Only schedule if there are pending changes and user is authenticated
-  if(!Object.keys(state.pending).length) return;
+  if(!Object.keys(state.pending).length || isCalendarFinished()) return;
   if(!state.currentUserId) return;
   const auth = state.auth.get(state.currentUserId);
   if(!auth) return;
@@ -827,8 +827,35 @@ const state = {
   accessEmoji:null, // This calendar's own emoji position (organiser only, for Share)
   accessHubEmoji:false, // Calendar uses its Hub's emoji (organiser only, for Share)
   accessEmojiLoaded:false,
-  hidePastDates:true // Whether past date columns are currently hidden
+  hidePastDates:true, // Whether past date columns are currently hidden
+  finished:false, // Last date is over everywhere: view only
+  finishedBefore:null, // Earliest last date that brings a finished calendar back into use
+  canExport:false // You may export this calendar's results
 };
+
+/** True once the last date is over. The server refuses changes until the calendar is extended. */
+function isCalendarFinished(){ return state.finished === true; }
+
+/** Whether the organiser can still show and hide dates. */
+function canEditDateFilter(){
+  return state.dateFilterMode !== 'all' && isCurrentUserOrganiser()
+    && !isCalendarFinished() && !(state.chosenDate && state.chosenSlot);
+}
+
+/** True when a finished calendar has room for a later last date. */
+function canExtendFinished(){
+  return isCalendarFinished() && !!state.maxEndDate && state.maxEndDate > state.endDate
+    && state.maxEndDate >= (state.finishedBefore || '');
+}
+
+/** The page was open when the calendar finished. */
+function handleCalendarFinished(){
+  state.pending = {};
+  cancelAutosave();
+  if(state.currentUserId) clearPersistedPending(state.currentUserId);
+  showToast('This calendar has finished, so it is view only.');
+  setTimeout(() => location.reload(), 1500);
+}
 
 // CSRF token cached for this browser session (fetched from api.php?action=csrf_token)
 let csrfToken = null;
@@ -945,5 +972,7 @@ async function apiPost(action, body={}, _unused=null, extraHubToken=null){
     body: JSON.stringify(body),
     credentials:'same-origin' // Ensure session cookie is sent for CSRF validation
   }, extraHubToken);
-  return resp.json();
+  const data = await resp.json();
+  if(data?.code === 'CALENDAR_FINISHED' && !isCalendarFinished()) handleCalendarFinished();
+  return data;
 }

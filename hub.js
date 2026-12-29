@@ -595,6 +595,10 @@ async function createHub() {
     const data = await resp.json();
     if (window.Account && Account.handleApiError(data)) return;
 
+    if (data.code === 'PLAN_HUBS') {
+      showHubLimit(data.message, false);
+      return;
+    }
     if (data.status !== 'success' || !data.token) {
       alert(data.message || 'Failed to create Hub. Please try again.');
       return;
@@ -609,8 +613,25 @@ async function createHub() {
     alert('Failed to create Hub. Please try again.');
     console.error(e);
   } finally {
-    btn.disabled = false;
+    btn.disabled = !!state.hubLimitReached;
   }
+}
+
+function showHubLimit(message, offerPass) {
+  state.hubLimitReached = true;
+  qs('#createHubBtn').disabled = true;
+  qs('#hubLimitText').textContent = message;
+  qs('#hubLimitPlans').classList.toggle('hideme', !offerPass || Account.inApp());
+  qs('#hubLimitLine').classList.remove('hideme');
+}
+
+async function checkHubLimit() {
+  try {
+    const r = await Account.getJson('account_plan');
+    const a = r.ok && r.data.enabled ? r.data.account : null;
+    if (!a || !a.hub_limit || a.hubs < a.hub_limit) return;
+    showHubLimit(`Your plan allows ${a.hub_limit} Hub${a.hub_limit === 1 ? '' : 's'}. Delete one on your profile page to make another.`, !a.has_pass);
+  } catch (e) { /* the server checks again on create */ }
 }
 
 // -------------------------
@@ -713,9 +734,11 @@ function updateHubPublicUI() {
   qs('#hubAddBtnRow')?.classList.toggle('hideme', !canAdd);
   const addHint = qs('#hubAddCalHint');
   if (addHint) {
-    addHint.textContent = canAdd
-      ? "Already have a calendar open? Tap Add to Hub on it and enter this Hub's code."
-      : 'Only the organiser adds calendars to this Hub.';
+    addHint.textContent = !canAdd
+      ? 'Only the organiser adds calendars to this Hub.'
+      : state.planFull
+        ? "This Hub's 360 Hub pass has no places left. A place opens up when a calendar finishes or is deleted."
+        : "Already have a calendar open? Tap Add to Hub on it and enter this Hub's code.";
   }
   const emptyHint = qs('#emptyHint');
   if (emptyHint) {
@@ -891,6 +914,11 @@ async function openHubSettings() {
   modal.classList.remove('hideme');
 
   renderNameField(qs('#settingsNameField'));
+  qs('#settingsExport').classList.toggle('hideme', !state.canExport);
+  qs('#hubExportBtn').classList.toggle('hideme', Account.inApp());
+  qs('#hubExportNote').textContent = Account.inApp()
+    ? ResultsExport.APP_NOTE
+    : 'Downloads the results of the calendars you organise in this Hub as a spreadsheet.';
   if (state.addPolicyAvailable) renderAddPolicySwitch(policyEl);
 
   if (!state.accessAvailable || !window.AccessEmoji) return;
@@ -950,6 +978,8 @@ async function loadHubView() {
   state.auth = data.group?.is_organiser === true ? { organiser_name: state.organiserName } : null;
   state.claimable = data.group?.claimable === true;
   state.planCovered = data.group?.plan_covered ?? null;
+  state.planFull = data.group?.plan_full === true;
+  state.canExport = data.group?.can_export === true;
 
   const displayTitle = state.title || 'Hub';
   qs('#hubTitleDisplay').innerHTML =
@@ -1174,6 +1204,7 @@ async function initViewMode() {
   qs('#pinCancelBtn').addEventListener('click', hidePinModal);
   qs('#togglePinVisibility').addEventListener('click', () => setPinVisible(qs('#pinInput').type === 'password'));
   qs('#organiserSettingsBtn').addEventListener('click', openHubSettings);
+  qs('#hubExportBtn').addEventListener('click', (e) => ResultsExport.download(e.currentTarget, 'hub', state.token));
   qs('#addCalToHubBtn').addEventListener('click', openAddCalModal);
   qs('#addCalCancel').addEventListener('click', () => qs('#addCalModal').classList.add('hideme'));
   qs('#addCalModal').addEventListener('click', (e) => {
@@ -1205,6 +1236,7 @@ async function initCreateFeatures() {
   }
   initCreateAddPolicy(features);
   initCreateAccessField(features);
+  if (features.paid === true) checkHubLimit();
 }
 
 /** "Let other people add their own calendars" switch. Off by default. */

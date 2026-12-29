@@ -45,7 +45,7 @@ function getCopyTokenFromUrl() {
 }
 
 /** Hub context when creating calendar inside a Hub (?g=TOKEN) */
-let hubContext = { token: null, title: null, accessEnabled: false, planCovered: false };
+let hubContext = { token: null, title: null, accessEnabled: false, planCovered: false, planFull: false };
 
 function getHubTokenFromUrl() {
   return new URL(window.location.href).searchParams.get('g');
@@ -144,6 +144,7 @@ async function initHubContext() {
       hubContext.title = data.group.title || 'Untitled Hub';
       hubContext.accessEnabled = data.group.access?.enabled === true;
       hubContext.planCovered = data.group.plan_covered === true;
+      hubContext.planFull = data.group.plan_full === true;
       titleEl.textContent = hubContext.title;
       banner.classList.remove('hideme');
     }
@@ -1667,6 +1668,10 @@ function fillPlansPromo(paid){
   setAll('.js-pass-months', parseInt(months, 10) >= 1 ? parseInt(months, 10) : '');
   setAll('.js-grace-days', parseInt(grace, 10) >= 0 ? parseInt(grace, 10) : '');
   setAll('.js-hub-calendars', parseInt(hubs, 10) >= 1 ? parseInt(hubs, 10) : '');
+  ['credit_days', 'free_hubs', 'pass_hubs', 'pass_calendars'].forEach((key) => {
+    const value = parseInt(planInfo?.[key] ?? paid?.[key], 10);
+    setAll(`.js-${key.replace('_', '-')}`, value >= 1 ? value : '');
+  });
   setAll('.js-price-extra', extra);
   setAll('.js-price-pass', pass);
   // Bullet points come from Admin > Setup > Payments, with the live numbers already filled in
@@ -1711,7 +1716,7 @@ async function initPlans(features, paid){
 
 /**
  * How the calendar in the form would be allowed; same rules as planDecide() on the server.
- * @returns {'free'|'covered'|'credit'|'dates'|'calendars'|'too_far'}
+ * @returns {'free'|'covered'|'credit'|'dates'|'calendars'|'too_far'|'pass_full'}
  */
 function planNeed(){
   const acct = planInfo?.account;
@@ -1719,7 +1724,8 @@ function planNeed(){
   const s = startDate.value, e = endDate.value;
   const dated = !!s && !!e && s <= e;
   if (dated && (e > addDays(planInfo.today, planInfo.paid_days) || daysBetween(s, e) >= planInfo.paid_days)) return 'too_far';
-  if (acct.has_pass || hubContext.planCovered) return 'covered';
+  if (hubContext.planCovered) return hubContext.planFull ? 'pass_full' : 'covered';
+  if (acct.has_pass) return (acct.pass_running || 0) >= (planInfo.pass_calendars || 50) ? 'pass_full' : 'covered';
   const freeDates = !dated || (e <= addDays(planInfo.today, planInfo.free_days) && daysBetween(s, e) <= planInfo.free_days);
   if (freeDates && acct.running < planInfo.free_calendars) return 'free';
   if (acct.credits > 0) return 'credit';
@@ -1730,7 +1736,7 @@ function planNeed(){
 function updatePlanNote(){
   const note = document.getElementById('planNote');
   const need = planNeed();
-  const blocked = ['dates', 'calendars', 'too_far'].includes(need);
+  const blocked = ['dates', 'calendars', 'too_far', 'pass_full'].includes(need);
   const showingNote = blocked || need === 'credit';
   note.classList.toggle('hideme', !showingNote);
   const near = document.getElementById('plansNearCreate');
@@ -1742,8 +1748,11 @@ function updatePlanNote(){
   let text;
   if (need === 'too_far') {
     text = `Dates can go up to ${planInfo.paid_days} days ahead.`;
+  } else if (need === 'pass_full') {
+    text = `This 360 Hub pass already has ${planInfo.pass_calendars || 50} calendars running. A place opens up when one finishes or is deleted.`;
   } else if (need === 'credit') {
-    text = `This uses ${acct.credits === 1 ? 'your extra calendar' : `1 of your ${acct.credits} extra calendars`}.`;
+    text = `This uses ${acct.credits === 1 ? 'your extra calendar' : `1 of your ${acct.credits} extra calendars`}`;
+    text += acct.credit_expires ? ` (use by ${formatDateDisplay(acct.credit_expires)}).` : '.';
   } else if (need === 'dates') {
     text = `Planning further ahead? Free calendars can end up to ${formatDateDisplay(addDays(planInfo.today, planInfo.free_days))}.`;
   } else {
@@ -1904,6 +1913,7 @@ async function createCalendar(){
     const data = await resp.json();
     if (window.Account && Account.handleApiError(data)) return;
     // Something changed since the page loaded: show the note that now applies
+    if (data.code === 'PLAN_PASS_FULL' && hubContext.planCovered) hubContext.planFull = true;
     if (String(data.code || '').startsWith('PLAN_')) await loadPlanInfo();
     if (data.status!=='success') throw new Error(data.message || 'Create failed');
     try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) { /* storage blocked */ }

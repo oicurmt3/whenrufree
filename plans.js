@@ -35,8 +35,11 @@ function showDraftLink() {
 function renderMine(a, plan) {
   if (!a) return;
   const parts = [];
-  if (a.has_pass) parts.push(`You have a 360 Hub pass until ${longDate(a.pass_until)}. Buying another adds ${plan.pass_months || 12} months to that date.`);
-  if (a.credits) parts.push(`You have ${a.credits} extra calendar${a.credits === 1 ? '' : 's'} ready to use.`);
+  if (a.has_pass) parts.push(`You have a 360 Hub pass until ${longDate(a.pass_until)}, with ${a.pass_running || 0} of ${plan.pass_calendars || 50} calendars running. Buying another adds ${plan.pass_months || 12} months to that date.`);
+  if (a.credits) {
+    const useBy = a.credit_expires ? ` ${a.credits === 1 ? 'Use by' : 'Use the next by'} ${longDate(a.credit_expires)}.` : '';
+    parts.push(`You have ${a.credits} extra calendar${a.credits === 1 ? '' : 's'} ready to use.${useBy}`);
+  }
   byId('planMine').textContent = parts.join(' ');
   showEl('planMine', parts.length > 0);
 }
@@ -62,6 +65,10 @@ function renderPlans(plan, me) {
   setText('.js-hub-calendars', plan.hub_calendars);
   setText('.js-pass-months', plan.pass_months || 12);
   setText('.js-grace-days', plan.grace_days ?? 30);
+  setText('.js-credit-days', plan.credit_days || 30);
+  setText('.js-free-hubs', plan.free_hubs || 1);
+  setText('.js-pass-hubs', plan.pass_hubs || 10);
+  setText('.js-pass-calendars', plan.pass_calendars || 50);
   // Bullet points come from Admin > Setup > Payments, with the live numbers already filled in
   if (plan.points) {
     document.querySelectorAll('.plan-card ul[data-points]').forEach((list) => {

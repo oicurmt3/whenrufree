@@ -151,6 +151,73 @@ function calendarMaxEndDate(PDO $pdo, ?string $start, ?string $end): ?string {
     return max($end, min($max, '2030-12-31'));
 }
 
+/** Today in the time zone furthest behind (UTC-12): a calendar whose last date is before this is over everywhere. */
+function calendarFinishedBefore(): string {
+    return gmdate('Y-m-d', time() - 12 * 3600);
+}
+
+/** True once a calendar's last date has ended in every time zone. Calendars without dates never finish. */
+function calendarFinished(?string $endDate): bool {
+    return $endDate !== null && $endDate !== '' && substr($endDate, 0, 10) < calendarFinishedBefore();
+}
+
+function respondCalendarFinished(): void {
+    respond(403, ['status' => 'error', 'code' => 'CALENDAR_FINISHED', 'message' => 'This calendar has finished, so it is view only.']);
+}
+
+/** Refuses changes to a finished calendar (update_calendar_details checks itself, as it may extend one). */
+function calendarFinishedGate(PDO $pdo, string $action): void {
+    static $writes = [
+        'save', 'reset_user', 'reset_all', 'choose_slot', 'set_bookings_closed', 'save_date_filter',
+        'save_rank_sort', 'save_organiser_message', 'set_organiser_marks', 'set_access_emoji',
+    ];
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || !in_array($action, $writes, true)) return;
+    $token = $_GET['c'] ?? '';
+    if (!is_string($token) || !preg_match('/^[A-Za-z0-9_-]{8,64}$/', $token)) return;
+    requireCsrf();
+    $stmt = $pdo->prepare('SELECT end_date FROM calendars WHERE token = :t');
+    $stmt->execute([':t' => $token]);
+    $end = $stmt->fetchColumn();
+    if (is_string($end) && calendarFinished($end)) respondCalendarFinished();
+}
+
+/** Marks a calendar active, unless it has finished, so its deletion countdown keeps running. */
+function calendarTouch(PDO $pdo, int $calendarId): void {
+    $pdo->prepare('UPDATE calendars SET last_activity = NOW() WHERE id = :cid AND (end_date IS NULL OR end_date >= :fb)')
+        ->execute([':cid' => $calendarId, ':fb' => calendarFinishedBefore()]);
+}
+
+/** @return array{mode: string, dates: array<string, true>} A calendar row's date filter. */
+function calendarFilter(array $row): array {
+    $mode = (string)($row['date_filter_mode'] ?? 'all');
+    if (!in_array($mode, ['only', 'except'], true)) return ['mode' => 'all', 'dates' => []];
+    $raw = json_decode((string)($row['date_filter_dates'] ?? ''), true);
+    $dates = [];
+    foreach (is_array($raw) ? $raw : [] as $d) {
+        if (is_string($d) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d)) $dates[$d] = true;
+    }
+    return ['mode' => $mode, 'dates' => $dates];
+}
+
+/** Whether the date filter hides this day from participants. */
+function calendarFilterHides(array $filter, string $day): bool {
+    if ($filter['mode'] === 'all') return false;
+    $marked = isset($filter['dates'][$day]);
+    return $filter['mode'] === 'only' ? !$marked : $marked;
+}
+
+/** Locks the calendar row and leaves out changes on days its date filter hides. */
+function calendarDropHiddenDays(PDO $pdo, int $calendarId, array $changes): array {
+    $stmt = $pdo->prepare('SELECT date_filter_mode, date_filter_dates FROM calendars WHERE id = :id FOR UPDATE');
+    $stmt->execute([':id' => $calendarId]);
+    $filter = calendarFilter($stmt->fetch() ?: []);
+    if ($filter['mode'] === 'all') return $changes;
+    foreach (array_keys($changes) as $day) {
+        if (is_string($day) && calendarFilterHides($filter, $day)) unset($changes[$day]);
+    }
+    return $changes;
+}
+
 // Max length for organiser message (single source of truth; sent to frontend via calendar_meta)
 const MESSAGE_MAX_LEN = 250;
 

@@ -22,9 +22,9 @@
       -webkit-font-smoothing:antialiased;
     }
   </style>
-  <link rel="stylesheet" href="hub.css?v=20261229b">
+  <link rel="stylesheet" href="hub.css?v=20261229k">
   <link rel="stylesheet" href="emoji.css?v=20260926b">
-  <link rel="stylesheet" href="account.css?v=20261228e">
+  <link rel="stylesheet" href="account.css?v=20261229k">
 </head>
 <body>
   <div class="hub-wrap">
@@ -32,6 +32,14 @@
     <div id="createSection" class="hub-card hideme">
       <h1><span class="material-symbols-outlined">hub</span> Create a Hub</h1>
       <p class="sub">A Hub gives your group <strong>one link</strong> to find all your calendars. Share it once &mdash; participants pick which calendar to open.</p>
+
+      <div id="hubLimitLine" class="hub-plan-line hideme" role="status">
+        <p id="hubLimitText"></p>
+        <div class="btn-row" style="margin-top:0;">
+          <a class="btn btn-secondary" href="account.html">Open your profile</a>
+          <a id="hubLimitPlans" class="btn btn-secondary hideme" href="plans.html">See plans</a>
+        </div>
+      </div>
 
       <div class="field">
         <label for="hubTitle">Hub name</label>
@@ -78,7 +86,7 @@
 
         <!-- Organiser without a pass only; hidden while payments are off -->
         <div id="hubPlanLine" class="hub-plan-line hideme">
-          <p>Running a club? A 360 Hub pass keeps every calendar here.</p>
+          <p>Running a club? A 360 Hub pass covers the calendars here, whoever made them.</p>
           <a class="btn btn-secondary" href="plans.html">See plans</a>
         </div>
 
@@ -219,6 +227,12 @@
       <div id="settingsNameField"></div>
       <div id="settingsAddPolicy"></div>
       <div id="settingsAccessField"></div>
+      <div id="settingsExport" class="hub-export hideme">
+        <button type="button" id="hubExportBtn" class="btn btn-secondary">
+          <span class="material-symbols-outlined" aria-hidden="true">download</span> Export results
+        </button>
+        <p class="ae-note" id="hubExportNote"></p>
+      </div>
       <div class="error" id="settingsError"></div>
       <div class="modal-actions">
         <button type="button" id="settingsClose" class="btn btn-cancel">Close</button>
@@ -243,6 +257,7 @@
   <script src="passkey.js?v=20260927a" defer></script>
   <script src="account-core.js?v=20261228e" defer></script>
   <script src="emoji.js?v=20261008b" defer></script>
-  <script src="hub.js?v=20261228e" defer></script>
+  <script src="export.js?v=20261229k" defer></script>
+  <script src="hub.js?v=20261229k" defer></script>
 </body>
 </html>

@@ -135,7 +135,7 @@ function buildRankScores(){
     const dow = dt.getDay(); // 0=Sun,6=Sat
     if(state.excludeWeekends && (dow===0 || dow===6)) continue;
     const dateStr=fmtDate(dt);
-    if(!isDateVisible(dateStr)) continue;
+    if(isDateFilterHidden(dateStr) && dateStr !== state.chosenDate) continue;
     for(const slot of TIME_SLOTS){
       const counts = Array(n).fill(0);
       let score = 0;
@@ -272,7 +272,8 @@ function updateLimitToggleUI(){
  * Called when organiser changes sort order via toggle.
  */
 async function saveSortOrderToServer(){
-  if(!state.adminUserId) return;
+  // On a finished calendar the order only changes on this page
+  if(!state.adminUserId || isCalendarFinished()) return;
   const auth = state.auth.get(state.adminUserId);
   if(auth && auth.token){
     try{
@@ -308,7 +309,7 @@ function escapeMessageHTML(str){
 function updateOrganiserMessageUI(){
   if(!els.organiserMessageWrap) return;
 
-  const isOrg = isCurrentUserOrganiser();
+  const isOrg = isCurrentUserOrganiser() && !isCalendarFinished();
   const hasMessage = state.organiserMessage.length > 0;
 
   // Show the area if there is a message OR the organiser is viewing (so they can add one)
@@ -344,7 +345,7 @@ function updateOrganiserMessageUI(){
  * Opens the inline edit mode for the organiser message.
  */
 function openMessageEdit(){
-  if(!isCurrentUserOrganiser()) return;
+  if(!isCurrentUserOrganiser() || isCalendarFinished()) return;
   els.organiserMessageText.style.display = 'none';
   els.organiserMessageEdit.style.display = 'block';
   els.organiserMessageInput.value = state.organiserMessage;
@@ -474,6 +475,7 @@ function escapeHTML(str){
  * - Disables pointer events on non-chosen slots when frozen
  */
 function applyFrozenState(){
+  if(state.dateFilterMode !== 'all') updateDateFilterIndicators();
   if(!isCalendarFrozen()){
     // Remove frozen classes if calendar was reopened
     els.calendarGrid.classList.remove('calendar-frozen');
@@ -506,7 +508,7 @@ function applyFrozenState(){
  * @param {string} slotId - Slot ID
  */
 async function chooseSlot(dateStr, slotId){
-  if(!isCurrentUserOrganiser()) return;
+  if(!isCurrentUserOrganiser() || isCalendarFinished()) return;
   const auth = state.auth.get(state.currentUserId);
   if(!auth || !auth.token) return;
 
@@ -520,6 +522,7 @@ async function chooseSlot(dateStr, slotId){
   }
 
   try{
+    await waitForDateFilter();
     const res = await apiPost('choose_slot', {
       chosen_date: dateStr,
       chosen_slot: slotId
@@ -550,7 +553,9 @@ async function unchooseSlot(){
   const auth = state.auth.get(state.currentUserId);
   if(!auth || !auth.token) return;
 
-  if(!confirm('Reopen this calendar?\n\nParticipants will be able to change their availability again.')){
+  if(!confirm(isCalendarFinished()
+    ? 'Reopen this calendar?\n\nThe chosen time will be cleared. Extend the end date to let people change their answers.'
+    : 'Reopen this calendar?\n\nParticipants will be able to change their availability again.')){
     return;
   }
 
@@ -680,7 +685,7 @@ function renderRankings(){
       actions.appendChild(aG); actions.appendChild(aI); actions.appendChild(shareBtn);
 
       // "Choose this" button for organiser when calendar is not yet frozen
-      if(isOrg && !frozen){
+      if(isOrg && !frozen && !isCalendarFinished()){
         const chooseBtn = document.createElement('button');
         chooseBtn.type = 'button';
         chooseBtn.className = 'btn-pill btn-choose';

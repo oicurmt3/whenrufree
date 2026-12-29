@@ -8,7 +8,8 @@
  *
  * Free: a set number of calendars running at once, each ending within the Max range setting
  * (Admin > Setup) from today. An extra calendar credit pays for one more, or for one with later
- * dates. A pass covers every calendar its holder organises and every calendar in their Hubs.
+ * dates, and must be used within credit_days of buying. A pass covers the calendars its holder
+ * organises and the calendars in their Hubs, up to pass_calendars running at once.
  *
  * Payments use Stripe Payment Links: the buyer's account number travels as client_reference_id
  * and Stripe reports the payment to ?action=stripe_webhook. Card details never reach this server.
@@ -29,18 +30,39 @@ const PLAN_POINTS = [
         'Dates up to {free_days} days ahead',
         'Join as many calendars as you like',
         'Voting, bookings, Hubs and every privacy mode',
+        'Hubs you can organise: {free_hubs}',
     ],
     'extra' => [
         'One more calendar on top of your free {free_calendars}',
         'Dates up to {paid_days} days ahead',
-        'Only used when you need it, with no expiry',
+        'Use within {credit_days} days of buying',
+        'Hubs you can organise: {free_hubs}',
+        'Export your results to a spreadsheet',
     ],
     'pass' => [
-        'No set limit on the calendars you organise',
-        'Covers every calendar in your Hubs, whoever made it (up to {hub_calendars} in each Hub)',
+        'Up to {pass_calendars} calendars running across up to {pass_hubs} Hubs, whoever made them',
+        'Calendars others add to your Hubs get {paid_days} days ahead too',
         'Dates up to {paid_days} days ahead',
         'No automatic deletion while it runs, or for {grace_days} days after',
+        'Export your results to a spreadsheet',
     ],
+];
+
+/** Earlier default wording. A saved bullet still equal to this follows the new default. */
+const PLAN_POINTS_OLD = [
+    'extra' => [2 => 'Only used when you need it, with no expiry'],
+    'pass' => [
+        0 => 'No set limit on the calendars you organise',
+        1 => 'Covers every calendar in your Hubs, whoever made it (up to {hub_calendars} in each Hub)',
+    ],
+];
+
+/** Limits added later: name => [default, min, max]. */
+const PLAN_LIMITS = [
+    'credit_days' => [30, 1, 365],
+    'free_hubs' => [1, 1, 50],
+    'pass_hubs' => [10, 1, 100],
+    'pass_calendars' => [50, 1, 500],
 ];
 
 function plansTablesReady(PDO $pdo): bool {
@@ -57,6 +79,48 @@ function plansTablesReady(PDO $pdo): bool {
         }
     }
     return $cache[$key];
+}
+
+/** @return array<string, int> PLAN_LIMITS values from a saved or submitted paid block. */
+function planLimitValues(array $raw, array $fallback = []): array {
+    $out = [];
+    foreach (PLAN_LIMITS as $name => [$default, $min, $max]) {
+        $out[$name] = planClampInt($raw[$name] ?? ($fallback[$name] ?? $default), $min, $max, $default);
+    }
+    return $out;
+}
+
+/**
+ * True when extra_credits exists, creating it on first use. Never creates it inside a
+ * transaction, because DDL would commit that transaction early.
+ */
+function planCreditsReady(PDO $pdo): bool {
+    static $cache = [];
+    $key = spl_object_id($pdo);
+    if (isset($cache[$key])) return $cache[$key];
+    try {
+        $pdo->query('SELECT expires_on FROM extra_credits LIMIT 0');
+        return $cache[$key] = true;
+    } catch (PDOException $e) {
+        if ($pdo->inTransaction()) return false;
+    }
+    try {
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS `extra_credits` (
+                `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+                `account_id` BIGINT UNSIGNED NOT NULL,
+                `expires_on` DATE NULL DEFAULT NULL,
+                `created_at` DATETIME NOT NULL,
+                PRIMARY KEY (`id`),
+                KEY `idx_extra_credits_account` (`account_id`, `expires_on`),
+                CONSTRAINT `fk_extra_credits_account`
+                    FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+        return $cache[$key] = true;
+    } catch (PDOException $e) {
+        return $cache[$key] = false;
+    }
 }
 
 /** Saved site_config JSON, or an empty array when none is stored. */
@@ -103,6 +167,7 @@ function planCleanPoints(mixed $raw): array {
             $text = is_string($row['text'] ?? null) ? $row['text'] : '';
             $text = trim(preg_replace('/[\x00-\x1F\x7F]+/', ' ', $text) ?? '');
             $text = trim(mb_substr($text, 0, PLAN_POINT_MAX));
+            if ($text === (PLAN_POINTS_OLD[$plan][$i] ?? null)) $text = '';
             $out[$plan][] = [
                 'text' => $text !== '' ? $text : $default,
                 'show' => ($row['show'] ?? true) !== false,
@@ -181,7 +246,7 @@ function plansConfig(array $config, ?PDO $pdo = null): array {
         'grace_days' => planClampInt($saved['grace_days'] ?? PLAN_GRACE_DAYS, 0, 365, PLAN_GRACE_DAYS),
         'points' => planCleanPoints($saved['points'] ?? null),
         'products' => $products,
-    ];
+    ] + planLimitValues($saved);
     $settings['form'] = [
         'enabled' => $settings['enabled'],
         'free_calendars' => $settings['free_calendars'],
@@ -192,7 +257,7 @@ function plansConfig(array $config, ?PDO $pdo = null): array {
         'pass' => $formProducts['pass'],
         'tip' => $formProducts['tip'],
         'points' => $settings['points'],
-    ];
+    ] + planLimitValues($settings);
     return $settings;
 }
 
@@ -207,13 +272,15 @@ function plansPublicSettings(PDO $pdo, array $config): array {
         'grace_days' => $p['grace_days'],
         'extra_price' => $p['form']['extra']['price'],
         'pass_price' => $p['form']['pass']['price'],
-    ];
+    ] + planLimitValues($p);
 }
 
 /** Limits apply only when both paid products can actually be bought. */
 function plansEnabled(PDO $pdo, array $config): bool {
     $p = plansConfig($config, $pdo);
-    return $p['enabled'] && isset($p['products']['extra'], $p['products']['pass']) && plansTablesReady($pdo);
+    if (!$p['enabled'] || !isset($p['products']['extra'], $p['products']['pass']) || !plansTablesReady($pdo)) return false;
+    planCreditsReady($pdo);
+    return true;
 }
 
 function planGraceDays(PDO $pdo, array $config = []): int {
@@ -240,18 +307,156 @@ function planHubCovered(PDO $pdo, ?int $groupId): bool {
     return (bool)$stmt->fetchColumn();
 }
 
+/** The pass holder's account id for a covered Hub, or null. */
+function planHubOwner(PDO $pdo, ?int $groupId): ?int {
+    if ($groupId === null) return null;
+    $stmt = $pdo->prepare(
+        'SELECT a.id FROM `groups` g JOIN accounts a ON a.id = g.organiser_account_id
+         WHERE g.id = :gid AND a.pass_until >= :today LIMIT 1'
+    );
+    $stmt->execute([':gid' => $groupId, ':today' => gmdate('Y-m-d')]);
+    $id = $stmt->fetchColumn();
+    return $id === false ? null : (int)$id;
+}
+
+/** Running calendars a pass holder organises or has in their Hubs, leaving out paid extras. */
+function planPassRunning(PDO $pdo, int $ownerId, ?int $exceptCalendarId = null): int {
+    $stmt = $pdo->prepare(
+        "SELECT COUNT(*) FROM calendars c
+         WHERE c.paid_extra = 0 AND c.end_date >= :today AND c.id <> :except
+           AND (EXISTS (SELECT 1 FROM users u WHERE u.calendar_id = c.id AND u.account_id = :aid AND u.role = 'admin')
+             OR c.group_id IN (SELECT g.id FROM `groups` g WHERE g.organiser_account_id = :aid2))"
+    );
+    $stmt->execute([':today' => planToday(), ':except' => $exceptCalendarId ?? 0, ':aid' => $ownerId, ':aid2' => $ownerId]);
+    return (int)$stmt->fetchColumn();
+}
+
+/** Refuses (and rolls back) when the pass holder's allowance is full. */
+function planRequirePassRoom(PDO $pdo, int $ownerId, ?int $exceptCalendarId = null): void {
+    if (planPassRunning($pdo, $ownerId, $exceptCalendarId) >= plansConfig([], $pdo)['pass_calendars']) {
+        planRequireAllowed($pdo, 'PLAN_PASS_FULL');
+    }
+}
+
+/**
+ * Locks the caller's account and any pass holder behind this Hub in id order, then returns
+ * the caller's locked planStatus().
+ */
+function planLockStatus(PDO $pdo, int $accountId, ?int $groupId, ?int $exceptCalendarId = null): array {
+    $owner = planHubOwner($pdo, $groupId);
+    if ($owner !== null && $owner !== $accountId) {
+        $ids = [$accountId, $owner];
+        sort($ids);
+        $lock = $pdo->prepare('SELECT id FROM accounts WHERE id = :id FOR UPDATE');
+        foreach ($ids as $id) $lock->execute([':id' => $id]);
+    }
+    return planStatus($pdo, $accountId, true, $exceptCalendarId);
+}
+
+/** Hubs this account organises. */
+function planHubCount(PDO $pdo, int $accountId): int {
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM `groups` WHERE organiser_account_id = :aid');
+    $stmt->execute([':aid' => $accountId]);
+    return (int)$stmt->fetchColumn();
+}
+
+function planHubLimit(bool $hasPass, PDO $pdo): int {
+    $p = plansConfig([], $pdo);
+    return $hasPass ? $p['pass_hubs'] : $p['free_hubs'];
+}
+
+/** Last day a credit bought now can be used. */
+function planCreditExpiry(PDO $pdo): string {
+    return planAddDays(gmdate('Y-m-d'), plansConfig([], $pdo)['credit_days']);
+}
+
+/**
+ * Brings the extra_credits rows in line with accounts.extra_credits and drops expired ones.
+ * Call with the account row locked. Returns the usable credits.
+ */
+function planSyncCredits(PDO $pdo, int $accountId, int $total): int {
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM extra_credits WHERE account_id = :aid');
+    $stmt->execute([':aid' => $accountId]);
+    $rows = (int)$stmt->fetchColumn();
+    if ($rows < $total) {
+        // Credits from before expiry existed never expire
+        $ins = $pdo->prepare('INSERT INTO extra_credits (account_id, expires_on, created_at) VALUES (:aid, NULL, NOW())');
+        for ($i = $rows; $i < $total; $i++) $ins->execute([':aid' => $accountId]);
+    } elseif ($rows > $total) {
+        planDropCredits($pdo, $accountId, $rows - $total);
+    }
+    $left = $total;
+    if (plansEnabled($pdo, $GLOBALS['config'] ?? [])) {
+        $del = $pdo->prepare('DELETE FROM extra_credits WHERE account_id = :aid AND expires_on < :today');
+        $del->execute([':aid' => $accountId, ':today' => calendarFinishedBefore()]);
+        $left -= $del->rowCount();
+    }
+    $pdo->prepare('UPDATE accounts SET extra_credits = :n WHERE id = :id')->execute([':n' => $left, ':id' => $accountId]);
+    return $left;
+}
+
+/** Removes credits, the latest-expiring first. */
+function planDropCredits(PDO $pdo, int $accountId, int $count): void {
+    if ($count < 1) return;
+    $stmt = $pdo->prepare('SELECT id FROM extra_credits WHERE account_id = :aid ORDER BY expires_on IS NULL DESC, expires_on DESC, id DESC');
+    $stmt->execute([':aid' => $accountId]);
+    $del = $pdo->prepare('DELETE FROM extra_credits WHERE id = :id');
+    foreach (array_slice($stmt->fetchAll(PDO::FETCH_COLUMN), 0, $count) as $id) $del->execute([':id' => (int)$id]);
+}
+
+/** Removes every expired credit while payments are on. Returns how many went. */
+function planExpireCredits(PDO $pdo, array $config): int {
+    if (!plansEnabled($pdo, $config) || !planCreditsReady($pdo)) return 0;
+    $stmt = $pdo->prepare('SELECT DISTINCT account_id FROM extra_credits WHERE expires_on < :today');
+    $stmt->execute([':today' => calendarFinishedBefore()]);
+    $gone = 0;
+    foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $id) {
+        $pdo->beginTransaction();
+        $held = $pdo->prepare('SELECT extra_credits FROM accounts WHERE id = :id FOR UPDATE');
+        $held->execute([':id' => (int)$id]);
+        $count = $held->fetchColumn();
+        if ($count !== false) $gone += (int)$count - planSyncCredits($pdo, (int)$id, (int)$count);
+        $pdo->commit();
+    }
+    return $gone;
+}
+
+function planAddCredit(PDO $pdo, int $accountId, ?string $expiresOn): void {
+    $pdo->prepare('INSERT INTO extra_credits (account_id, expires_on, created_at) VALUES (:aid, :exp, NOW())')
+        ->execute([':aid' => $accountId, ':exp' => $expiresOn]);
+}
+
 /**
  * What an account has and how much of the free allowance it is using.
  * @param bool $lock Lock the account row (inside a transaction) so two requests can't share one
  *                   free place or credit.
  * @param int|null $exceptCalendarId Leave this calendar out of the running count
- * @return array{pass_until: ?string, has_pass: bool, credits: int, running: int}
+ * @return array{pass_until: ?string, has_pass: bool, credits: int, credit_expires: ?string, running: int, pass_running: int}
  */
 function planStatus(PDO $pdo, int $accountId, bool $lock = false, ?int $exceptCalendarId = null): array {
+    $creditsReady = planCreditsReady($pdo);
     $stmt = $pdo->prepare('SELECT pass_until, extra_credits FROM accounts WHERE id = :id' . ($lock ? ' FOR UPDATE' : ''));
     $stmt->execute([':id' => $accountId]);
-    $row = $stmt->fetch() ?: ['pass_until' => null, 'extra_credits' => 0];
+    $found = $stmt->fetch();
+    $row = $found ?: ['pass_until' => null, 'extra_credits' => 0];
+    $credits = (int)$row['extra_credits'];
+    $creditExpires = null;
+    if ($creditsReady && $found && $credits > 0) {
+        $floor = '1000-01-01';
+        if (plansEnabled($pdo, $GLOBALS['config'] ?? [])) $floor = calendarFinishedBefore();
+        if ($lock) {
+            $credits = planSyncCredits($pdo, $accountId, $credits);
+        } else {
+            $old = $pdo->prepare('SELECT COUNT(*) FROM extra_credits WHERE account_id = :aid AND expires_on < :today');
+            $old->execute([':aid' => $accountId, ':today' => $floor]);
+            $credits = max(0, $credits - (int)$old->fetchColumn());
+        }
+        $exp = $pdo->prepare('SELECT MIN(expires_on) FROM extra_credits WHERE account_id = :aid AND expires_on >= :today');
+        $exp->execute([':aid' => $accountId, ':today' => $floor]);
+        $creditExpires = $credits > 0 ? ($exp->fetchColumn() ?: null) : null;
+    }
     $utcToday = gmdate('Y-m-d');
+    $hasPass = $row['pass_until'] !== null && $row['pass_until'] >= $utcToday;
 
     // Finished calendars, paid ones and ones in a pass holder's Hub don't use a free place
     $stmt = $pdo->prepare(
@@ -267,9 +472,11 @@ function planStatus(PDO $pdo, int $accountId, bool $lock = false, ?int $exceptCa
 
     return [
         'pass_until' => $row['pass_until'],
-        'has_pass' => $row['pass_until'] !== null && $row['pass_until'] >= $utcToday,
-        'credits' => (int)$row['extra_credits'],
+        'has_pass' => $hasPass,
+        'credits' => $credits,
+        'credit_expires' => $creditExpires !== null ? (string)$creditExpires : null,
         'running' => (int)$stmt->fetchColumn(),
+        'pass_running' => $hasPass ? planPassRunning($pdo, $accountId, $exceptCalendarId) : 0,
     ];
 }
 
@@ -319,6 +526,7 @@ function planRequireAllowed(PDO $pdo, string $decision): bool {
         'PLAN_TOO_FAR' => 'Dates can go up to ' . plansConfig([], $pdo)['paid_days'] . ' days ahead.',
         'PLAN_DATES' => 'Those dates are past the free limit of ' . siteMaxRangeDays($pdo) . ' days from today.',
         'PLAN_CALENDARS' => 'You already have ' . plansConfig([], $pdo)['free_calendars'] . (plansConfig([], $pdo)['free_calendars'] === 1 ? ' calendar' : ' calendars') . ' running. A place opens up when one finishes.',
+        'PLAN_PASS_FULL' => 'This 360 Hub pass already has ' . plansConfig([], $pdo)['pass_calendars'] . ' calendars running. A place opens up when one finishes or is deleted.',
         'PLAN_CREDIT_CONFIRM' => 'This would use your extra calendar. Reload the page and try again.',
     ];
     respond(403, ['status' => 'error', 'code' => $decision, 'message' => $messages[$decision]]);
@@ -329,6 +537,11 @@ function planSpendCredit(PDO $pdo, int $accountId, int $calendarId): void {
     $stmt = $pdo->prepare('UPDATE accounts SET extra_credits = extra_credits - 1 WHERE id = :id AND extra_credits > 0');
     $stmt->execute([':id' => $accountId]);
     if ($stmt->rowCount() !== 1) throw new RuntimeException('No extra calendar left to spend');
+    if (planCreditsReady($pdo)) {
+        $pdo->prepare(
+            'DELETE FROM extra_credits WHERE account_id = :aid ORDER BY expires_on IS NULL, expires_on, id LIMIT 1'
+        )->execute([':aid' => $accountId]);
+    }
     $pdo->prepare('UPDATE calendars SET paid_extra = 1 WHERE id = :id')->execute([':id' => $calendarId]);
     logSecurityEvent('PLAN_CREDIT_SPENT', ['account_id' => $accountId, 'calendar_id' => $calendarId]);
 }
@@ -377,13 +590,18 @@ function planPublicInfo(PDO $pdo, array $config, ?array $acct): array {
         'today' => planToday(),
         'hub_calendars' => hubLimitsConfig($config)['max_calendars_per_hub'],
         'account' => null,
-    ];
+    ] + planLimitValues($settings);
     $numbers = [];
-    foreach (['free_calendars', 'free_days', 'paid_days', 'pass_months', 'grace_days', 'hub_calendars'] as $name) {
+    foreach (array_merge(['free_calendars', 'free_days', 'paid_days', 'pass_months', 'grace_days', 'hub_calendars'], array_keys(PLAN_LIMITS)) as $name) {
         $numbers[$name] = (int)$info[$name];
     }
     $info['points'] = planPointsShown($settings['points'], $numbers);
-    if ($acct !== null) $info['account'] = planStatus($pdo, (int)$acct['id']);
+    if ($acct !== null) {
+        $status = planStatus($pdo, (int)$acct['id']);
+        $status['hubs'] = planHubCount($pdo, (int)$acct['id']);
+        $status['hub_limit'] = planHubLimit($status['has_pass'], $pdo);
+        $info['account'] = $status;
+    }
     return $info;
 }
 
@@ -428,12 +646,16 @@ function planRecordCheckout(PDO $pdo, array $config, array $session): string {
     $ref = (string)($session['client_reference_id'] ?? '');
     $accountId = $product !== 'tip' && preg_match('/^[1-9]\d{0,17}$/', $ref) ? (int)$ref : null;
 
+    $creditsReady = planCreditsReady($pdo);
+    $onSale = plansEnabled($pdo, $config);
     $pdo->beginTransaction();
     try {
         if ($accountId !== null) {
-            $stmt = $pdo->prepare('SELECT id FROM accounts WHERE id = :id FOR UPDATE');
+            $stmt = $pdo->prepare('SELECT extra_credits FROM accounts WHERE id = :id FOR UPDATE');
             $stmt->execute([':id' => $accountId]);
-            if (!$stmt->fetchColumn()) $accountId = null;
+            $held = $stmt->fetchColumn();
+            if ($held === false) $accountId = null;
+            elseif ($creditsReady) planSyncCredits($pdo, $accountId, (int)$held);
         }
         try {
             $pdo->prepare(
@@ -453,6 +675,7 @@ function planRecordCheckout(PDO $pdo, array $config, array $session): string {
         }
         if ($accountId !== null && $product === 'extra') {
             $pdo->prepare('UPDATE accounts SET extra_credits = extra_credits + 1 WHERE id = :id')->execute([':id' => $accountId]);
+            if ($creditsReady) planAddCredit($pdo, $accountId, $onSale ? planCreditExpiry($pdo) : null);
         } elseif ($accountId !== null && $product === 'pass') {
             // Renewing early adds the pass length to the end of the current pass
             $months = plansConfig($config, $pdo)['pass_months'];

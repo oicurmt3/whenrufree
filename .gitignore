@@ -22,3 +22,7 @@ Thumbs.db
 *.swp
 .idea/
 .vscode/
+
+# Locked server backups
+*.enc
+*.sql.gz

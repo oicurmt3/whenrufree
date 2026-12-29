@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title>WhenRUFree Admin - When RU Free?</title>
-  <link rel="stylesheet" href="admin.css?v=20261229h">
+  <link rel="stylesheet" href="admin.css?v=20261229k">
 </head>
 <body>
 
@@ -570,6 +570,26 @@
             <input type="number" id="paidGraceDaysInput" min="0" max="365" value="30" class="setup-num-input">
             <span class="setup-field-hint">0 - 365</span>
           </div>
+          <div class="setup-field-row">
+            <label for="paidCreditDaysInput">Days to use an extra calendar</label>
+            <input type="number" id="paidCreditDaysInput" data-plan-limit="credit_days" min="1" max="365" value="30" class="setup-num-input">
+            <span class="setup-field-hint">1 - 365. Unused ones expire after this</span>
+          </div>
+          <div class="setup-field-row">
+            <label for="paidFreeHubsInput">Hubs without a pass</label>
+            <input type="number" id="paidFreeHubsInput" data-plan-limit="free_hubs" min="1" max="50" value="1" class="setup-num-input">
+            <span class="setup-field-hint">1 - 50</span>
+          </div>
+          <div class="setup-field-row">
+            <label for="paidPassHubsInput">Hubs with a 360 Hub pass</label>
+            <input type="number" id="paidPassHubsInput" data-plan-limit="pass_hubs" min="1" max="100" value="10" class="setup-num-input">
+            <span class="setup-field-hint">1 - 100</span>
+          </div>
+          <div class="setup-field-row">
+            <label for="paidPassCalendarsInput">Calendars running with a 360 Hub pass</label>
+            <input type="number" id="paidPassCalendarsInput" data-plan-limit="pass_calendars" min="1" max="500" value="50" class="setup-num-input">
+            <span class="setup-field-hint">1 - 500, across all their Hubs</span>
+          </div>
 
           <h3 class="setup-subhead">Extra calendar</h3>
           <div class="setup-field-row">
@@ -613,10 +633,39 @@
           <p class="setup-hint-sm">
             Shown on the home page and the Plans page. Untick a point to hide it. A blank box uses the original wording shown in grey.
             These fill in the live numbers: <code>{free_calendars}</code>, <code>{free_days}</code>, <code>{paid_days}</code>,
-            <code>{pass_months}</code>, <code>{grace_days}</code>, <code>{hub_calendars}</code>.
+            <code>{pass_months}</code>, <code>{grace_days}</code>, <code>{hub_calendars}</code>, <code>{credit_days}</code>,
+            <code>{free_hubs}</code>, <code>{pass_hubs}</code>, <code>{pass_calendars}</code>.
           </p>
           <div id="paidPointsWrap" class="setup-plan-points"></div>
 
+          <div class="setup-section-save">
+            <button class="btn btn-primary btn-small js-save-config">
+              <span class="material-symbols-outlined">save</span> Save
+            </button>
+            <span class="js-setup-status setup-status"></span>
+          </div>
+        </div>
+
+        <!-- SECTION: Backups -->
+        <div class="setup-section">
+          <div class="setup-section-head">
+            <h2><span class="material-symbols-outlined">backup</span> Backups</h2>
+          </div>
+          <p class="setup-hint">
+            The clean-up job saves a copy of the whole database to a private folder on this server before deleting anything.
+            Restore it through phpMyAdmin. Locked copies go to the places set up in <code>config.php</code>.
+            Switching this off deletes the copies in that server folder on the next run.
+          </p>
+          <div class="setup-field-row">
+            <label for="backupEnabledInput">Backups on</label>
+            <input type="checkbox" id="backupEnabledInput" checked>
+          </div>
+          <div class="setup-field-row">
+            <label for="backupKeepDaysInput">Days to keep</label>
+            <input type="number" id="backupKeepDaysInput" min="1" max="30" value="14" class="setup-num-input">
+            <span class="setup-field-hint">1 - 30</span>
+          </div>
+          <ul id="backupStatusList" class="setup-backup-status"></ul>
           <div class="setup-section-save">
             <button class="btn btn-primary btn-small js-save-config">
               <span class="material-symbols-outlined">save</span> Save
@@ -782,6 +831,6 @@
   <script src="admin-hubs.js?v=20261008b"></script>
   <script src="admin-accounts.js?v=20261229a"></script>
   <script src="admin-reports.js?v=20261017a"></script>
-  <script src="admin-setup.js?v=20261229h"></script>
+  <script src="admin-setup.js?v=20261229k"></script>
 </body>
 </html>

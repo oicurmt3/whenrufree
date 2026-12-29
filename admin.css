@@ -1582,3 +1582,16 @@ html, body {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+.setup-backup-status {
+  margin: 12px 0 0;
+  padding-left: 18px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.setup-backup-status .is-failed {
+  color: var(--danger);
+  font-weight: 600;
+}

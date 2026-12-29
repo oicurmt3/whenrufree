@@ -215,6 +215,10 @@ function calendarActions(c) {
       iconButton('delete', 'acct-btn-danger', `Delete ${title} for everyone`,
         (btn) => deleteCalendar(c, title, btn))
     );
+    if (c.can_export && !Account.inApp()) {
+      wrap.lastElementChild.before(iconButton('download', 'acct-btn-secondary', `Export results for ${title}`,
+        (btn) => ResultsExport.download(btn, 'calendar', c.token)));
+    }
   } else {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -343,7 +347,12 @@ async function linkCalendarToHub(c, h, btn) {
   const r = await Account.postJson('add_calendar_to_group', { group_token: h.token }, { c: c.token, g: h.token });
   if (!r.ok) {
     const message = r.data.message || 'Could not add it to that Hub.';
-    errorEl.textContent = moving ? `${message} It is no longer in any Hub.` : message;
+    let restored = false;
+    if (moving && r.data.code === 'PLAN_PASS_FULL') {
+      const back = await Account.postJson('add_calendar_to_group', { group_token: c.hub.token }, { c: c.token, g: c.hub.token });
+      restored = back.ok;
+    }
+    errorEl.textContent = moving && !restored ? `${message} It is no longer in any Hub.` : message;
     btn.disabled = false;
     return;
   }
@@ -408,7 +417,59 @@ async function deleteCalendar(c, title, btn) {
     return;
   }
   await loadMemberships();
+  loadPlanStatus();
   calendarStatus(`"${title}" was deleted.`);
+}
+
+function hubActions(h) {
+  const wrap = document.createElement('span');
+  wrap.className = 'acct-item-actions';
+  const title = h.title || 'Untitled Hub';
+  if (h.can_export && !Account.inApp()) {
+    wrap.appendChild(iconButton('download', 'acct-btn-secondary', `Export results for ${title}`,
+      (btn) => ResultsExport.download(btn, 'hub', h.token)));
+  }
+  wrap.appendChild(iconButton('delete', 'acct-btn-danger', `Delete Hub ${title}`, (btn) => deleteHub(h, title, btn)));
+  return wrap;
+}
+
+async function deleteHub(h, title, btn) {
+  const ok = confirm(
+    `Delete the Hub "${title}"?\n\n` +
+    "The Hub link will stop working. Its calendars stay open at their own links. This can't be undone."
+  );
+  if (!ok) return;
+  $('hubStatus').textContent = '';
+  btn.disabled = true;
+  const r = await Account.postJson('account_delete_hub', {}, { g: h.token });
+  if (!r.ok) {
+    $('hubStatus').textContent = r.data.message || 'Could not delete the Hub.';
+    btn.disabled = false;
+    return;
+  }
+  await loadMemberships();
+  loadPlanStatus();
+  $('hubStatus').textContent = `The Hub "${title}" was deleted.`;
+}
+
+/** Export results card, shown to anyone who organises a calendar. */
+function renderExportCard(data) {
+  const organised = data.calendars.filter((c) => c.role === 'admin');
+  show('exportCard', organised.length > 0);
+  if (!organised.length) return;
+  const eligible = organised.filter((c) => c.can_export).length;
+  const inApp = Account.inApp();
+  const parts = [ResultsExport.DISCLAIMER];
+  if (eligible && inApp) parts.push(ResultsExport.APP_NOTE);
+  else if (eligible) {
+    parts.push(eligible < organised.length
+      ? 'Download the results of your extra calendars as a spreadsheet.'
+      : 'Download results as a spreadsheet, for all your calendars here or for one using its download button.');
+  } else if (!inApp) parts.push('Exporting results to a spreadsheet comes with an extra calendar or a 360 Hub pass.');
+  $('exportTitle').textContent = eligible || !inApp ? 'Export results' : 'Keeping a copy';
+  $('exportNote').textContent = parts.join(' ');
+  show('exportAllBtn', eligible > 0 && !inApp);
+  show('exportPlansLink', !eligible && !inApp);
 }
 
 /** Whole days from today (UTC, like the pass itself) until a YYYY-MM-DD date. */
@@ -434,6 +495,7 @@ async function loadPlanStatus() {
     } else {
       parts.push(`360 Hub pass until ${formatDay(a.pass_until)}.`);
     }
+    parts.push(`${a.pass_running || 0} of ${r.data.pass_calendars || 50} calendars running.`);
   } else {
     parts.push(a.running > r.data.free_calendars
       ? `${a.running} calendars running (${r.data.free_calendars} ${r.data.free_calendars === 1 ? 'is' : 'are'} free).`
@@ -444,7 +506,15 @@ async function loadPlanStatus() {
       linkText = `Renew for another ${r.data.pass_months || 12} months`;
     }
   }
-  if (a.credits) parts.push(`${a.credits} extra calendar${a.credits === 1 ? '' : 's'} ready to use.`);
+  if (a.hub_limit) {
+    parts.push(a.hubs > a.hub_limit
+      ? `You organise ${a.hubs} Hubs (your plan allows ${a.hub_limit}).`
+      : `${a.hubs} of ${a.hub_limit} Hub${a.hub_limit === 1 ? '' : 's'} used.`);
+  }
+  if (a.credits) {
+    const useBy = a.credit_expires ? `, ${a.credits === 1 ? 'use' : 'use the next'} by ${formatDay(a.credit_expires)}` : '';
+    parts.push(`${a.credits} extra calendar${a.credits === 1 ? '' : 's'} ready to use${useBy}.`);
+  }
   $('planStatus').textContent = parts.join(' ');
   const cardLink = $('planCardLink');
   cardLink.textContent = linkText;
@@ -483,8 +553,9 @@ async function loadMemberships() {
     wrap.appendChild(link(`hub.html?g=${encodeURIComponent(h.token)}`, h.title || 'Untitled Hub'));
     if (h.is_organiser) wrap.appendChild(tag('Organiser'));
     const sub = `${h.calendar_count} calendar${h.calendar_count === 1 ? '' : 's'}`;
-    hubList.appendChild(listItem('hub', wrap, sub));
+    hubList.appendChild(listItem('hub', wrap, sub, null, h.is_organiser ? hubActions(h) : null));
   });
+  renderExportCard(r.data);
 }
 
 // -------------------------
@@ -655,6 +726,8 @@ async function init() {
   show('signedIn', true);
   initProfile();
   initSignOutAndDelete();
+
+  $('exportAllBtn').addEventListener('click', (e) => ResultsExport.download(e.currentTarget, 'all'));
 
   // Hub picker: closes on the button, the backdrop, or Escape
   $('hubPickClose').addEventListener('click', closeHubPicker);
